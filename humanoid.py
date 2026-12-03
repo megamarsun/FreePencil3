@@ -44,7 +44,12 @@ def armature_of(obj):
 
 
 def is_vrm(arm) -> bool:
-    return arm is not None and arm.type == "ARMATURE" and "vrm_addon_extension" in arm.data
+    """VRM のアーマチュアか。VRM アドオンが入っていると、MMD や VRoid の FBX のアーマチュアにも
+    vrm_addon_extension の印が付く(人型の骨は空)。印だけで決めると VRM でないモデルにも口の線
+    (mouth_line)が掛かり、VRoid の子の口が開いて歯の縁がぎざぎざになった(2026-11-18、5 体の歩き)。
+    人型の骨が 1 本でも読めるときだけ VRM とする(子・Alicia・ミクは 0 本、デルタもんは 53 本)。"""
+    return (arm is not None and arm.type == "ARMATURE" and "vrm_addon_extension" in arm.data
+            and bool(_vrm_map(arm)))
 
 
 def _vrm_map(arm) -> dict:

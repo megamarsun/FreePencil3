@@ -808,6 +808,8 @@ def register_props():
                  t("Show the scene as it is, with lines on top")),
                 ('WHITE', t("White"),
                  t("Flat white under the lines. Pure line art")),
+                # v4.0: パネルには出さない(FPR に同じ絵が無い)。v3.x のファイルを開くとセルに読み替える。
+                # 並び(数)が変わると古いファイルの値がずれるので、項目そのものは残す
                 ('MONO_LIGHT', t("Mono (diffuse light)"),
                  t("Grey shading from the diffuse light, with lines on "
                    "top. Texture patterns are not carried over")),
@@ -1318,16 +1320,7 @@ def register_props():
             update=_update_line_scale
         )
 
-    # カメラ一括レンダリング対象のチェック(オブジェクト単位)
-    if not hasattr(bpy.types.Object, "fp_cam_render"):
-        bpy.types.Object.fp_cam_render = BoolProperty(
-            name="Render this camera",
-            description=(
-                "Include this camera in FreePencil's "
-                "'Render checked cameras' batch"
-            ),
-            default=True
-        )
+    # v4.0: カメラ一括レンダー(STEP5)の fp_cam_render は外した。書き出しは FPR
 
 def unregister_props():
     """プロパティを解除する関数"""

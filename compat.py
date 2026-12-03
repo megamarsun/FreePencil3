@@ -94,6 +94,28 @@ def new_node(tree, type_name: str):
     return tree.nodes.new(node_type(type_name))
 
 
+def order_aovs(view_layer) -> bool:
+    """ビューレイヤーの AOV を「色の AOV が先、値の AOV が後」に並べ直す。並びを変えたら True。
+
+    Blender 5.2 の EEVEE は、値の AOV のあとに色の AOV が並んでいると、その値の AOV を書かない(真っ黒)。
+    4.5 で作った v3.0 の場面(mecha_color, bone_color, fp_shade, [fp_char], fp_shade_n, fp_shade_k)を 5.2 で
+    開くと fp_char が黒く、キャラと背景が分かれなかった。顔の影(fp_face_draw)も同じ理由で消えた。
+    4.5.2 と 5.3.0 では起きない。並べ直すと 5.2 でも全部出る(v3.0 の場面で、絵で確かめた)。
+    AOV は動かせないので、消して同じ名前・種類で作り直す(レンダーレイヤーの出口は名前でつながり直る)。
+    """
+    cur = [(a.name, a.type) for a in view_layer.aovs]
+    want = [x for x in cur if x[1] == 'COLOR'] + [x for x in cur if x[1] != 'COLOR']
+    if cur == want:
+        return False
+    while len(view_layer.aovs):
+        view_layer.aovs.remove(view_layer.aovs[0])
+    for name, kind in want:
+        a = view_layer.aovs.add()
+        a.name, a.type = name, kind
+    view_layer.update()
+    return True
+
+
 def get_compositor_tree(scene, create: bool = False):
     """シーンのコンポジタツリーを返す。無ければ create=True で作る。"""
     if IS_5_PLUS:

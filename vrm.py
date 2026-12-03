@@ -112,11 +112,16 @@ def finish(objs) -> dict:
       - 指の重みが節ごとに切り替わり、節ごとに線が入って手が黒っぽく見えた → そういうモデルだけ手ごとに
         前腕から指先を 1 色に(merge_hand)
       - 口が形の切れ目で線が出なかった → 口の中を塗り分けて 0.02 開ける(ai.mouth_line)
+
+    目と手の色合わせは骨で動くキャラ全部に、口の線は本物の VRM だけに掛ける。VRoid の FBX・MMD でも
+    目の材質が顔と別で、色合わせを外すと目のまわりに丸い線と瞳の下に点が出た(2026-11-18、5 体の歩き)。
+    口の線は VRM の口(形の切れ目)のためのもので、VRoid の FBX では口が開いて歯の縁がぎざぎざになった。
     """
-    from . import ai, cel_shade
-    chars = characters(objs)
+    from . import ai, cel_shade, humanoid
+    chars = [o for o in objs if o.type == "MESH" and humanoid.armature_of(o) is not None]
     if not chars:
         return {}
+    real = [o.name for o in characters(chars)]
     names = [o.name for o in chars]
     out = {}
     mats = [m.name for m in _mats(chars) if FACE_EYE_RE.search(m.name)
@@ -127,8 +132,9 @@ def finish(objs) -> dict:
     hard = [o for o in chars if hard_finger_share(o) >= HARD_FINGER_SHARE]   # 左右で 2 回測らない
     for side in ("left", "right"):
         out[f"{side}_hand"] = sum(merge_hand(o, side, check=False) for o in hard)
-    r = ai.mouth_line(names, open=0.02, undo=False, refresh=False)
-    out["mouth"] = 0 if r.get("warnings") else 1
+    if real:
+        r = ai.mouth_line(real, open=0.02, undo=False, refresh=False)
+        out["mouth"] = 0 if r.get("warnings") else 1
     return out
 
 

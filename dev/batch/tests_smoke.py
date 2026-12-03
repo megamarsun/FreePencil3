@@ -651,66 +651,6 @@ def t19():
     assert not fos, "File Output must not be added when disabled"
 
 
-@test("checked cameras batch-render into per-camera folders")
-def t20():
-    # freepencil.render_cameras: チェック済みカメラだけを順にレンダリングし、
-    # File Output がカメラ別フォルダ //camera_renders/NN_名前/ に書き出す。
-    # 実行後は元のカメラ・保存先に戻る。
-    import shutil
-    import tempfile
-    bpy.ops.wm.read_homefile(use_empty=True)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2)
-    obj = bpy.context.active_object
-    scene = bpy.context.scene
-    cams = {}
-    for name, loc in (("CamA", (0, -5, 0)), ("CamB", (5, 0, 0))):
-        cam = bpy.data.objects.new(name, bpy.data.cameras.new(name))
-        cam.location = loc
-        cam.rotation_euler = (1.5708, 0, 0 if name == "CamA" else 1.5708)
-        scene.collection.objects.link(cam)
-        cams[name] = cam
-    cams["CamB"].fp_cam_render = False
-    scene.camera = cams["CamB"]
-
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = True
-    bpy.ops.freepencil.auto_vertex_color()
-    bpy.ops.freepencil4.link_button()
-    scene.fp_node_type = "pro"
-    scene.fp_enable_compositor_view = False
-    scene.fp_file_output = True
-    bpy.ops.freepencil2.link_button()
-    scene.render.resolution_x = 64
-    scene.render.resolution_y = 48
-
-    tmp = Path(tempfile.mkdtemp(prefix="fp_t20_"))
-    try:
-        bpy.ops.wm.save_as_mainfile(filepath=str(tmp / "t20.blend"))
-        fo = next(n for n in fp_batch.comp_tree(scene).nodes
-                  if n.bl_idname == "CompositorNodeOutputFile")
-        orig_path = fp_batch.fo_dir(fo)
-        bpy.ops.freepencil.render_cameras()
-        root = tmp / "camera_renders"
-        cam_a = root / "01_CamA"
-        assert cam_a.is_dir(), sorted(p.name for p in root.iterdir())
-        # 5.x は format.media_type の既定が MULTI_LAYER_IMAGE で、そのままだと
-        # 多層EXR1本になる。compat が IMAGE へ切り替えるので 4.x と同じく
-        # スロットごとの個別PNGが出るはず
-        pngs = list(cam_a.glob("*.png"))
-        assert len(pngs) >= 3, [p.name for p in cam_a.iterdir()]
-        assert not any("CamB" in p.name for p in root.iterdir()), \
-            "unchecked camera must be skipped"
-        assert scene.camera == cams["CamB"], "original camera must be restored"
-        assert fp_batch.fo_dir(fo) == orig_path, \
-            "File Output path must be restored"
-    finally:
-        bpy.ops.wm.read_homefile(use_empty=True)
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
 @test("STEP0 auto setup runs STEP1-3 with scene-fit decisions")
 def t21():
     # freepencil.auto_setup: リグ検出で bone AOV 自動ON、BLENDマテリアルの
@@ -1586,57 +1526,6 @@ def t38():
             "4.x のシーンツリーがグループとして現れている")
 
 
-@test("file output is written at final size, not at 2x supersample size")
-def t39():
-    # 細線化は「200%でレンダして0.5に縮小」で作る。縮小ノードが
-    # Composite にしか挿さっていないと、ファイル出力だけ2倍の大きさで
-    # 出てしまい、F12 の絵と食い違う。実サイズで確かめる。
-    import shutil
-    import tempfile
-
-    bpy.ops.wm.read_homefile(use_empty=True)
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2)
-    obj = bpy.context.active_object
-    scene = bpy.context.scene
-    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
-    cam.location = (0, -5, 0)
-    cam.rotation_euler = (1.5708, 0, 0)
-    scene.collection.objects.link(cam)
-    scene.camera = cam
-
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_file_output = True
-    scene.fp_supersample = True          # ← 200% + 0.5 縮小
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-
-    scene.render.resolution_x = 64
-    scene.render.resolution_y = 48
-    assert scene.render.resolution_percentage == 200, (
-        "細線化がレンダー倍率に反映されていない")
-
-    tmp = Path(tempfile.mkdtemp(prefix="fp_t39_"))
-    try:
-        bpy.ops.wm.save_as_mainfile(filepath=str(tmp / "t39.blend"))
-        bpy.ops.freepencil.render_cameras()
-        cam_dir = tmp / "camera_renders" / "01_Cam"
-        pngs = sorted(cam_dir.glob("*.png"))
-        assert pngs, sorted(p.name for p in cam_dir.iterdir())
-        for png in pngs:
-            img = bpy.data.images.load(str(png))
-            size = tuple(img.size)
-            bpy.data.images.remove(img)
-            assert size == (64, 48), (
-                f"{png.name} が最終サイズで出ていない: {size} != (64, 48)")
-    finally:
-        bpy.ops.wm.read_homefile(use_empty=True)
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
 @test("loose parts get different colors even without shared edges")
 def t40():
     """離れたパーツ同士が同じ色にならないこと。
@@ -1908,11 +1797,13 @@ def t47():
     scene.fp_enable_compositor_view = False
     scene.fp_auto_detect_aov = False
     scene.fp_supersample = True
-    # ファイル出力も出しておく。目印がそちらへ回ると STEP5 が2倍になる
-    scene.fp_file_output = True
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    # ファイル出力も出しておく。目印がそちらへ回るとファイル出力が2倍になる。
+    # v4.0: STEP0 はファイル出力を入れない(パネルからも外した)。中の仕組みは fp_core に残るので、後から入れて確かめる
+    scene.fp_file_output = True
+    bpy.ops.freepencil2.link_button()
     scene.render.resolution_x = 64
     scene.render.resolution_y = 48
     assert scene.render.resolution_percentage == 200, "細線化が倍率に効いていない"
@@ -2141,7 +2032,7 @@ def t49():
     assert scene.fp_lw_far == 1.0 and scene.fp_lw_far_sens == 2.0 \
         and abs(scene.fp_lw_far_fade - 0.15) < 1e-6, "背景なのに奥の扱いが入らない"
     assert scene.fp_foliage_clumps == 4, "背景なのに葉の房が入らない"
-    assert scene.fp_gap_fill == 6 and abs(scene.fp_lw_ink - 1.0) < 1e-6, "背景の隙間埋め/線の濃さが入らない"
+    assert scene.fp_gap_fill == 0 and abs(scene.fp_lw_ink - 1.0) < 1e-6, "v4.0: 隙間埋めは外した(0)/線の濃さが入らない"
     assert abs(scene.fp_lw_strength - 0.5) < 1e-6, "背景なのに線が細くならない"
     assert abs(scene.fp_fine_lines - 1.0) < 1e-6, "背景なのに細い線が入らない"
     assert scene.fp_ch_depth == 0.0, "背景なのに深度チャンネルが生きている"
@@ -2973,6 +2864,10 @@ def t63():
             o.select_set(True)
         bpy.context.view_layer.objects.active = objs[0]
         bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        # v4.0: STEP0 は隙間埋めを入れない。縞を薄くは Blender の絵では隙間埋めがあるときだけ効く
+        # (dev/batch/out/v4_check/stripe の 4 枚で確かめた)ので、v3.x の背景と同じ 6 を入れて確かめる
+        scene.fp_gap_fill = 6
+        bpy.ops.freepencil2.link_button()
         scene.fp_white_preview = True
         return scene
 
@@ -3381,6 +3276,8 @@ def t72():
     # 「Apply Mask」のまま動いていた。手描き背景の隙間埋めが色を外へにじませ、
     # 5.2 だけ輪郭が二重になった(総当りで発見)
     scene = _bg_scene()
+    scene.fp_gap_fill = 6          # v4.0: STEP0 は入れない。仕組み(gap_fill / fp_core)は残るので入れて確かめる
+    bpy.ops.freepencil2.link_button()
     tree = fp_batch.comp_tree(scene)
     sas = [n for n in tree.nodes if n.bl_idname == "CompositorNodeSetAlpha"]
     assert len(sas) >= 2, f"SetAlpha が見つからない: {len(sas)}"
@@ -4553,7 +4450,7 @@ def t93():
     assert g["next"] and "auto(" in g["next"][0], g["next"]
     r = fp.auto("PRECISE")
     assert r["step"] == "STEP0", r
-    a = fp.render("t93_a", scale=1.0)
+    a = fp.render("t93_a", scale=1.0, engine="blender")
     def ink(path, box):
         img = bpy.data.images.load(path)
         w, h = img.size
@@ -4569,12 +4466,12 @@ def t93():
     assert i0 > 0.01 and r0 > 0.01, (i0, r0)
     e = fp.erase_lines({"rect": left})
     assert "Suzanne" in e["done"] and "Cube" not in e["done"], e["done"]
-    b = fp.render("t93_b", scale=1.0)
+    b = fp.render("t93_b", scale=1.0, engine="blender")
     i1, r1 = ink(b["image"], left), ink(b["image"], right)
     assert i1 < i0 * 0.3, f"四角の中の線が消えない {i0:.4f} -> {i1:.4f}"
     assert r1 > r0 * 0.8, f"四角の外の線まで消えた {r0:.4f} -> {r1:.4f}"
     fp.undo()
-    c = fp.render("t93_c", scale=1.0)
+    c = fp.render("t93_c", scale=1.0, engine="blender")
     assert ink(c["image"], left) > i0 * 0.8, "undo で戻らない"
     bpy.ops.freepencil2.link_button()
     assert fp.last().get("step") == "STEP3", fp.last()
@@ -6369,84 +6266,6 @@ def t124():
     bpy.ops.wm.read_homefile(use_empty=True)
 
 
-@test("v3.0 shadow shapes: the render button remakes them with the pose of each frame")
-def t125():
-    # 影の形は書いたときのポーズのまま。アニメはコマごとに作り直して撮る(デモは手で回していた)。
-    # レンダーの途中で書き直すと体のポーズが外れて落ちたので、1 コマずつ進めてから撮るボタンにした
-    import math
-    import shutil
-    import tempfile
-    sn = _fp_mod("shade_normal")
-    bpy.ops.wm.read_homefile(use_empty=True)
-    scene = bpy.context.scene
-    ad = bpy.data.armatures.new("rig")
-    arm = bpy.data.objects.new("rig", ad)
-    scene.collection.objects.link(arm)
-    bpy.context.view_layer.objects.active = arm
-    bpy.ops.object.mode_set(mode="EDIT")
-    up = ad.edit_bones.new("upper")
-    up.head, up.tail = (0, 0, 0), (0, 0, 1)
-    lo = ad.edit_bones.new("lower")
-    lo.head, lo.tail = (0, 0, 1), (0, 0, 2)
-    lo.parent = up
-    bpy.ops.object.mode_set(mode="OBJECT")
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.2, depth=2, location=(0, 0, 1))
-    tube = bpy.context.object
-    bpy.ops.object.transform_apply(location=True)
-    zs = [v.co.z for v in tube.data.vertices]
-    tube.vertex_groups.new(name="upper").add([i for i, z in enumerate(zs) if z < 1], 1.0, "REPLACE")
-    tube.vertex_groups.new(name="lower").add([i for i, z in enumerate(zs) if z >= 1], 1.0, "REPLACE")
-    tube.modifiers.new("Armature", "ARMATURE").object = arm
-    pb = arm.pose.bones["lower"]
-    pb.rotation_mode = "XYZ"
-    pb.keyframe_insert("rotation_euler", frame=1)
-    pb.rotation_euler = (math.radians(90), 0, 0)
-    pb.keyframe_insert("rotation_euler", frame=2)
-    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
-    cam.location = (0, -8, 1)
-    cam.rotation_euler = (math.radians(90), 0, 0)
-    scene.collection.objects.link(cam)
-    scene.camera = cam
-    scene.render.resolution_x, scene.render.resolution_y = 48, 32
-    scene.render.image_settings.file_format = "PNG"
-    scene.frame_set(1)
-    sn.bake(scene, bpy.context.view_layer)
-    attr = tube.data.color_attributes[sn.ATTR_O]
-
-    def vals():
-        a = [0.0] * (len(tube.data.loops) * 4)
-        attr.data.foreach_get("color", a)
-        return a
-    v1, sig1 = vals(), tube.data.get(sn.POSE_KEY)
-    assert sig1, "書いたときのポーズの印が無い"
-    assert sn.follow(scene) == 0, "同じポーズなのに書き直した"
-    scene.frame_start, scene.frame_end, scene.frame_step = 1, 2, 1
-    tmp = Path(tempfile.mkdtemp(prefix="fp_t125_"))
-    try:
-        scene.render.filepath = str(tmp / "f_")
-        scene.frame_set(5)
-        assert bpy.ops.freepencil.shade_render() == {"FINISHED"}
-        assert (tmp / "f_0001.png").exists() and (tmp / "f_0002.png").exists(), list(tmp.iterdir())
-        assert scene.frame_current == 5 and scene.render.filepath == str(tmp / "f_"), "コマや出力先が戻らない"
-        assert tube.data.get(sn.POSE_KEY) != sig1, "ポーズの印が変わらない"
-        assert max(abs(a - b) for a, b in zip(vals(), v1)) > 0.3, "曲げた腕の影の形が変わらない"
-        ims = scene.render.image_settings
-        if hasattr(ims, "media_type"):           # 5.x は動画を media_type で選ぶ
-            ims.media_type = "VIDEO"
-        else:
-            ims.file_format = "FFMPEG"
-        try:
-            r = bpy.ops.freepencil.shade_render()
-        except RuntimeError:
-            r = {"CANCELLED"}
-        assert r == {"CANCELLED"}, "動画の形式で撮った"
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    sn.clear(scene)
-    assert sn.POSE_KEY not in tube.data, "外しても印が残った"
-    bpy.ops.wm.read_homefile(use_empty=True)
-
-
 @test("v3.0 light from camera: an animation render aims the sun with the camera of that frame")
 def t126():
     # アニメのレンダーでは元のカメラがそのコマに進まない。日を前のコマのカメラで回していた(床の影が別の所)
@@ -6496,6 +6315,44 @@ def t126():
     assert got, "レンダーのコマで呼ばれなかった"
     ang = math.degrees(got[-1].angle(want))
     assert ang < 0.1, f"日がそのコマのカメラから {ang:.1f} 度ずれた(前のコマのカメラで回した)"
+    bpy.ops.wm.read_homefile(use_empty=True)
+
+
+@test("v3.1 AOV order: color AOVs first, value AOVs last (Blender 5.2 does not write a value AOV that is followed by a color AOV)")
+def t129():
+    # 5.2 の EEVEE は、値の AOV のあとに色の AOV が並ぶと、その値の AOV を書かない。v3.0 の場面
+    # (mecha, bone, shade, [fp_char], shade_n, shade_k)を 5.2 で開くとキャラのマスクが真っ黒で、
+    # キャラと背景が分かれなかった(絵で確かめた。4.5.2 と 5.3.0 では出る)。並びをそろえる
+    bpy.ops.wm.read_homefile(use_empty=True)
+    compat = _fp_mod("compat")
+    vl = bpy.context.view_layer
+    for name, kind in (("mecha_color", "COLOR"), ("fp_char", "VALUE"), ("fp_shade", "COLOR"),
+                       ("fp_shade_k", "VALUE"), ("fine_color", "COLOR")):
+        a = vl.aovs.add()
+        a.name, a.type = name, kind
+    assert compat.order_aovs(vl) is True
+    got = [(a.name, a.type) for a in vl.aovs]
+    assert got == [("mecha_color", "COLOR"), ("fp_shade", "COLOR"), ("fine_color", "COLOR"),
+                   ("fp_char", "VALUE"), ("fp_shade_k", "VALUE")], got
+    assert compat.order_aovs(vl) is False, "そろっているのに作り直した"
+    bpy.ops.wm.read_homefile(use_empty=True)
+
+
+@test("v4.0 retired settings: opening a v3.x file turns off rim / second shadow / shadow line / shadow shapes / gap fill / file output and reads mono as cel; STEP5 and the shadow-shape buttons are gone")
+def t131():
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    props = _fp_mod("props")
+    props._write_quiet(scene, {"fp_cel_rim": True, "fp_cel_shadow2": 'AO', "fp_cel_shadow_line": True,
+                               "fp_cel_shape": 1.0, "fp_gap_fill": 6, "fp_file_output": True,
+                               "fp_preview_mode": 'MONO_LIGHT'})
+    _fp_mod("render_size")._retire_v4_on_load()
+    assert (scene.fp_cel_rim, scene.fp_cel_shadow2, scene.fp_cel_shadow_line) == (False, 'NONE', False)
+    assert scene.fp_cel_shape == 0.0 and scene.fp_gap_fill == 0 and not scene.fp_file_output
+    assert scene.fp_preview_mode == 'CEL', scene.fp_preview_mode
+    for op in ("render_cameras", "shade_shape", "shade_shape_clear", "shade_render"):
+        assert not hasattr(bpy.types, "FREEPENCIL_OT_" + op) and op not in dir(bpy.ops.freepencil), op
+    assert not hasattr(bpy.types, "FREEPENCIL_PT_CAMERAS"), "STEP5 のパネルが残っている"
     bpy.ops.wm.read_homefile(use_empty=True)
 
 

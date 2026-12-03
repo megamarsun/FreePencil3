@@ -755,7 +755,8 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         # v2.8.2 までは 0.75(濃い灰色)で、精密と並べると薄く見えた
         # 背景は線を細く(強さ 0.5 = 最大 6px、1080p で 3px)。太いのは
         # 近くに寄ったときだけでよい
-        scene.fp_gap_fill = 6 if background else 0
+        # v4.0: 葉の隙間埋め(gap_fill)は外した。葉は FPR が「かたまり」(leaf_clump)で描く
+        scene.fp_gap_fill = 0
         scene.fp_lw_ink = 1.0
         # キャラは 0.35(ほんのり強弱)。1.0 は輪郭が太すぎ、細かいメカを小さく
         # 写すと黒く詰まった(リグ付きロボット)。2026-10 に 0.6 -> 0.35: 0.6 は
@@ -810,13 +811,13 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         # 残った 1.0 がそのまま使われて線が弱いままになる
         scene.fp_line_sensitivity = 0.5
         scene.fp_node_type = 'pro'
-        if scene.fp_auto_aa:
-            scene.fp_include_antialiasing = True
+        # v4.0: アンチエイリアスとファイル出力のチェックは外した。縁はいつもならし、ファイル出力はしない
+        # (書き出しは FPR。FPR は自分の SMAA で縁をならす)
+        scene.fp_include_antialiasing = True
         if scene.fp_auto_supersample:
             # 細線化はFreePencilの品質の要(縮小しないと線が太い)
             scene.fp_supersample = True
-        if scene.fp_auto_file_output:
-            scene.fp_file_output = True
+        scene.fp_file_output = False
 
         # AOVの完全自動設定: STEP2 の手動チェックには依存せず、
         # シーンから判定して ON/OFF 両方を決める(自動がAOV構成を所有)。

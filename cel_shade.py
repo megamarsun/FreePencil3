@@ -849,6 +849,8 @@ def set_cel(scene, enable: bool) -> int:
     from . import cel_light
     cel_light.aim_key(scene, create=True)
     ensure_shadow_pool(scene)
+    # AOV が出そろってから並べ直す(5.2 は、値の AOV のあとに色の AOV があると値の AOV を書かない)
+    compat.order_aovs(vl)
     shade = compat.render_layer_socket(rl, (SHADE_AOV,))
     dcol = compat.render_layer_socket(rl, DIFFUSE_COLOR_SOCKETS)
     if shade is None or dcol is None:

@@ -137,6 +137,58 @@ def _aim_on_load(_dummy=None):
         _follow_sun(scene, True)
 
 
+@persistent
+def _order_aovs_on_load(_dummy=None):
+    """開いたファイルの AOV の並びを「色が先・値が後」にそろえ、セルを組み直す(v3.1)。
+
+    Blender 5.2 は、値の AOV のあとに色の AOV が並ぶと、その値の AOV を書かない(compat.order_aovs)。
+    4.5 で作ったセルのファイルを 5.2 で開くと、開いただけではキャラのマスクが黒いままで、キャラと背景が
+    分かれなかった。セルを組んであるシーンだけ見る(FreePencil を使っていないファイルの AOV は触らない)。"""
+    from . import compat, cel_shade
+    for scene in bpy.data.scenes:
+        try:
+            tree = compat.get_compositor_tree(scene)
+            if tree is None or not any(n.label == cel_shade.CEL_LABEL for n in tree.nodes):
+                continue
+            changed = [compat.order_aovs(vl) for vl in scene.view_layers]
+            if any(changed) and scene == bpy.context.scene:
+                cel_shade.set_cel(scene, True)          # 出口のつなぎを組み直す
+        except Exception:                               # noqa: BLE001  開くのを止めない
+            import logging
+            logging.getLogger(__name__).exception("AOV order on load")
+
+
+@persistent
+def _retire_v4_on_load(_dummy=None):
+    """v4.0 で外した設定が入った v3.x のファイルを開いたら、切に戻す。
+
+    パネルから外したので、入ったまま開くと切る手段が無い。白黒の光はセルに読み替える。
+    セルを組んであるシーンは、今のシーンならその場で組み直す(リム・2 つ目の影・影の線・影の形)。
+    葉の隙間埋めとファイル出力は線のノードの中にあるので、次に STEP0 か STEP3 を押したときに外れる。"""
+    from .props import _write_quiet, _apply_preview_mode
+    retire = {"fp_cel_rim": False, "fp_cel_shadow2": 'NONE', "fp_cel_shadow_line": False,
+              "fp_cel_shape": 0.0, "fp_gap_fill": 0, "fp_file_output": False}
+    for scene in bpy.data.scenes:
+        try:
+            if not hasattr(scene, "fp_preview_mode"):
+                return
+            changed = {k: v for k, v in retire.items()
+                       if scene.is_property_set(k) and getattr(scene, k) != v}
+            if scene.fp_preview_mode == 'MONO_LIGHT':
+                changed["fp_preview_mode"] = 'CEL'
+            if not changed:
+                continue
+            _write_quiet(scene, changed)
+            import logging
+            logging.getLogger(__name__).info("v4.0: retired settings turned off in %s: %s",
+                                             scene.name, sorted(changed))
+            if scene == bpy.context.scene and (set(changed) - {"fp_gap_fill", "fp_file_output"}):
+                _apply_preview_mode(scene)
+        except Exception:                               # noqa: BLE001  開くのを止めない
+            import logging
+            logging.getLogger(__name__).exception("v4.0 retire on load")
+
+
 from . import undo_setup as _undo_setup   # noqa: E402  外した後の Ctrl+Z で表示を合わせる(v2.9.2)
 
 _HANDLERS = (
@@ -147,6 +199,8 @@ _HANDLERS = (
     ("frame_change_post", _follow_sun),
     ("load_post", _migrate_preview_mode),
     ("load_post", _aim_on_load),
+    ("load_post", _order_aovs_on_load),
+    ("load_post", _retire_v4_on_load),
     ("render_init", _render_pre),
     ("render_complete", _render_post),
     ("render_cancel", _render_post),

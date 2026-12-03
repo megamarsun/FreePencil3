@@ -1,8 +1,8 @@
 """UI panels for accessing FreePencil tools.
 
 構成: 親パネル(FreePencil) + 折りたたみ可能なサブパネル
-  STEP1 頂点カラー / STEP2 AOV / STEP3 ノード生成 /
-  カメラ一括レンダリング / STEP4 手動塗り
+  STEP1 頂点カラー / STEP2 AOV / STEP3 ノード生成 / STEP4 手動塗り /
+  FPR: 速いレンダー(v4.0 で STEP5 のカメラ一括レンダーを外し、書き出しは FPR に)
 """
 
 import bpy
@@ -15,7 +15,6 @@ from .sample_node import LINK_MAKE_FP_OT_NODE
 from .aov_node import LINK_MAKE_FP_OT_AOV_NODE
 from .paint_vertex_color import LINK_MAKE_FP_OT_VCOLOR
 from .half_fill import LINK_MAKE_FP_OT_HALF_FILL
-from .render_cameras import FP_OT_RENDER_CAMERAS
 from .auto_setup import FP_OT_AUTO_SETUP
 
 
@@ -110,7 +109,6 @@ class FP_PT_Step0Options(bpy.types.Panel):
         col.prop(scene, "fp_auto_merge", text=t("Merge small islands"))
         col.prop(scene, "fp_auto_part_tint", text=t("Part tint"))
         col.prop(scene, "fp_auto_bone", text=t("Bone AOV by rig detection"))
-        col.prop(scene, "fp_auto_aa", text=t("Anti-aliasing"))
         col.prop(scene, "fp_auto_supersample",
                  text=t("2x supersampling (thin lines)"))
         col.prop(scene, "fp_auto_hashed", text=t("BLEND to HASHED (keep glass)"))
@@ -122,7 +120,6 @@ class FP_PT_Step0Options(bpy.types.Panel):
         col.prop(scene, "fp_auto_detect_aov", text=t("Auto AOVs from scene"))
         col.prop(scene, "fp_auto_white_preview",
                  text=t("White material preview"))
-        col.prop(scene, "fp_auto_file_output", text=t("Enable File Output"))
         # AI(エージェント)向け: 進め方と次の一手をコンソールに出し、クリップボードに写す(v2.9.x)
         self.layout.operator("freepencil.ai_guide", text=t("AI guide"), icon="CONSOLE")
 
@@ -227,7 +224,10 @@ class FP_PT_Step3(_FPSub, bpy.types.Panel):
         # マテリアルには触らない
         box = layout.box()
         box.label(text=t("Preview:"), icon="MATERIAL")
-        box.prop(scene, "fp_preview_mode", expand=True)
+        # v4.0: 白黒の光(MONO_LIGHT)は外した。FPR に同じ絵が無いので、白・なし・セルの 3 つだけ出す
+        row = box.row(align=True)
+        for mode in ('WHITE', 'NONE', 'CEL'):
+            row.prop_enum(scene, "fp_preview_mode", mode)
         if scene.fp_preview_mode == 'CEL':
             col = box.column(align=True)
             col.prop(scene, "fp_cel_threshold", text=t("Shadow threshold"), slider=True)
@@ -235,14 +235,6 @@ class FP_PT_Step3(_FPSub, bpy.types.Panel):
             col.prop(scene, "fp_cel_cast_smooth", text=t("Simplify cast shadows"))
             col.prop(scene, "fp_cel_pale", text=t("Paleness"), slider=True)
             box.prop(scene, "fp_cel_face", text=t("Face shadow"))
-            from . import shade_normal
-            row = box.row(align=True)
-            row.operator("freepencil.shade_shape", text=t("Make shadow shapes"), icon="SHADING_SOLID")
-            if shade_normal.has_bake(scene):
-                row.operator("freepencil.shade_shape_clear", text="", icon="X")
-                box.prop(scene, "fp_cel_shape", text=t("Shadow shapes"), slider=True)
-                box.operator("freepencil.shade_render", text=t("Render animation (shapes follow)"),
-                             icon="RENDER_ANIMATION")
             # ライトの当て方(v3.0 試作)
             col = box.column(align=True)
             col.prop(scene, "fp_light_mode", text=t("Light from"))
@@ -251,15 +243,7 @@ class FP_PT_Step3(_FPSub, bpy.types.Panel):
                 col.prop(scene, "fp_light_amount", text=t("Shadow amount"), slider=True)
                 col.prop(scene, "fp_light_height", text=t("Light height"))
                 col.prop(scene, "fp_light_split", text=t("Separate background light"))
-            row = box.row(align=True)
-            row.prop(scene, "fp_cel_rim", text=t("Rim light"))
-            sub = row.row(align=True)
-            sub.enabled = scene.fp_cel_rim
-            sub.prop(scene, "fp_cel_rim_color", text="")
-            sub.prop(scene, "fp_cel_rim_width", text=t("Width"))
-            if scene.fp_cel_rim:
-                box.prop(scene, "fp_cel_rim_side", text=t("Rim side"))
-                box.prop(scene, "fp_cel_rim_style", text=t("Rim look"))
+            # v4.0: リムは FPR のパネルの 1 か所にまとめた(FPR はここのリムを読まない)
             row = box.row(align=True)
             row.prop(scene, "fp_cel_shadow_color", text=t("Shadow color"))
             col = box.column(align=True)
@@ -267,26 +251,11 @@ class FP_PT_Step3(_FPSub, bpy.types.Panel):
             if scene.fp_cel_shadow_style == 'ANIME':
                 col.prop(scene, "fp_cel_shadow_warm", text=t("Warm shadow color"))
                 col.prop(scene, "fp_cel_shadow_rich", text=t("Shadow richness"), slider=True)
-            col = box.column(align=True)
-            col.prop(scene, "fp_cel_shadow2", text=t("Second shadow"))
-            if scene.fp_cel_shadow2 != 'NONE':
-                row = col.row(align=True)
-                row.prop(scene, "fp_cel_shadow2_color", text="")
-                row.prop(scene, "fp_cel_shadow2_threshold", text=t("Amount"), slider=True)
             row = box.row(align=True)
             row.prop(scene, "fp_cel_sky", text=t("Sky color"))
             sub = row.row(align=True)
             sub.enabled = scene.fp_cel_sky
             sub.prop(scene, "fp_cel_sky_color", text="")
-            row = box.row(align=True)
-            row.prop(scene, "fp_cel_shadow_line", text=t("Shadow line"))
-            sub = row.row(align=True)
-            sub.enabled = scene.fp_cel_shadow_line
-            sub.prop(scene, "fp_cel_shadow_line_color", text="")
-            sub.prop(scene, "fp_cel_shadow_line_width", text=t("Width"))
-        if scene.fp_preview_mode == 'MONO_LIGHT':
-            box.prop(scene, "fp_mono_floor", text=t("Shadow floor"),
-                     slider=True)
 
         # 線の強弱(入り抜き)。くぼみが深いほど太くする
         box = layout.box()
@@ -341,8 +310,6 @@ class FP_PT_Step3Options(bpy.types.Panel):
         col.label(text=t("Select Node Type"))
         col.prop(scene, "fp_node_type", text="")
         col = layout.column(align=True)
-        col.prop(scene, "fp_include_antialiasing",
-                 text=t("Include Anti-Aliasing Node"))
         col.prop(scene, "fp_supersample",
                  text=t("2x supersampling (thin lines)"))
         if scene.fp_supersample:
@@ -350,7 +317,6 @@ class FP_PT_Step3Options(bpy.types.Panel):
             # 大きさで出る」と受け取られる
             info = col.column(align=True)
             info.label(text=t("F12 renders at 2x."), icon="INFO")
-            info.label(text=t("STEP5 writes the final size."), icon="BLANK1")
         col.prop(scene, "fp_line_sensitivity", text=t("Line sensitivity"))
 
         box = layout.box()
@@ -359,7 +325,6 @@ class FP_PT_Step3Options(bpy.types.Panel):
         col.enabled = scene.fp_line_weight
         col.prop(scene, "fp_lw_ink", text=t("Ink darkness"), slider=True)
         col.prop(scene, "fp_lw_soften", text=t("Soften edges"), slider=True)
-        col.prop(scene, "fp_gap_fill", text=t("Fill leaf gaps"))
         # 既定 0(v2.8.3)。低い視点の横縞のモアレが気になるときだけ入れる
         col.prop(scene, "fp_lw_stripe_fade", text=t("Fade fine stripes"), slider=True)
 
@@ -374,63 +339,6 @@ class FP_PT_Step3Options(bpy.types.Panel):
         col.prop(scene, "fp_ch_gen", text=t("Generate"), slider=True)
         col.prop(scene, "fp_ch_inner", text=t("Inner (smooth)"), slider=True)
         box.prop(scene, "fp_leaf_clump", text=t("Leaves as clumps"))
-
-
-def draw_file_output(layout, scene, t):
-    """書き出しの設定。STEP5(カメラ一括)が使うので STEP5 に置く。"""
-    box = layout.box()
-    box.label(text=t("File Output"), icon="FILE_FOLDER")
-    col = box.column(align=True)
-    col.prop(scene, "fp_file_output", text=t("Enable File Output"))
-    sub = col.column(align=True)
-    sub.enabled = scene.fp_file_output
-    sub.label(text=t("Output path"))
-    sub.prop(scene, "fp_file_output_path", text="")
-    # 書き出すパスを個別に選ぶ。チェック名がそのままファイル名になる
-    sub.label(text=t("Passes to write:"))
-    grid = sub.grid_flow(columns=2, align=True)
-    grid.prop(scene, "fp_fo_line", text="line")
-    grid.prop(scene, "fp_fo_color", text="color")
-    grid.prop(scene, "fp_fo_light", text=t("light (diffuse)"))
-    grid.prop(scene, "fp_fo_shadow", text=t("shadow"))
-    grid.prop(scene, "fp_fo_cel_color", text=t("cel color"))
-    grid.prop(scene, "fp_fo_cel_shadow", text=t("cel shadow"))
-    if scene.fp_file_output and not any(
-        getattr(scene, name)
-        for name in ("fp_fo_line", "fp_fo_color", "fp_fo_light", "fp_fo_shadow",
-                     "fp_fo_cel_color", "fp_fo_cel_shadow")
-    ):
-        col.label(text=t("No pass selected"), icon="ERROR")
-    if scene.fp_file_output:
-        col.label(text=t("Press STEP3 after changing these"), icon="INFO")
-
-
-class FP_PT_Cameras(_FPSub, bpy.types.Panel):
-    bl_label = "STEP5: Camera Batch Render"
-    bl_idname = "FREEPENCIL_PT_CAMERAS"
-    bl_order = 5
-
-    def draw(self, context):
-        t = bpy.app.translations.pgettext
-        layout = self.layout
-        scene = context.scene
-
-        # 書き出しの設定(v2.8.1 で STEP3 から移した。使うのはこのボタン)
-        draw_file_output(layout, scene, t)
-        cams = sorted((o for o in scene.objects if o.type == "CAMERA"),
-                      key=lambda o: o.name.lower())
-        if not cams:
-            layout.label(text=t("No cameras in scene"), icon="INFO")
-            return
-        col = layout.column(align=True)
-        for cam in cams:
-            row = col.row(align=True)
-            row.prop(cam, "fp_cam_render", text="")
-            icon = ("OUTLINER_OB_CAMERA" if cam == scene.camera
-                    else "CAMERA_DATA")
-            row.label(text=cam.name, icon=icon)
-        layout.operator(FP_OT_RENDER_CAMERAS.bl_idname,
-                        text=t("Render checked cameras"), icon="RENDER_STILL")
 
 
 class FP_PT_Step4(_FPSub, bpy.types.Panel):

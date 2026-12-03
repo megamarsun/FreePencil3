@@ -378,9 +378,14 @@ def _focus_target(focus: str):
     return None
 
 
-def render(name: str = "check", scale: float = 0.5, grid: bool = True, focus: str | None = None) -> dict:
-    """F12 で撮って PNG を書き、場所を返す。scale は書き出す大きさ(最終の大きさに対して)。
+def render(name: str = "check", scale: float = 0.5, grid: bool = True, focus: str | None = None,
+           engine: str = "fpr") -> dict:
+    """今のコマを撮って PNG を書き、場所を返す。scale は書き出す大きさ(最終の大きさに対して)。
 
+    engine: 'fpr'(既定。v4.0。同梱の FPR で撮る。仕上がりと同じ絵) / 'blender'(F12)。
+    FPR が使えない(Windows 以外)ときは F12 で撮り、warnings にそう書く。
+    v4.0 の時点で、erase_lines / fade_lines / line_width / texture_lines の直しは F12 にだけ出て
+    FPR には出ない。それらの効き目を見るときは engine='blender'。
     返った image を必ず目で見ること。数値(線の量など)は補助で、判断は絵で行う。
     focus: "face" / "left_hand" / "right_hand" / "hands" でキャラのその所へ寄って撮る(人型の骨から探す)。
     今のカメラの側から 85mm で寄り、撮ったらカメラを戻す。指の節の線・目の縁・口の線は、全身の絵では
@@ -390,9 +395,16 @@ def render(name: str = "check", scale: float = 0.5, grid: bool = True, focus: st
     if sc.camera is None:
         return _emit("render", {"warnings": ["カメラがありません"]})
     if focus is not None:
-        return _render_focus(name, scale, grid, focus)
+        return _render_focus(name, scale, grid, focus, engine)
     d = _out_dir()
     path = d / f"{name}.png"
+    warns = []
+    if engine == "fpr":
+        from . import fpr_bridge as fb
+        why = fb.unavailable_reason()
+        if not why:
+            return _render_fpr(name, scale, grid, d, path)
+        warns.append(f"FPR が使えないので F12 で撮った: {why}")
     obj = bpy.context.object
     mode = obj.mode if obj else "OBJECT"
     if mode != "OBJECT":
@@ -427,18 +439,77 @@ def render(name: str = "check", scale: float = 0.5, grid: bool = True, focus: st
         size = tuple(img.size)
     finally:
         bpy.data.images.remove(img)
-    info = {"done": f"{sec:.1f} 秒で撮った({size[0]}x{size[1]})", "image": str(path)}
+    info = {"done": f"{sec:.1f} 秒で F12 で撮った({size[0]}x{size[1]})", "image": str(path)}
+    if warns:
+        info["warnings"] = warns
+    return _emit("render", _render_finish(info, name, grid, d, path))
+
+
+def _render_finish(info, name, grid, d, path):
+    """目盛りの写しと次の一手を足す(F12 と FPR で同じ)。"""
     if grid:
         gp = d / f"{name}_grid.png"
         _grid_copy(path, gp)
         info["grid_image"] = str(gp)
     info["next"] = ["image を目で見る。直す所があれば grid_image の目盛りで rect を読み、"
-                    "erase_lines / fade_lines / add_lines / crisp で直す",
+                    "merge / add_lines / crisp で直す(FPR にも出る)",
+                    "erase_lines / fade_lines / line_width / texture_lines は今は F12 にだけ出る。"
+                    "使ったら render(engine='blender') で見る",
                     "直したら同じ name で撮り直さず、別の name(例 'fix1')で撮って前後を見比べる"]
-    return _emit("render", info)
+    return info
 
 
-def _render_focus(name, scale, grid, focus):
+def _render_fpr(name, scale, grid, d, path):
+    """render() の FPR の中身(v4.0)。今のコマを別のフォルダに書き出して 1 コマ撮る。
+
+    重く垂れる布(xcloth)を使うときは、布が場面の頭のコマから動いてくるので、頭のコマから今のコマまで
+    書き出して最後のコマを撮る(今のコマだけを書くと、スカートのフリルが広がったまま・髪の先がずれた。
+    v4.0 の確かめで、全コマを書き出した絵とは違っていた)。布を使わなければ今のコマだけ。
+
+    FPR のパネルの書き出し(全コマ)とは別のフォルダ(<render の置き場>/fpr_check)に書くので、
+    パネルで書き出した物は上書きしない。今の場面の写しを保存して裏の Blender で変換するので、
+    直した直後の状態がそのまま絵になる。"""
+    import shutil
+    from . import fpr_bridge as fb
+    sc = bpy.context.scene
+    s = sc.fp_fpr
+    obj = bpy.context.object
+    if obj is not None and obj.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    keep = (s.out_dir, sc.frame_start, sc.frame_end)
+    cur = sc.frame_current
+    first = min(sc.frame_start, cur) if s.xcloth else cur
+    s.out_dir = str(d / "fpr_check") + os.sep
+    sc.frame_start, sc.frame_end = first, cur
+    t0 = time.time()
+    try:
+        ok, msg = fb.run_blocking(fb.export_jobs(bpy.context) + [fb.still_job(bpy.context, cur - first)])
+        ims = fb.still_images(sc)[-1:] if ok else []
+    finally:
+        s.out_dir, sc.frame_start, sc.frame_end = keep
+    sec = time.time() - t0
+    if not ims:
+        return _emit("render", {"warnings": [f"FPR で撮れなかった: {msg}。{d / 'fpr_check'} の *.log を読む",
+                                             "render(engine='blender') なら F12 で撮れる"]})
+    shutil.copyfile(ims[0], path)
+    final = sc.render.resolution_x * sc.render.resolution_percentage / 100
+    if getattr(sc, "fp_supersample", False) and sc.render.resolution_percentage >= 200:
+        final /= 2
+    w = max(16, int(final * scale))
+    img = bpy.data.images.load(str(path), check_existing=False)
+    try:
+        if img.size[0] != w:
+            img.scale(w, max(16, int(img.size[1] * w / img.size[0])))
+            img.save()
+        size = tuple(img.size)
+    finally:
+        bpy.data.images.remove(img)
+    info = {"done": f"{sec:.1f} 秒で FPR で撮った({size[0]}x{size[1]}、コマ {sc.frame_current})",
+            "image": str(path)}
+    return _emit("render", _render_finish(info, name, grid, d, path))
+
+
+def _render_focus(name, scale, grid, focus, engine="fpr"):
     """render(focus=...) の中身。寄ったカメラを一時的に置いて撮る。"""
     from mathutils import Vector
     sc = bpy.context.scene
@@ -463,7 +534,7 @@ def _render_focus(name, scale, grid, focus):
         sc.camera = cam
         try:
             nm = f"{name}_{part}"       # 寄らずに撮った同じ name の絵を上書きした
-            r = render(nm, scale=scale, grid=grid)
+            r = render(nm, scale=scale, grid=grid, engine=engine)
         finally:
             sc.camera = keep_cam
             bpy.data.objects.remove(cam)
@@ -1537,13 +1608,19 @@ def line_width(objects, x: float) -> dict:
 
 
 def preview(mode: str = "WHITE") -> dict:
-    """線の下に敷く絵: WHITE(線だけ) / NONE(材質の色) / MONO_LIGHT(モノクロの陰) / CEL(セル)。"""
+    """線の下に敷く絵: WHITE(線だけ) / NONE(材質の色) / CEL(セル)。
+
+    v4.0: MONO_LIGHT(モノクロの陰)は外した。FPR に同じ絵が無い。渡されたらセルにする。"""
+    if mode == "MONO_LIGHT":
+        mode = "CEL"
     bpy.context.scene.fp_preview_mode = mode
     return _emit("preview", {"done": f"プレビューを {mode} にした", "next": ["render で見る"]})
 
 
 def cel(cast_shadows: bool | None = None, **kw) -> dict:
-    """セルのつまみ: threshold / softness / pale / shadow_color / sky / sky_color / shadow_line …
+    """セルのつまみ: threshold / softness / pale / shadow_color / shadow_style / sky / sky_color / face …
+
+    v4.0: リム・2 つ目の影・影の線・影の形は外した(FPR が読まない)。リムは fpr(rim=True) で付ける。
 
     cast_shadows=False: 日の落とす影(髪の影が顔に落ちる等)を切り、面の向きだけで陰を付ける。
     face='LIT' / 'NO_CAST' / 'SHADOW': 顔の材質だけの影の付け方(既定 LIT = 顔に影を付けない)。
@@ -1555,9 +1632,13 @@ def cel(cast_shadows: bool | None = None, **kw) -> dict:
                 o.data.use_shadow = bool(cast_shadows)
     sc.fp_preview_mode = "CEL"
     done = []
+    retired = {"rim", "rim_color", "rim_width", "rim_side", "rim_style", "shadow2", "shadow2_color",
+               "shadow2_threshold", "shadow_line", "shadow_line_color", "shadow_line_width", "shape"}
     for k, v in kw.items():
         name = f"fp_cel_{k}"
-        if hasattr(sc, name):
+        if k in retired:
+            done.append(f"{k}=(v4.0 で外した。リムは fpr(rim=True))")
+        elif hasattr(sc, name):
             setattr(sc, name, v)
             done.append(f"{k}={v}")
     return _emit("cel", {"done": "セルにした " + " ".join(done),
@@ -1672,9 +1753,6 @@ BUTTON_SKILLS = {
         "done": f"{sorted(res)}",
         "warnings": ["Half Fill は選んだ頂点の列が要る(人の操作向け)。AI は crisp(where) の方が確実"],
         "next": ["render で境目を見る"]}),
-    "freepencil.render_cameras": lambda op, res: _emit("STEP5 カメラ一括", {
-        "done": f"{sorted(res)}。//camera_renders/NN_カメラ名/ に final.png と各パス",
-        "next": ["各カメラの final.png を目で見る"]}),
     "freepencil.remove": lambda op, res: (forget_undo(), _emit("外す", {
         "done": f"{sorted(res)}。STEP0 の前の絵に戻った", "next": ["もう一度やるなら auto()"]}))[1],
     "freepencil.randomize_seed": lambda op, res: _emit("種を変える", {
