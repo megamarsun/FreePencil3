@@ -1777,3 +1777,228 @@ msgstr "キャラと背景で光を分ける"
 msgctxt "*"
 msgid "Cel-shade only the characters (objects moved by bones), lit and shadowed only by the camera light. The background keeps the scene's own lights and shading, so walls do not flicker light and dark when the camera turns"
 msgstr "セルはキャラ(骨で動く物)だけに掛け、カメラからの日だけで照らして影を付ける。背景は場面の光と陰影のまま。カメラが曲がっても壁の明暗がパカパカしない"
+
+# ---- v3.1 FPR (fpr_bridge.py) ----
+msgctxt "*"
+msgid "FPR: Fast Render"
+msgstr "FPR: 速いレンダー"
+
+msgctxt "*"
+msgid "Export for FPR"
+msgstr "FPR へ書き出す"
+
+msgctxt "*"
+msgid "Render MP4 with FPR"
+msgstr "FPR で MP4 に出す"
+
+msgctxt "*"
+msgid "FPR check image"
+msgstr "FPR で 1 コマ撮る"
+
+msgctxt "*"
+msgid "Play in FPR"
+msgstr "FPR で再生する"
+
+msgctxt "*"
+msgid "Open FPR folder"
+msgstr "FPR のフォルダを開く"
+
+msgctxt "*"
+msgid "FPR output folder"
+msgstr "FPR の出力先"
+
+msgctxt "*"
+msgid "Cel shading"
+msgstr "セル陰影"
+
+msgctxt "*"
+msgid "Hair curves"
+msgstr "毛のカーブ"
+
+msgctxt "*"
+msgid "World background"
+msgstr "ワールドを背景に"
+
+msgctxt "*"
+msgid "Rim strength"
+msgstr "リムの強さ"
+
+msgctxt "*"
+msgid "Rim width (px)"
+msgstr "リムの幅(画素)"
+
+msgctxt "*"
+msgid "Opposite side"
+msgstr "光と逆の側"
+
+msgctxt "*"
+msgid "Rim depth steps"
+msgstr "リム: 奥行きの段差"
+
+msgctxt "*"
+msgid "Line art mode"
+msgstr "線画モード"
+
+msgctxt "*"
+msgid "Texture edges"
+msgstr "絵の段差"
+
+msgctxt "*"
+msgid "Heavy cloth"
+msgstr "重く垂れる布"
+
+msgctxt "*"
+msgid "Cloth bones"
+msgstr "布の骨"
+
+msgctxt "*"
+msgid "Garment (kimono)"
+msgstr "着物など"
+
+msgctxt "*"
+msgid "Cloth mesh"
+msgstr "布のメッシュ"
+
+msgctxt "*"
+msgid "Cloth body"
+msgstr "布の体"
+
+msgctxt "*"
+msgid "Cloth table"
+msgstr "布の表"
+
+msgctxt "*"
+msgid "MP4 kbps"
+msgstr "MP4 の kbps"
+
+msgctxt "*"
+msgid "Every N frames"
+msgstr "N コマごと"
+
+msgctxt "*"
+msgid "Export again after changing the cloth"
+msgstr "布を変えたら書き出し直す"
+
+msgctxt "*"
+msgid "FPR runs on Windows only (Direct3D 12)"
+msgstr "FPR は Windows 専用です(Direct3D 12)"
+
+msgctxt "*"
+msgid "fpr/fpr_render.exe is missing from the add-on"
+msgstr "アドオンに fpr/fpr_render.exe がありません"
+
+msgctxt "*"
+msgid "The rest of FreePencil works as usual"
+msgstr "FreePencil のほかの機能はふつうに使えます"
+
+msgctxt "*"
+msgid "Export for FPR first"
+msgstr "先に FPR へ書き出してください"
+
+msgctxt "*"
+msgid "FPR: working... (Esc to stop)"
+msgstr "FPR: 作業中…(Esc で止める)"
+
+msgctxt "*"
+msgid "FPR: stopped"
+msgstr "FPR: 止めました"
+
+msgctxt "*"
+msgid "FPR: exported to"
+msgstr "FPR: 書き出しました"
+
+msgctxt "*"
+msgid "FPR: wrote"
+msgstr "FPR: 書きました"
+
+msgctxt "*"
+msgid "FPR: playing in its own window"
+msgstr "FPR: 別の窓で再生しています"
+
+msgctxt "*"
+msgid "Draw FreePencil's cel colors and one-light shading under the lines (off: lines only)"
+msgstr "線の下に FreePencil のセルの色と 1 ライトの陰影を描く(切ると線だけ)"
+
+msgctxt "*"
+msgid "2D rim light: a light band along the silhouette on the side the light comes from"
+msgstr "2 次元のリム(縁の光): 光の来る側のシルエットに沿って明るい帯"
+
+msgctxt "*"
+msgid "Black lines on white paper: no fills, shading or rim. Dark texture edges become lines too"
+msgstr "白い紙に黒い線だけ。塗り・陰影・リムは出さない。絵の濃い段差も線にする"
+
+msgctxt "*"
+msgid "How strong a texture edge (in grayscale) must be to become a line. Higher = fewer lines"
+msgstr "絵(白黒にした物)の段差がどれだけ強ければ線にするか。上げると線が減る"
+
+msgctxt "*"
+msgid "Hang skirts, sleeves and hair as heavy cloth in FPR (coarse proxy particles, no bounce)"
+msgstr "スカート・袖・髪を FPR で重く垂らす(粗い代わりの粒子で解く。跳ねない)"
+
+msgctxt "*"
+msgid "Mesh that holds the cloth (empty: the largest skinned mesh)"
+msgstr "布のあるメッシュ(空なら骨付きのいちばん大きいメッシュ)"
+
+msgctxt "*"
+msgid "Body mesh names the cloth must stay outside of, comma separated (optional)"
+msgstr "布が中に入らない体のメッシュの名前。カンマ区切り(省略可)"
+
+msgctxt "*"
+msgid "Use this .fprxcloth instead of making one (optional)"
+msgstr "作らずにこの .fprxcloth を使う(省略可)"
+
+msgctxt "*"
+msgid "Folder for the FPR export, the MP4 and the check images"
+msgstr "FPR の書き出し・MP4・確かめの絵を置くフォルダ"
+
+msgctxt "*"
+msgid "Save a copy of this file and export it for FPR in a background Blender: shapes, FreePencil colors, line settings and the motion of every frame (and the cloth table)"
+msgstr "このファイルの写しを保存し、背景の Blender で FPR へ書き出す: 形・FreePencil の色・線の設定・全コマの動き(と布の表)"
+
+msgctxt "*"
+msgid "Open the FPR window and play the export. Space: play/stop, arrows: step, F: as fast as possible, C: free camera, P: save the frame, Esc: close"
+msgstr "FPR の窓を開いて再生する。Space 再生・止める、← → 1 コマ、F 最速、C 自由カメラ、P 今の絵を保存、Esc 閉じる"
+
+msgctxt "*"
+msgid "Render every exported frame with FPR into an H.264 MP4 (no ffmpeg needed)"
+msgstr "書き出した全コマを FPR で H.264 の MP4 にする(ffmpeg は要らない)"
+
+msgctxt "*"
+msgid "Render the first exported frame with FPR to a PNG (to check the look)"
+msgstr "書き出した頭のコマを FPR で PNG にする(見え方の確かめ)"
+
+msgctxt "*"
+msgid "On the side away from the light"
+msgstr "光と逆の側に"
+
+msgctxt "*"
+msgid "On the side the light comes from"
+msgstr "光の来る側に"
+
+msgctxt "FPR"
+msgid "Export"
+msgstr "書き出す"
+
+msgctxt "FPR"
+msgid "Play"
+msgstr "再生する"
+
+msgctxt "FPR"
+msgid "MP4"
+msgstr "MP4 に出す"
+
+msgctxt "FPR"
+msgid "Check image"
+msgstr "1 コマ撮る"
+
+msgctxt "FPR"
+msgid "Frames"
+msgstr "コマ"
+
+msgctxt "FPR"
+msgid "exported"
+msgstr "書き出し済み"
+
+msgctxt "FPR"
+msgid "not exported yet"
+msgstr "まだ書き出していない"

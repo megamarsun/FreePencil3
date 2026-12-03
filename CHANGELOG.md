@@ -1,5 +1,25 @@
 # FreePencil2 - Changelog
 
+## [3.1.0] - 2026-12-04(FPR を同梱した版)
+別のレンダラー FPR(FreePencil Render、同じ作者、C++ / Direct3D 12)を同梱した。FreePencil を当てた場面を
+書き出し、Blender なしで 1 ライトのセル陰影 + 輪郭線 + テクスチャを GPU で描く。中核(塗り分け・ノード)は変えていない。
+### Added
+- **FPR のパネル**(`fpr_bridge.py`、サイドバーの「FPR: 速いレンダー」):
+  - **書き出す**: ファイルの写しを保存して裏の Blender で開き、`fpr/converter/fpr_export_anim.py` で
+    .fprframe / .fpranim を書く(開いている場面は変えない)。布を使うときは `fpr/tools/xcloth_prep.py` で布の表も
+  - **再生する**(FPR の窓)・**MP4 に出す**(H.264、Media Foundation)・**1 コマ撮る**(画像エディタに読み込む)
+  - パネルから押すと待たずに進み(Esc で止まる)、Python から押すと終わるまで待つ
+  - 設定: **線画モード**(`--lineart`)、**リム**(`--rim` / 幅・色・側・奥行きの段差)、**重く垂れる布**(`--xcloth`、
+    骨の見分けは自動 / MMD / 着物など)、毛のカーブ、ワールドを背景に、MP4 の kbps
+  - Windows 以外ではボタンを出さず、理由だけ出す
+- **FPR を同梱**(`fpr/`): FPR master 7219bfd の `fpr_render.exe`(539 KB)・コンパイル済みシェーダー 50 個・SMAA の表・
+  変換器・布の表を作る道具。ZIP は 965 KB
+- **AI の窓口**: `fpr(action, **つまみ)`(export / still / mp4 / play)、ボタンごとの指示、WORKFLOW の 7 番
+### Verified
+- 中核は変えていない: 見え方の監査(4.5.2・5.2.0)が基準と同じ絵。テスト 126 本が 5 版で通る
+- アリシア(MMD)の 240 コマで、パネルのボタンから書き出し(約 12 秒)→ 1 コマ → 再生 → MP4(約 8 秒)。
+  色・テクスチャ・布・リム・線画モードが、FPR 側で作ったリールと同じ絵
+
 ## [3.0.0] - 2026-11-10(いろんな作例で欠点を探した版)
 目玉の機能は足さず、BlenderKit の 30 体と MMD の 4 体に素の STEP0 を当てて、出てきた欠点を直した。
 直すたびに同じ作例を撮り直し、前後を画像で比べた(`dev/batch/audit_v30_survey.py`、

@@ -1,6 +1,6 @@
 schema_version = "1.1.0"
 id = "freepencil2"
-version = "3.0.0"
+version = "3.1.0"
 name = "FreePencil2"
 description = "Line utility tool for automatic vertex color painting and node utilities."
 tagline = "Line utility tool"
@@ -17,6 +17,9 @@ files = "Write line/color/shadow passes and camera batch renders"
 paths_exclude_pattern = [
   "__pycache__/",
   ".git/",
+  # worktree では .git がファイル(gitdir: 手元のパス)。v3.0.0 の ZIP に入っていた
+  ".git",
+  "MANUAL_ja.md",
   ".gitignore",
   "note/",
   "*.png",

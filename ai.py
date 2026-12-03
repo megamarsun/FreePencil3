@@ -157,6 +157,11 @@ WORKFLOW = [
     "(縁まで含めると縁の線が二重・まだらになる)。blur=2 は細かい羽根まで消える",
     "5. 仕上げ: preview('WHITE') で線だけ、preview('CEL') でセル。最終は render('final', scale=1)",
     "6. 失敗したら undo() で 1 手戻す。全部やめるなら remove()(STEP0 の前に戻る)",
+    "7. 動画を速く出す(v3.1、Windows だけ): fpr('export') で場面の全コマを FPR に書き出し、fpr('still') で頭のコマを撮って"
+    "image を目で見る(Blender の render と同じ線・セルになっているか)。良ければ fpr('mp4')。人に見せるなら fpr('play')(窓で再生)。"
+    "つまみ: lineart=True(白い紙に黒い線だけ。lineart_threshold=0.2、上げると絵の線が減る) / rim=True(縁ライト。rim_width=4) / "
+    "xcloth=True(スカート・袖・髪を重く垂らす。xcloth_obj=布のメッシュ名、xcloth_body='体,短パン')。"
+    "つまみを変えたら still を撮り直す。布を変えたら export からやり直す",
     "where の書き方: {'objects':[名前]} / {'material':'名前の一部'} / {'vertex_group':'名前'} / "
     "{'bones':'hands' か骨の名前の並び} / "
     "{'rect':(x0,y0,x1,y1)}(カメラ画面の割合、左上 0,0、見えている面だけ) を組み合わせる(全部満たす面)",
@@ -187,7 +192,7 @@ def guide() -> dict:
                            "done": "使い方: fp = sys.modules で末尾が freepencil2.ai のモジュール。"
                                    "関数は guide/state/auto/render/erase_lines/fade_lines/add_lines/"
                                    "merge/weld/mouth_line/texture_lines/soft_overlays/clip_alpha/shells/crisp/line_width/"
-                                   "preview/cel/undo/remove/last"})
+                                   "preview/cel/fpr/undo/remove/last"})
 
 
 # ---------------------------------------------------------------- 押す
@@ -1559,6 +1564,70 @@ def cel(cast_shadows: bool | None = None, **kw) -> dict:
                          "next": ["render で影の形を見る。影が多すぎれば threshold を下げる(0.4)"]})
 
 
+def fpr(action: str = "still", every: int = 0, **kw) -> dict:
+    """FPR(同梱の速いレンダラー、Windows だけ)で書き出す・撮る・動画にする・再生する(v3.1)。
+
+    action: 'export'(全コマを書き出す。布の表も) / 'still'(頭のコマの PNG。every=N で N コマごと) /
+            'mp4'(全コマを MP4) / 'play'(FPR の窓で再生。待たずに戻る)
+    kw は scene.fp_fpr のつまみ: lineart, lineart_threshold, cel, rim, rim_strength, rim_width, rim_color,
+       rim_side('LIGHT'/'BACK'), rim_depth, xcloth, xcloth_mode('AUTO'/'MMD'/'GARMENT'),
+       xcloth_obj(名前), xcloth_body, xcloth_file, hair, world, out_dir, mp4_kbps
+    """
+    from . import fpr_bridge as fb
+    sc = bpy.context.scene
+    why = fb.unavailable_reason()
+    if why:
+        return _emit("fpr", {"warnings": [why], "next": ["FPR は使えない。Blender の render で確かめる"]})
+    s = sc.fp_fpr
+    done = []
+    for k, v in kw.items():
+        if k == "xcloth_obj":
+            v = bpy.data.objects.get(v) if isinstance(v, str) else v
+        if not hasattr(s, k):
+            return _emit("fpr", {"warnings": [f"つまみ {k} は無い"], "next": [fpr.__doc__]})
+        setattr(s, k, v)
+        done.append(f"{k}={getattr(v, 'name', v)}")
+    if action != "export" and not fb.exported(sc):
+        action_first = "export"
+        res = bpy.ops.freepencil.fpr_export("EXEC_DEFAULT")
+        done.append(f"書き出していなかったので先に export {sorted(res)}")
+    else:
+        action_first = None
+    op = {"export": bpy.ops.freepencil.fpr_export, "still": bpy.ops.freepencil.fpr_still,
+          "mp4": bpy.ops.freepencil.fpr_mp4, "play": bpy.ops.freepencil.fpr_play}.get(action)
+    if op is None:
+        return _emit("fpr", {"warnings": [f"action {action} は無い"], "next": [fpr.__doc__]})
+    res = op("EXEC_DEFAULT", every=every) if action == "still" else op("EXEC_DEFAULT")
+    info = {"done": f"FPR {action} {sorted(res)} " + " ".join(done),
+            "state": {"out_dir": str(fb.out_dir(sc)), "frames": [sc.frame_start, sc.frame_end],
+                      "exported": fb.exported(sc), "first": action_first}}
+    if "FINISHED" not in res:
+        info["warnings"] = [f"失敗。{fb.out_dir(sc)} の export.log / still.log / mp4.log を読む"]
+        return _emit("fpr", info)
+    if action == "still":
+        ims = [str(p) for p in fb.still_images(sc)]
+        info["image"] = ims[0] if ims else None
+        if len(ims) > 1:
+            info["images"] = ims
+        info["next"] = ["image を目で見る。Blender の render('check') と線・セルの出方を並べて見比べる",
+                        "良ければ fpr('mp4')。線画にするなら fpr('still', lineart=True)"]
+    elif action == "mp4":
+        info["image"] = None
+        info["state"]["mp4"] = str(fb.mp4_path(sc))
+        info["next"] = ["MP4 は目で見て確かめる(何コマか切り出して見る)"]
+    elif action == "export":
+        info["next"] = ["fpr('still') で頭のコマを撮って目で見る"]
+    else:
+        info["next"] = ["FPR の窓で再生中(Space 再生、P で今の絵を保存、Esc で閉じる)"]
+    return _emit("fpr", info)
+
+
+def _fpr_first_still():
+    from . import fpr_bridge as fb
+    ims = fb.still_images(bpy.context.scene)
+    return str(ims[0]) if ims else None
+
+
 def forget_undo():
     """undo() 用の控え(材質の写し)を捨てる。外すときに呼ぶ。"""
     while _SNAP:
@@ -1612,6 +1681,18 @@ BUTTON_SKILLS = {
         "done": "配色の種を変えた(線の位置は同じ、色だけ変わる)",
         "next": ["STEP1 → STEP3 を押すまで絵は変わらない"]}),
     "freepencil.ai_guide": None,
+    # v3.1 FPR(fpr_bridge.py)。ai.fpr() から押すと fpr() の指示が後に出る
+    "freepencil.fpr_export": lambda op, res: _emit("FPR 書き出し", {
+        "done": f"{sorted(res)}。場面の全コマを FPR に書き出した(開いている場面は変えていない)",
+        "next": ["fpr('still') か bpy.ops.freepencil.fpr_still() で頭のコマを撮って目で見る"]}),
+    "freepencil.fpr_still": lambda op, res: _emit("FPR 1 コマ", {
+        "done": f"{sorted(res)}", "image": _fpr_first_still(),
+        "next": ["image を目で見る。良ければ bpy.ops.freepencil.fpr_mp4()"]}),
+    "freepencil.fpr_mp4": lambda op, res: _emit("FPR MP4", {
+        "done": f"{sorted(res)}。全コマを MP4 にした",
+        "next": ["何コマか切り出して目で見る"]}),
+    "freepencil.fpr_play": lambda op, res: _emit("FPR 再生", {
+        "done": f"{sorted(res)}。FPR の窓で再生中", "next": ["P で今の絵を保存、Esc で閉じる"]}),
 }
 
 

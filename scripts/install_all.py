@@ -151,6 +151,8 @@ def check_zip(zip_path: Path) -> None:
     # 作業用のキャッシュと AI 向けの開発メモ(v2.9.2 の ZIP に入っていた)
     stray += [n for n in names
               if n.startswith((".ruff_cache/", ".claude/")) or n == "CLAUDE.md"]
+    # worktree の .git(手元のパス入り。v3.0.0 の ZIP に入っていた)と、手元のマニュアルの元
+    stray += [n for n in names if n in (".git", "MANUAL_ja.md")]
     if stray:
         raise SystemExit(f"配布ZIPに不要なファイルが混入: {stray[:6]}")
     required = {"__init__.py", "blender_manifest.toml", "fp_core.py",

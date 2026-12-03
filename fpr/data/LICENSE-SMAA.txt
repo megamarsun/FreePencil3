@@ -1,0 +1,29 @@
+smaa_area.bin (160x560 RG8) and smaa_search.bin (64x16 R8) are the SMAA lookup
+tables, extracted byte-for-byte from Blender's
+source/blender/blenlib/intern/smaa_textures.cc (areaTexBytes / searchTexBytes).
+shaders/smaa.hlsl is a port of the SMAA 1x algorithm as used by Blender's
+Anti-Aliasing compositor node.
+
+Copyright (c) 2013 Jorge Jimenez (jorge@iryoku.com)
+Copyright (c) 2013 Jose I. Echevarria (joseignacioechevarria@gmail.com)
+Copyright (c) 2013 Belen Masia (bmasia@unizar.es)
+Copyright (c) 2013 Fernando Navarro (fernandn@microsoft.com)
+Copyright (c) 2013 Diego Gutierrez (diegog@unizar.es)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
