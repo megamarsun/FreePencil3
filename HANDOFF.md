@@ -35,7 +35,7 @@ FreePencil2 から分かれて、FPR（FreePencil Render）中心で作り直す
 
 ### FreePencil2 側の準備ブランチ（FreePencil 3 の元）
 - worktree: `E:/10_cowork/00_code/22_FreePencil/.claude/worktrees/v31-fpr-bundle-5cfa23`
-- ブランチ: `claude/v31-fpr-bundle-5cfa23`（main から 5 コミット先。push していない）
+- ブランチ: `claude/v31-fpr-bundle-5cfa23`（main から 6 コミット先。push していない）
 
 | コミット | 中身 |
 |---|---|
@@ -44,6 +44,7 @@ FreePencil2 から分かれて、FPR（FreePencil Render）中心で作り直す
 | 3fba760 | AI の線の直し 4 つ（消す・薄く・太さ・絵の線）が FPR に届く。FPR 3bf389f（.fprframe v7） |
 | 65df5a7 | 絵の線で目の縁を線にしたときの切れ端を FPR でも消す。FPR 56a4be1 |
 | 8ca7518 | 見え方の監査の基準を更新（葉の隙間埋めを外した背景の場面） |
+| 6aad77f | 「細かすぎる縞を薄く」のつまみを外す（STEP3 の詳細。開いたら 0 にする） |
 
 - 作業中（12/04 13 時の時点、準備のセッションが進めている）: 「細かすぎる縞を薄く」のつまみを外す・FPR 推奨に塗り替える場所の一覧・data.fp の設計案・リポジトリを分ける手順の案。
 - 報告: `dist/v3.1.0_報告/機能の表.html`、`dist/v4.0.0_報告/index.html`、`dist/v4.0.0_線の直し_報告/index.html`
@@ -67,6 +68,9 @@ MotionBricks G1 → 女の子。素で要ったもの: `--hip-roll 0 --upper-rol
 - **保留:** f53ab77（リムのちらつき）
 
 ## 5. 未決・残作業
+
+> 1〜3 の案は [準備からの案.md](準備からの案.md) にある（2026-12-04、準備のセッション。まだ実行していない）。
+> 先に決めること: FreePencil2 と同時に有効にするか（案 1 は「並べて入れて、有効は片方」で中核を変えない）。
 
 1. **data.fp の設計**（案を見せてから作る）: 頂点の塗り・物ごとの値・場面の設定・コマ・テクスチャ・線の直しを 1 つのバイナリに。`.fprframe` / `.fpranim` との関係、ゲームでの読み方。
 2. **リポジトリを分ける**: 準備ブランチから切り出す。名前・id を FreePencil 3 に変え、FreePencil2 と並べて入れられるように。
