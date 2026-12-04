@@ -6345,10 +6345,11 @@ def t131():
     props = _fp_mod("props")
     props._write_quiet(scene, {"fp_cel_rim": True, "fp_cel_shadow2": 'AO', "fp_cel_shadow_line": True,
                                "fp_cel_shape": 1.0, "fp_gap_fill": 6, "fp_file_output": True,
-                               "fp_preview_mode": 'MONO_LIGHT'})
+                               "fp_preview_mode": 'MONO_LIGHT', "fp_lw_stripe_fade": 1.0})
     _fp_mod("render_size")._retire_v4_on_load()
     assert (scene.fp_cel_rim, scene.fp_cel_shadow2, scene.fp_cel_shadow_line) == (False, 'NONE', False)
     assert scene.fp_cel_shape == 0.0 and scene.fp_gap_fill == 0 and not scene.fp_file_output
+    assert scene.fp_lw_stripe_fade == 0.0, "細かすぎる縞を薄くは外した(開いたら切)"
     assert scene.fp_preview_mode == 'CEL', scene.fp_preview_mode
     for op in ("render_cameras", "shade_shape", "shade_shape_clear", "shade_render"):
         assert not hasattr(bpy.types, "FREEPENCIL_OT_" + op) and op not in dir(bpy.ops.freepencil), op

@@ -325,8 +325,7 @@ class FP_PT_Step3Options(bpy.types.Panel):
         col.enabled = scene.fp_line_weight
         col.prop(scene, "fp_lw_ink", text=t("Ink darkness"), slider=True)
         col.prop(scene, "fp_lw_soften", text=t("Soften edges"), slider=True)
-        # 既定 0(v2.8.3)。低い視点の横縞のモアレが気になるときだけ入れる
-        col.prop(scene, "fp_lw_stripe_fade", text=t("Fade fine stripes"), slider=True)
+        # 「細かすぎる縞を薄く」は外した(FreePencil 3)。Blender の絵では葉の隙間埋めが無いと効かず、FPR は読まない
 
         # チャンネル別の線の強さ(生成済みノードへ即時反映)
         box = layout.box()

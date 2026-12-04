@@ -164,10 +164,11 @@ def _retire_v4_on_load(_dummy=None):
 
     パネルから外したので、入ったまま開くと切る手段が無い。白黒の光はセルに読み替える。
     セルを組んであるシーンは、今のシーンならその場で組み直す(リム・2 つ目の影・影の線・影の形)。
-    葉の隙間埋めとファイル出力は線のノードの中にあるので、次に STEP0 か STEP3 を押したときに外れる。"""
+    葉の隙間埋め・ファイル出力・細かすぎる縞を薄くは線のノードの中にあるので、次に STEP0 か STEP3 を押したときに外れる。"""
     from .props import _write_quiet, _apply_preview_mode
     retire = {"fp_cel_rim": False, "fp_cel_shadow2": 'NONE', "fp_cel_shadow_line": False,
-              "fp_cel_shape": 0.0, "fp_gap_fill": 0, "fp_file_output": False}
+              "fp_cel_shape": 0.0, "fp_gap_fill": 0, "fp_file_output": False,
+              "fp_lw_stripe_fade": 0.0}   # 細かすぎる縞を薄く(FreePencil 3 で外した)
     for scene in bpy.data.scenes:
         try:
             if not hasattr(scene, "fp_preview_mode"):
@@ -182,7 +183,7 @@ def _retire_v4_on_load(_dummy=None):
             import logging
             logging.getLogger(__name__).info("v4.0: retired settings turned off in %s: %s",
                                              scene.name, sorted(changed))
-            if scene == bpy.context.scene and (set(changed) - {"fp_gap_fill", "fp_file_output"}):
+            if scene == bpy.context.scene and (set(changed) - {"fp_gap_fill", "fp_file_output", "fp_lw_stripe_fade"}):
                 _apply_preview_mode(scene)
         except Exception:                               # noqa: BLE001  開くのを止めない
             import logging
