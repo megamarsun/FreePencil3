@@ -39,7 +39,7 @@ while i < len(ARGV):
         raise SystemExit(f"unknown arg {ARGV[i]}")
 
 MAGIC = b"FPRFRM01"
-VERSION = 6
+VERSION = 7   # v7: 線の直しの節(材質の見出しの flags 2)。FPR は 3〜7 を読む
 ALIGN = 16
 
 sc = bpy.context.scene
@@ -130,6 +130,223 @@ def _find_fp_group_node():
 
 FP_NODE = _find_fp_group_node()
 USE_BONE = bool(FP_NODE and FP_NODE.inputs.get("bone_color") and FP_NODE.inputs["bone_color"].is_linked)
+
+# ---- 線の直し(v7): FreePencil2 の AI の erase_lines / fade_lines / line_width / texture_lines --------------
+# Blender ではコンポジタのグループ(マスク・ライン)、物ごとの太さのノード(line_scale.py)、材質の AOV グループの
+# line_texture で効く。ここで値を計算して書き、FPR が同じ順で線に掛ける(描くときに Blender は要らない)。
+#   消す(mask_color): 角の色の明るさを 3·ss 画素ふくらませ、ColorRamp.005 -> Color Key(黒を抜く)-> 反転 = 線を残す割合
+#   薄く(line_color): 同じくふくらませた明るさ v。線は灰色 v で描かれる(白地で 1 - 濃さ·(1 - v))
+#   太さ(fp_line_scale): 物ごとの倍率。1 以外の物があるときだけ掛ける(Blender と同じ)
+#   絵の線(line_texture): AOV に出る前に頂点の色へ足す絵(Mix.002 ADD)。材質ごとに絵の座標で焼いて持つ
+
+
+def _dilate_px(n):
+    if hasattr(n, "distance"):
+        return int(n.distance)
+    s_ = n.inputs.get("Size")
+    return int(s_.default_value) if s_ is not None else 0
+
+
+def _fix_src(name):
+    """グループの入力 name がつながっていれば、手前で広げる画素数(Dilate が無ければ 0)。つながっていなければ None。"""
+    if FP_NODE is None:
+        return None
+    s_ = FP_NODE.inputs.get(name)
+    if s_ is None or not s_.is_linked:
+        return None
+    n = s_.links[0].from_node
+    return _dilate_px(n) if n.bl_idname == "CompositorNodeDilateErode" else 0
+
+
+FIX_MASK_PX = _fix_src("mask_color")
+FIX_FADE_PX = _fix_src("line_color")
+
+
+def _mask_lut(n=16):
+    """マスクの明るさ(広げた後, 0..1 を n 等分) -> 線を残す割合。グループの中の ColorRamp.005 -> Color Key -> 反転。"""
+    g_ = FP_NODE.node_tree if FP_NODE is not None else None
+    cr = g_.nodes.get("ColorRamp.005") if g_ is not None else None
+    ck = g_.nodes.get("Color Key") if g_ is not None else None
+    tv = 0.162
+    if ck is not None:
+        s_ = ck.inputs.get("Value")
+        tv = float(s_.default_value) if s_ is not None else float(getattr(ck, "color_value", tv))
+    out = []
+    for i in range(n + 1):
+        m = i / n
+        if cr is not None:
+            c = cr.color_ramp.evaluate(m)
+            e = (c[0] + c[1] + c[2]) / 3.0
+        else:
+            e = min(1.0, m / 0.378)
+        if e < tv:          # Color Key: 黒に近い(明度の差が許容より小さい)所は抜けて 0
+            e = 0.0
+        out.append(1.0 - max(0.0, min(1.0, e)))
+    return out
+
+
+FIX_MASK_LUT = _mask_lut() if FIX_MASK_PX is not None else [1.0] * 17
+FIX_LOG = dict(mask_px=FIX_MASK_PX, fade_px=FIX_FADE_PX, lt=[], lt_skip=[], scale={})
+
+
+def _gray_corner(me, name, nv, nc, cvert):
+    """色属性の明るさ(RGB to BW)をコーナーごとに。無ければ None。"""
+    ca = me.color_attributes.get(name)
+    if ca is None or ca.domain not in {"CORNER", "POINT"}:
+        return None
+    n = nc if ca.domain == "CORNER" else nv
+    c = _arr(ca.data, "color", n, 4, np.float32).reshape(-1, 4)
+    g_ = c[:, 0] * 0.2126 + c[:, 1] * 0.7152 + c[:, 2] * 0.0722
+    return g_ if ca.domain == "CORNER" else g_[cvert]
+
+
+# 絵の線: 材質の AOV グループの line_texture に何かがつないである材質
+def _aov_group(m):
+    if m is None or not m.use_nodes or m.node_tree is None:
+        return None
+    for n in m.node_tree.nodes:
+        if n.type == "GROUP" and n.node_tree is not None and "line_texture" in n.inputs and n.inputs["line_texture"].is_linked:
+            return n
+    return None
+
+
+def _lt_size():
+    if os.environ.get("FPR_LT_SIZE"):
+        return int(os.environ["FPR_LT_SIZE"])
+    best = 0
+    for o in sc.objects:
+        if o.type != "MESH" or o.hide_render:
+            continue
+        for s_ in o.material_slots:
+            gn = _aov_group(s_.material)
+            if gn is None:
+                continue
+            im, _ = _upstream_image(gn.inputs["line_texture"])
+            if im is not None:
+                best = max(best, *im.image.size)
+    return int(min(2048, max(256, best))) if best else 0
+
+
+lt_textures = []     # (u8 S x S x 4、sRGB、Blender の並び = 下の行から)
+lt_mats = []         # (A r g b, 絵の番号, 範囲を使うか)
+lt_cache = {}
+_lt_pix = {}
+LT_SIZE = None
+
+
+def _lt_img(img, chan):
+    key = (img.name, chan)
+    if key in _lt_pix:
+        return _lt_pix[key]
+    w, h = img.size
+    px = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    ys = np.minimum(((np.arange(LT_SIZE) + 0.5) * h / LT_SIZE).astype(int), h - 1)
+    xs = np.minimum(((np.arange(LT_SIZE) + 0.5) * w / LT_SIZE).astype(int), w - 1)
+    a = px[ys][:, xs]
+    if chan == "Alpha":
+        a = a[..., 3:4].repeat(3, -1)
+    else:
+        a = a[..., :3].copy()
+        if img.colorspace_settings.name == "sRGB" and not img.is_float:   # 材質の中の絵は線形の値を出す
+            c = np.clip(a, 0, None)
+            a = np.where(c <= 0.04045, c / 12.92, np.power((c + 0.055) / 1.055, 2.4))
+    _lt_pix[key] = a
+    return a
+
+
+class _LtUnsupported(Exception):
+    pass
+
+
+def _lt_eval(sock, depth=0):
+    """line_texture の手前を絵の座標の上で計算する。値は float3 か (S, S, 3)。"""
+    if depth > 24:
+        raise _LtUnsupported("deep")
+    if not sock.is_linked:
+        v = sock.default_value
+        try:
+            return np.array([float(v[0]), float(v[1]), float(v[2])], np.float32)
+        except TypeError:
+            return np.array([float(v)] * 3, np.float32)
+    lk = sock.links[0]
+    n, out = lk.from_node, lk.from_socket
+    if n.type == "REROUTE":
+        return _lt_eval(n.inputs[0], depth + 1)
+    if n.type == "TEX_IMAGE" and n.image is not None:
+        return _lt_img(n.image, "Alpha" if out.name == "Alpha" else "Color")
+    if n.type in ("MIX", "MIX_RGB"):
+        if n.type == "MIX":
+            fac = next(i for i in n.inputs if i.type == "VALUE" and i.enabled)
+            A = next(i for i in n.inputs if i.type == "RGBA" and i.name == "A")
+            B = next(i for i in n.inputs if i.type == "RGBA" and i.name == "B")
+            bt, clamp = n.blend_type, getattr(n, "clamp_result", False)
+        else:
+            fac, A, B, bt, clamp = n.inputs["Fac"], n.inputs["Color1"], n.inputs["Color2"], n.blend_type, n.use_clamp
+        f = _lt_eval(fac, depth + 1)
+        a, b = _lt_eval(A, depth + 1), _lt_eval(B, depth + 1)
+        r_ = a * (1 - f) + _mix_blend(bt, a, b) * f
+        return np.clip(r_, 0, 1) if clamp else r_
+    if n.type == "RGBTOBW":
+        c = _lt_eval(n.inputs[0], depth + 1)
+        g_ = c[..., 0:1] * 0.2126 + c[..., 1:2] * 0.7152 + c[..., 2:3] * 0.0722
+        return np.repeat(g_, 3, -1) if g_.ndim > 1 else np.array([float(g_[0])] * 3, np.float32)
+    if n.type == "MAP_RANGE" and getattr(n, "data_type", "FLOAT") == "FLOAT":
+        v = _lt_eval(n.inputs["Value"], depth + 1)
+        f0, f1 = n.inputs["From Min"].default_value, n.inputs["From Max"].default_value
+        t0, t1 = n.inputs["To Min"].default_value, n.inputs["To Max"].default_value
+        t_ = (v - f0) / (f1 - f0) if abs(f1 - f0) > 1e-9 else v * 0
+        if n.interpolation_type == "SMOOTHSTEP":
+            t_ = np.clip(t_, 0, 1); t_ = t_ * t_ * (3 - 2 * t_)
+        r_ = t0 + t_ * (t1 - t0)
+        return np.clip(r_, min(t0, t1), max(t0, t1)) if n.clamp else r_
+    raise _LtUnsupported(n.bl_idname)
+
+
+def lt_mat(m):
+    """絵の線の材質の番号(lt_mats の何番目)。絵の線が無い・読めない材質は -1。"""
+    global LT_SIZE
+    if m is None:
+        return -1
+    if m.name in lt_cache:
+        return lt_cache[m.name]
+    r_ = -1
+    gn = _aov_group(m)
+    if gn is not None:
+        if LT_SIZE is None:
+            LT_SIZE = _lt_size() or 512
+        try:
+            src = gn.inputs["line_texture"]
+            n = src.links[0].from_node
+            area = False
+            Aval = np.zeros(3, np.float32)
+            # texture_lines が範囲を絞ったとき: Mix(fac = 角の色 fp_tex_area)。範囲の外は A、中は B
+            if n.type == "MIX" and n.data_type == "RGBA":
+                fac = next(i for i in n.inputs if i.type == "VALUE" and i.enabled)
+                if fac.is_linked and fac.links[0].from_node.type in ("VERTEX_COLOR", "ATTRIBUTE"):
+                    area = True
+                    Aval = _lt_eval(next(i for i in n.inputs if i.type == "RGBA" and i.name == "A"))
+                    if Aval.ndim != 1:
+                        raise _LtUnsupported("A is a picture")
+                    tex = _lt_eval(next(i for i in n.inputs if i.type == "RGBA" and i.name == "B"))
+            if not area:
+                tex = _lt_eval(src)
+            tex = np.broadcast_to(np.asarray(tex, np.float32), (LT_SIZE, LT_SIZE, 3))
+            rgb = np.clip(tex, 0, 1)
+            rgb = np.where(rgb <= 0.0031308, rgb * 12.92, 1.055 * np.power(rgb, 1 / 2.4) - 0.055)
+            u8 = np.empty((LT_SIZE, LT_SIZE, 4), np.uint8)
+            u8[..., :3] = np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8)
+            u8[..., 3] = 255
+            lt_textures.append(u8)
+            lt_mats.append((float(Aval[0]), float(Aval[1]), float(Aval[2]), len(lt_textures) - 1, 1 if area else 0))
+            r_ = len(lt_mats) - 1
+            FIX_LOG["lt"].append(dict(mat=m.name, area=area, A=[round(float(x), 4) for x in Aval]))
+        except (_LtUnsupported, StopIteration, KeyError) as e:
+            FIX_LOG["lt_skip"].append([m.name, str(e)])
+            print("@@fpr_lt_skip", m.name, e, flush=True)
+    lt_cache[m.name] = r_
+    return r_
 
 # ---- 材質(v5): EEVEE が AOV に書かない面・絵で抜く面・葉の印 ----------------------
 # FreePencil の線は AOV(mecha_color)から出る。EEVEE は BLENDED(半透明)の面を AOV に書かないので落とす
@@ -1260,13 +1477,41 @@ def grab(me, ob=None):
         if uv is None:
             lay = next((l for l in me.uv_layers if l.active_render), None) or (me.uv_layers[0] if len(me.uv_layers) else None)
             uv = _arr(lay.uv, "vector", nc, 2, np.float32).astype(np.float16) if lay is not None else np.zeros(nc * 2, np.float16)
+    # 線の直し(v7)・絵の線: その材質の三角形に、20 ビットめから絵の線の番号 + 1(ガラス 0x40000 は除く。ガラスはそこに濃さを持つ)
+    if nt and len(slots):
+        ltm = np.array([lt_mat(s_.material) for s_ in slots], np.int64)
+        if (ltm >= 0).any():
+            mi_l = np.clip(_arr(me.loop_triangles, "material_index", len(me.loop_triangles), 1, np.int32), 0, len(slots) - 1)
+            if keep is not None:
+                mi_l = mi_l[keep]
+            li = ltm[mi_l]
+            if tritex is None:
+                tritex = np.full(nt, 0xFFFFFFFF, np.uint32)
+            none_ = tritex == 0xFFFFFFFF
+            sel = (li >= 0) & (none_ | ((tritex & 0x40000) == 0))
+            base = np.where(none_, np.uint32(0xFFFF), tritex).astype(np.uint32)
+            tritex = np.where(sel, base | (np.clip(li + 1, 0, 0x7FF).astype(np.uint32) << 20), tritex).astype(np.uint32)
+            if uv is None:
+                lay = next((l for l in me.uv_layers if l.active_render), None) or (me.uv_layers[0] if len(me.uv_layers) else None)
+                uv = _arr(lay.uv, "vector", nc, 2, np.float32).astype(np.float16) if lay is not None else np.zeros(nc * 2, np.float16)
+    # 線の直し(v7): コーナーごとに (マスク, ライン, 絵の線の範囲, 0) の明るさ。どれも 0 なら持たない
+    fix = None
+    chans = [_gray_corner(me, "mask_color", nv, nc, cvert) if FIX_MASK_PX is not None else None,
+             _gray_corner(me, "line_color", nv, nc, cvert) if FIX_FADE_PX is not None else None,
+             _gray_corner(me, "fp_tex_area", nv, nc, cvert) if lt_mats else None]
+    if any(c_ is not None and float(np.max(c_)) > 1e-4 for c_ in chans):
+        fix = np.zeros((nc, 4), np.float16)
+        for k_, c_ in enumerate(chans):
+            if c_ is not None:
+                fix[:, k_] = np.clip(c_, 0, 1)
+        fix = fix.reshape(-1)
     nrm = _arr(me.corner_normals, "vector", nc, 3, np.float32)
     if NSMOOTH > 0:
         nrm = _smooth_normals(me, ob, pos, cvert, nrm, nv, nc)
     col, dom = color_layer(me, COLOR_NAME, nv, nc)
     col2, dom2 = color_layer(me, "bone_color", nv, nc) if USE_BONE else (np.zeros(0, np.float16), 0)
     return dict(nv=nv, nc=nc, nt=nt, pos=pos, cvert=cvert, tri=tri,
-                nrm=nrm.astype(np.float16), col=col, dom=dom, col2=col2, dom2=dom2, uv=uv, tritex=tritex, celmat=celmat)
+                nrm=nrm.astype(np.float16), col=col, dom=dom, col2=col2, dom2=dom2, uv=uv, tritex=tritex, celmat=celmat, fix=fix)
 
 
 def color_layer(me, name, nv, nc):
@@ -1337,6 +1582,7 @@ for inst in dg.object_instances:
         d["name"] = ob.name
         d["pull"] = PULL.get(ob.original.name, 0.0)
         d["char"] = 1 if _is_char(ob.original) else 0
+        d["lscale"] = float(getattr(ob.original, "fp_line_scale", 1.0))   # 物ごとの線の太さ(line_scale.py)
         idx = len(meshes)
         meshes.append(d)
         mesh_key[key] = idx
@@ -2066,7 +2312,39 @@ with open(tmp, "wb") as f:
         f.write(struct.pack("<9f", *WORLD["M"]))
         f.write(struct.pack("<4f", 0, 0, 0, 0))
         f.write(memoryview(np.ascontiguousarray(WORLD["pano"].astype(np.float16))))
+    # 線の直し(v7): 物ごとの太さ・角の明るさ(マスク・ライン・絵の線の範囲)・絵の線の材質と絵(docs/fprframe.md)
+    fix_off = 0
+    fix_ents = [(i, d) for i, d in enumerate(meshes) if d.get("fix") is not None or abs(d.get("lscale", 1.0) - 1.0) > 1e-4]
+    any_scale = any(abs(d.get("lscale", 1.0) - 1.0) > 1e-4 for d in meshes)
+    if fix_ents or lt_mats:
+        fix_arr = []
+        for i, d in fix_ents:
+            of = 0
+            if d.get("fix") is not None:
+                pad(f); of = f.tell(); f.write(memoryview(np.ascontiguousarray(d["fix"])))
+            fix_arr.append((i, d.get("lscale", 1.0), of))
+            FIX_LOG["scale"][d["name"]] = round(d.get("lscale", 1.0), 4)
+        pad(f)
+        fix_off = f.tell()
+        fss = 2 if r.resolution_percentage == 200 else 1      # line_scale.py と同じ ss
+        params = [float(FIX_MASK_PX if FIX_MASK_PX is not None else -1), float(FIX_FADE_PX if FIX_FADE_PX is not None else -1),
+                  float(max(2, int(round(3 * fss)))), float(max(1, int(round(1 * fss)))), float(max(1, int(round(2 * fss)))),
+                  1.0 if any_scale else 0.0] + [0.0] * 10
+        lts = LT_SIZE if lt_textures else 0
+        f.write(struct.pack("<IIII", len(fix_arr), lts, len(lt_textures), len(lt_mats)))
+        f.write(struct.pack("<16f", *params))
+        f.write(struct.pack("<16f", *FIX_MASK_LUT[:16]))
+        f.write(struct.pack("<16f", FIX_MASK_LUT[16], *([0.0] * 15)))
+        for a_r, a_g, a_b, ti, ar in lt_mats:
+            f.write(struct.pack("<3fIIIII", a_r, a_g, a_b, ti, ar, 0, 0, 0))
+        for a in lt_textures:
+            f.write(memoryview(np.ascontiguousarray(a)))
+        pad(f)
+        for i, ls_, of in fix_arr:
+            f.write(struct.pack("<IfQ", i, ls_, of))
+        FIX_LOG.update(meshes=len(fix_arr), any_scale=any_scale, lt_size=lts, mask_lut=[round(x, 3) for x in FIX_MASK_LUT])
     # 材質(v6): u32 texSize, numTex, numMeshMat, flags, Q offCel, Q pad / 絵(u8 texSize^2 x numTex) / 表(u32 mesh, pad, Q offUV, Q offTriTex)
+    # v7: flags 2 = 見出しは 48 バイトで、続けて Q offFix, Q pad(線の直しの節)
     mm = [(i, d) for i, d in enumerate(meshes) if d.get("tritex") is not None]
     ents = []
     for i, d in mm:
@@ -2075,7 +2353,10 @@ with open(tmp, "wb") as f:
         ents.append((i, ou, ot))
     pad(f)
     mat_off = f.tell()
-    f.write(struct.pack("<IIIIQQ", TEX_SIZE, len(textures), len(ents), 1, cel_off, world_off))
+    if fix_off:
+        f.write(struct.pack("<IIIIQQQQ", TEX_SIZE, len(textures), len(ents), 1 | 2, cel_off, world_off, fix_off, 0))
+    else:
+        f.write(struct.pack("<IIIIQQ", TEX_SIZE, len(textures), len(ents), 1, cel_off, world_off))
     for a in textures:
         f.write(memoryview(np.ascontiguousarray(a)))
     pad(f)
@@ -2096,7 +2377,7 @@ times["convert_total_sec"] = round(time.perf_counter() - T_START, 4)
 
 info = dict(file=bpy.data.filepath, frame=sc.frame_current, camera=cam.name, width=W, height=H,
             supersample=ss, meshes=len(meshes), instances=len(instances), skipped_types=skipped,
-            bytes=os.path.getsize(OUT), times=times, nsmooth=dict(r=NSMOOTH, meshes=NSMOOTH_LOG[:40]), eye=EYE_LOG[:80], materials=dict(textures=len(textures), mesh_mats=len(mm), cel_mats=len(cel_mats), cel_textures=len(cel_textures), cel_params=CP, cel_list=[(c['name'], [round(x, 3) for x in c['color']], c['tex'], c['face']) for c in cel_mats], skip=sorted(set(mat_stats["skip"])), glass=sorted(set(mat_stats["glass"])), cut=sorted(set(mat_stats["cut"])), leaf=sorted(set(mat_stats["leaf"]))), mesh_names=[d["name"] for d in meshes], camera_pull=PULL, line=LINE, line_weight=LWINFO, film_transparent=bool(sc.render.film_transparent), filter_size=r.filter_size, **stats)
+            bytes=os.path.getsize(OUT), times=times, nsmooth=dict(r=NSMOOTH, meshes=NSMOOTH_LOG[:40]), eye=EYE_LOG[:80], materials=dict(textures=len(textures), mesh_mats=len(mm), cel_mats=len(cel_mats), cel_textures=len(cel_textures), cel_params=CP, cel_list=[(c['name'], [round(x, 3) for x in c['color']], c['tex'], c['face']) for c in cel_mats], skip=sorted(set(mat_stats["skip"])), glass=sorted(set(mat_stats["glass"])), cut=sorted(set(mat_stats["cut"])), leaf=sorted(set(mat_stats["leaf"]))), mesh_names=[d["name"] for d in meshes], camera_pull=PULL, line=LINE, line_weight=LWINFO, line_fix=FIX_LOG, film_transparent=bool(sc.render.film_transparent), filter_size=r.filter_size, **stats)
 with open(OUT + ".json", "w", encoding="utf-8") as f:
     json.dump(info, f, ensure_ascii=False, indent=1)
 print("@@fpr_export", json.dumps(info, ensure_ascii=False), flush=True)

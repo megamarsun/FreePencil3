@@ -15,7 +15,10 @@ v3.x のファイルを開くと切に戻す)。中核(塗り分け・ノード�
 - **アンチエイリアスのチェック**(STEP0 と STEP3 の詳細)。縁はいつもならす。ファイル出力のチェック(STEP0 の詳細)
 ### Changed
 - **AI の render()** は既定で FPR で撮る(`engine='fpr'`、今のコマ。布を使うときは頭のコマから)。
-  Windows 以外と `engine='blender'` は F12。erase_lines / fade_lines / line_width / texture_lines は今は F12 にだけ出る
+  Windows 以外と `engine='blender'` は F12
+- **AI の線の直しが FPR に出る**: erase_lines(消す)・fade_lines(薄く)・line_width(物ごとの太さ)・texture_lines(絵の線)。
+  書き出し(fpr_export.py、.fprframe v7)がマスク・ライン・太さ・絵の線の値を計算して書き、FPR が Blender と同じ順で線に掛ける。
+  FPR は白目の縁にも線を出さないので、texture_lines で出した目の縁は FPR では消える(F12 には出る)
 - AI の preview('MONO_LIGHT') はセルに、cel(rim=…, shadow2=…, shadow_line=…, shape=…) は「外した」と返す
 ### Fixed(funny-edison から取り込んだ 2 つ)
 - VRM の取り違え: VRM アドオンが入っていると MMD や VRoid の FBX も VRM と見なし、口の線を入れて歯がぎざぎざになった。

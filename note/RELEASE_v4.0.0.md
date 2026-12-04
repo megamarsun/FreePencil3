@@ -79,6 +79,8 @@ Mac / Linux ではパネルに理由だけが出て、ボタンは出ません�
 
 `fpr('export')` → `fpr('still')`（画像を見る）→ `fpr('mp4')`。線画は `fpr('still', lineart=True)`。
 確認の絵 `render()` も既定で FPR で撮ります。
+AI の線の直し（`erase_lines` 消す・`fade_lines` 薄く・`line_width` 物ごとの太さ・`texture_lines` 絵の線）も FPR の絵に出ます。
+ただし FPR は白目の縁にも線を出さないので、`texture_lines` で目の縁を線にしても FPR では消えます（F12 には出ます）。
 
 ### 外したもの
 

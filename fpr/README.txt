@@ -6,7 +6,7 @@ FreePencil2 と同じ作者が作っています。Windows 10/11(Direct3D 12)専
 
 使い方は Blender の FreePencil パネルの「FPR: 速いレンダー」から(書き出す・再生する・MP4)。
 
-中身(FPR master 7219bfd、2026-12-03)
+中身(FPR master 3bf389f、2026-12-04。AI の線の直し 4 つを読む .fprframe v7)
   fpr_render.exe        レンダラー本体(外部ライブラリなし。MP4 は Windows の Media Foundation)
   shaders/*.cso         コンパイル済みの HLSL(Windows Kits 10.0.26100 の DXC)
   data/smaa_*.bin       SMAA の表(Blender の smaa_textures.cc から。MIT、LICENSE-SMAA.txt)

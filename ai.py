@@ -384,8 +384,8 @@ def render(name: str = "check", scale: float = 0.5, grid: bool = True, focus: st
 
     engine: 'fpr'(既定。v4.0。同梱の FPR で撮る。仕上がりと同じ絵) / 'blender'(F12)。
     FPR が使えない(Windows 以外)ときは F12 で撮り、warnings にそう書く。
-    v4.0 の時点で、erase_lines / fade_lines / line_width / texture_lines の直しは F12 にだけ出て
-    FPR には出ない。それらの効き目を見るときは engine='blender'。
+    erase_lines / fade_lines / line_width / texture_lines の直しも FPR に出る(書き出しが値を計算して渡す)。
+    FPR は白目の縁にも線を出さないので、texture_lines で目の縁を線にしても FPR では消える(F12 には出る)。
     返った image を必ず目で見ること。数値(線の量など)は補助で、判断は絵で行う。
     focus: "face" / "left_hand" / "right_hand" / "hands" でキャラのその所へ寄って撮る(人型の骨から探す)。
     今のカメラの側から 85mm で寄り、撮ったらカメラを戻す。指の節の線・目の縁・口の線は、全身の絵では
@@ -453,8 +453,8 @@ def _render_finish(info, name, grid, d, path):
         info["grid_image"] = str(gp)
     info["next"] = ["image を目で見る。直す所があれば grid_image の目盛りで rect を読み、"
                     "merge / add_lines / crisp で直す(FPR にも出る)",
-                    "erase_lines / fade_lines / line_width / texture_lines は今は F12 にだけ出る。"
-                    "使ったら render(engine='blender') で見る",
+                    "erase_lines / fade_lines / line_width / texture_lines も FPR に出る。"
+                    "ただし FPR は白目の縁に線を出さない(texture_lines の目の縁は F12 だけ)",
                     "直したら同じ name で撮り直さず、別の name(例 'fix1')で撮って前後を見比べる"]
     return info
 
