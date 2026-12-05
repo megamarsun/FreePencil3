@@ -417,7 +417,9 @@ def register_props():
         # Requires Blender 4.3+ for Real-Time Compositor preview
         "fp_enable_compositor_view": BoolProperty(
             name="Enable Compositor Preview",
-            description="Enable Compositor Preview",
+            # FreePencil 3: 絵を出すのは FPR。ここは Blender の画面で線を確かめるためだけ
+            description=("Show the lines live in the Blender viewport (4.3+). For checking only: "
+                         "the final picture is exported with FPR"),
             default=True,
             update=_update_compositor_view
         ),
@@ -746,7 +748,7 @@ def register_props():
                 ("fp_auto_bone", "Auto: bone AOV by rig detection",
                  "Full auto enables the bone AOV when an armature is found", True),
                 ("fp_auto_aa", "Auto: anti-aliasing",
-                 "Full auto includes the anti-aliasing node", True),
+                 "Full auto includes the anti-aliasing node (F12 only; FPR has its own)", True),
                 ("fp_auto_hashed", "Auto: BLEND to HASHED",
                  "Full auto converts BLEND materials (except real glass) to "
                  "HASHED so AOVs render", True),
@@ -772,7 +774,8 @@ def register_props():
                  "auto uses Precise so small parts do not clog with thick lines", True),
                 ("fp_auto_supersample", "Auto: 2x supersampling",
                  "Full auto enables 2x render + 50% output scaling. "
-                 "Near-essential: FreePencil lines are too thick without it",
+                 "Near-essential for F12: FreePencil lines are too thick without it. "
+                 "FPR reads it only to match line widths",
                  True),
                 ("fp_auto_detect_aov", "Auto: AOVs from scene",
                  "Full auto owns the AOV setup: gen/mask/line follow whether "
@@ -784,7 +787,7 @@ def register_props():
                  "Full auto turns on the white material preview so the line "
                  "art is visible right after setup. Materials are untouched "
                  "(the compositor is switched); turn it off to see the "
-                 "original materials", True),
+                 "original materials. Blender viewport only; FPR is not affected", True),
             )
         },
         "fp_supersample": BoolProperty(
@@ -792,7 +795,8 @@ def register_props():
             description=(
                 "Render at 200% resolution and scale the compositor output "
                 "back to 50%, turning 2px lines into crisp 1px lines. "
-                "Applies to the Composite output and File Output slots"
+                "Applies to the Composite output and File Output slots. "
+                "FPR does not render at 2x; it reads this only to match line widths"
             ),
             default=True        # v2.9.2: STEP0(精密)に合わせる(fp_sharp_auto を参照)
         ),
@@ -801,7 +805,8 @@ def register_props():
             description=(
                 "What to show under the lines. Both work the same way: "
                 "they change what feeds the node group, so materials are "
-                "never touched"
+                "never touched. Only for the Blender viewport and F12: FPR "
+                "draws its own cel shading (the cel settings are exported)"
             ),
             items=[
                 ('NONE', t("Materials"),
@@ -1165,7 +1170,7 @@ def register_props():
         ),
         "fp_include_antialiasing": BoolProperty(
             name="Include Anti-Aliasing Node",
-            description="Insert Anti-Aliasing node before Composite",
+            description="Insert Anti-Aliasing node before Composite (F12 only; FPR has its own anti-aliasing)",
             default=True,       # v2.9.2: STEP0(精密)に合わせる(fp_sharp_auto を参照)
         ),
         "fp_gen_color": BoolProperty(

@@ -155,13 +155,15 @@ WORKFLOW = [
     "   - 細かい溝が並んでうるさい(レンズの滑り止め、鉄骨の格子) → fade_lines(rect, 0.2〜0.3)",
     "   - 絵にだけある浮き彫り(メダルの鳥など) → texture_lines(rect, strength=0.5)。rect は浮き彫りの内側に絞る"
     "(縁まで含めると縁の線が二重・まだらになる)。blur=2 は細かい羽根まで消える",
-    "5. 仕上げ: preview('WHITE') で線だけ、preview('CEL') でセル。最終は render('final', scale=1)",
-    "6. 失敗したら undo() で 1 手戻す。全部やめるなら remove()(STEP0 の前に戻る)",
-    "7. 動画を速く出す(v3.1、Windows だけ): fpr('export') で場面の全コマを FPR に書き出し、fpr('still') で頭のコマを撮って"
-    "image を目で見る(Blender の render と同じ線・セルになっているか)。良ければ fpr('mp4')。人に見せるなら fpr('play')(窓で再生)。"
+    "5. 仕上げは FPR(FreePencil 3 では絵を出すのは FPR。Windows だけ): fpr('export') で場面の全コマを書き出し、"
+    "fpr('still') で頭のコマを撮って image を目で見る。良ければ fpr('mp4')。人に見せるなら fpr('play')(窓で再生)。"
+    "1 コマの最終は render('final', scale=1)(これも FPR)。"
     "つまみ: lineart=True(白い紙に黒い線だけ。lineart_threshold=0.2、上げると絵の線が減る) / rim=True(縁ライト。rim_width=4) / "
     "xcloth=True(スカート・袖・髪を重く垂らす。xcloth_obj=布のメッシュ名、xcloth_body='体,短パン')。"
     "つまみを変えたら still を撮り直す。布を変えたら export からやり直す",
+    "6. 失敗したら undo() で 1 手戻す。全部やめるなら remove()(STEP0 の前に戻る)",
+    "7. Blender の F12 で撮るのは render(engine='blender') だけ(過渡期のおまけ。FPR に無い物を確かめるときだけ)。"
+    "preview('WHITE') / preview('CEL') は Blender の画面で線を見るためで、仕上がりは FPR",
     "where の書き方: {'objects':[名前]} / {'material':'名前の一部'} / {'vertex_group':'名前'} / "
     "{'bones':'hands' か骨の名前の並び} / "
     "{'rect':(x0,y0,x1,y1)}(カメラ画面の割合、左上 0,0、見えている面だけ) を組み合わせる(全部満たす面)",
@@ -183,10 +185,12 @@ def guide() -> dict:
         style = _suggest_style(_meshes())
         nxt.append(f"auto(style='{style}') で STEP0 を通す(リグ付きが"
                    f"{'ある' if st['rigged_meshes'] else '無い'}ので {style})")
-        nxt.append("そのあと render('step0') で撮って目で見る")
+        nxt.append("そのあと render('step0')(FPR で撮る)で目で見る")
+        nxt.append("流れ: auto() → render()(FPR)→ 直す → fpr('mp4')")
     else:
-        nxt.append("render('check') で今の絵を撮って目で見る")
+        nxt.append("render('check')(FPR で撮る)で今の絵を目で見る")
         nxt.append("直したい所があれば WORKFLOW の 4 の道具で 1 つずつ直し、そのたびに撮る")
+        nxt.append("良ければ fpr('export') → fpr('mp4') で動画にする(仕上げは FPR)")
     return _emit("guide", {"state": st, "warnings": warnings, "next": nxt,
                            "look_for": WORKFLOW,
                            "done": "使い方: fp = sys.modules で末尾が freepencil2.ai のモジュール。"
@@ -382,7 +386,8 @@ def render(name: str = "check", scale: float = 0.5, grid: bool = True, focus: st
            engine: str = "fpr") -> dict:
     """今のコマを撮って PNG を書き、場所を返す。scale は書き出す大きさ(最終の大きさに対して)。
 
-    engine: 'fpr'(既定。v4.0。同梱の FPR で撮る。仕上がりと同じ絵) / 'blender'(F12)。
+    engine: 'fpr'(既定。FreePencil 3 では絵を出すのは FPR。仕上がりと同じ絵) /
+    'blender'(F12。過渡期のおまけ。FPR に無い物を確かめるときだけ)。
     FPR が使えない(Windows 以外)ときは F12 で撮り、warnings にそう書く。
     erase_lines / fade_lines / line_width / texture_lines の直しも FPR に出る(書き出しが値を計算して渡す)。
     FPR は白目の縁にも線を出さないので、texture_lines で目の縁を線にしても FPR では消える(F12 には出る)。
@@ -1646,7 +1651,7 @@ def cel(cast_shadows: bool | None = None, **kw) -> dict:
 
 
 def fpr(action: str = "still", every: int = 0, **kw) -> dict:
-    """FPR(同梱の速いレンダラー、Windows だけ)で書き出す・撮る・動画にする・再生する(v3.1)。
+    """FPR(同梱のレンダラー、Windows だけ)で書き出す・撮る・動画にする・再生する。FreePencil 3 の仕上げはこれ。
 
     action: 'export'(全コマを書き出す。布の表も) / 'still'(頭のコマの PNG。every=N で N コマごと) /
             'mp4'(全コマを MP4) / 'play'(FPR の窓で再生。待たずに戻る)
@@ -1658,7 +1663,8 @@ def fpr(action: str = "still", every: int = 0, **kw) -> dict:
     sc = bpy.context.scene
     why = fb.unavailable_reason()
     if why:
-        return _emit("fpr", {"warnings": [why], "next": ["FPR は使えない。Blender の render で確かめる"]})
+        return _emit("fpr", {"warnings": [why], "next": [
+            "FPR は使えない。render(engine='blender') の F12 で確かめる(過渡期のおまけ)"]})
     s = sc.fp_fpr
     done = []
     for k, v in kw.items():
@@ -1690,7 +1696,7 @@ def fpr(action: str = "still", every: int = 0, **kw) -> dict:
         info["image"] = ims[0] if ims else None
         if len(ims) > 1:
             info["images"] = ims
-        info["next"] = ["image を目で見る。Blender の render('check') と線・セルの出方を並べて見比べる",
+        info["next"] = ["image を目で見る。直す所があれば WORKFLOW の 4 の道具で直し、export から撮り直す",
                         "良ければ fpr('mp4')。線画にするなら fpr('still', lineart=True)"]
     elif action == "mp4":
         info["image"] = None
@@ -1741,14 +1747,17 @@ BUTTON_SKILLS = {
         "done": f"STEP3(線画のコンポジタ) {sorted(res)}",
         "warnings": ([] if "mecha_color" in [a.name for a in bpy.context.view_layer.aovs]
                      else ["mecha_color の AOV がありません。STEP1 → STEP2 が先"]),
-        "next": ["render('check') で撮って目で見る"]}),
+        "next": ["render('check')(FPR で撮る)で目で見る",
+                 "仕上げは FPR: fpr('export')(bpy.ops.freepencil.fpr_export)で書き出し、"
+                 "fpr('still')(bpy.ops.freepencil.fpr_still)で 1 コマ撮る"]}),
     "freepencil.measure_line_weight": lambda op, res: _emit("しきい値を測る", {
         "done": f"{sorted(res)}。線の強弱のしきい値をこのカメラで測り直した",
         "next": ["カメラを変えたときだけ押す。render で強弱を見る"]}),
     "freepencil3.link_button": lambda op, res: _emit("STEP4 頂点カラーを塗る", {
         "done": f"{sorted(res)}。頂点ペイントに入った(人が筆で塗る所)",
         "warnings": ["AI は筆で塗れないので、代わりに erase_lines / fade_lines / add_lines を使う"],
-        "next": ["bpy.ops.object.mode_set(mode='OBJECT') で戻ってから窓口の道具を使う"]}),
+        "next": ["bpy.ops.object.mode_set(mode='OBJECT') で戻ってから窓口の道具を使う",
+                 "塗ったら FPR で書き出す(fpr('export'))→ 1 コマ撮る(fpr('still'))で確かめる"]}),
     "freepencil5.link_button": lambda op, res: _emit("Half Fill", {
         "done": f"{sorted(res)}",
         "warnings": ["Half Fill は選んだ頂点の列が要る(人の操作向け)。AI は crisp(where) の方が確実"],
@@ -1759,7 +1768,7 @@ BUTTON_SKILLS = {
         "done": "配色の種を変えた(線の位置は同じ、色だけ変わる)",
         "next": ["STEP1 → STEP3 を押すまで絵は変わらない"]}),
     "freepencil.ai_guide": None,
-    # v3.1 FPR(fpr_bridge.py)。ai.fpr() から押すと fpr() の指示が後に出る
+    # FPR(fpr_bridge.py。FreePencil 3 の仕上げ)。ai.fpr() から押すと fpr() の指示が後に出る
     "freepencil.fpr_export": lambda op, res: _emit("FPR 書き出し", {
         "done": f"{sorted(res)}。場面の全コマを FPR に書き出した(開いている場面は変えていない)",
         "next": ["fpr('still') か bpy.ops.freepencil.fpr_still() で頭のコマを撮って目で見る"]}),

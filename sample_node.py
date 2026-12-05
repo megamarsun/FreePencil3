@@ -73,7 +73,7 @@ class LINK_MAKE_FP_OT_NODE(bpy.types.Operator):
                 # 4.2: 切り替えると真っ白になるだけなので触らない。
                 # 何も言わずに無視すると「効かない」と誤解されるため伝える。
                 show_message(
-                    "Live preview needs Blender 4.3+. Render with F12 instead.",
+                    "Live preview needs Blender 4.3+. Export with FPR instead.",
                     title="FreePencil", icon='INFO')
 
         # かつてはノードを確認・手直しする前提だったので、ここで

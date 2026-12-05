@@ -1,4 +1,4 @@
-"""FPR(FreePencil Render)とのつなぎ(v3.1)。
+"""FPR(FreePencil Render)とのつなぎ。FreePencil 3 では絵を出すのは FPR(Blender の F12 は過渡期のおまけ)。
 
 FPR は FreePencil の頂点の塗り(mecha_color・bone_color)と線の設定を書き出して、Blender なしで
 1 ライトのセル陰影 + 輪郭線 + テクスチャを GPU(Windows / Direct3D 12)で速く描く別のレンダラー。
@@ -427,14 +427,15 @@ class FP_OT_FPR_OPEN_FOLDER(bpy.types.Operator):
 
 # ---------------------------------------------------------------- パネル
 class FP_PT_FPR(bpy.types.Panel):
-    bl_label = "FPR: Fast Render"
+    # FreePencil 3: 絵を出すのは FPR。STEP3 のすぐ後(STEP4 の前)に置き、最初から開いておく
+    bl_label = "Finish: Export with FPR"
     bl_idname = "FREEPENCIL_PT_FPR"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "FreePencil"
     bl_parent_id = "FREEPENCIL_PT_LINE"
-    bl_order = 6
-    bl_options = {"DEFAULT_CLOSED"}
+    bl_order = 4
+    bl_options = set()
 
     def draw(self, context):
         layout = self.layout
@@ -447,6 +448,7 @@ class FP_PT_FPR(bpy.types.Panel):
             col.label(text=_t("The rest of FreePencil works as usual"))
             return
         s = sc.fp_fpr
+        layout.label(text=_t("The final picture is drawn by FPR"), icon="INFO")
         layout.prop(s, "out_dir")
         col = layout.column(align=True)
         col.scale_y = 1.3

@@ -1,8 +1,9 @@
 """UI panels for accessing FreePencil tools.
 
 構成: 親パネル(FreePencil) + 折りたたみ可能なサブパネル
-  STEP1 頂点カラー / STEP2 AOV / STEP3 ノード生成 / STEP4 手動塗り /
-  FPR: 速いレンダー(v4.0 で STEP5 のカメラ一括レンダーを外し、書き出しは FPR に)
+  STEP1 頂点カラー / STEP2 AOV / STEP3 ノード生成 /
+  仕上げ: FPR で書き出す(fpr_bridge.py。bl_order 4) / STEP4 手動塗り
+  FreePencil 3 では絵を出すのは FPR。Blender の F12 は過渡期のおまけ。
 """
 
 import bpy
@@ -28,14 +29,14 @@ class FP_PT_Line(bpy.types.Panel):
     bl_category = "FreePencil"
 
     def draw(self, context):
-        # 4.2 は限定対応。レンダリングは動くがライブプレビューが出ないので、
-        # 黙っていると「壊れている」と受け取られる。最初に伝える。
+        # 4.2 は限定対応。ライブプレビューが出ないので、黙っていると
+        # 「壊れている」と受け取られる。最初に伝える。絵は FPR で出す。
         if not compat.HAS_AOV_IN_VIEWPORT_COMPOSITOR:
             t = bpy.app.translations.pgettext
             box = self.layout.box()
             col = box.column(align=True)
             col.label(text=t("Limited support on this Blender"), icon="INFO")
-            col.label(text=t("Render with F12. Live preview needs 4.3+."))
+            col.label(text=t("Export with FPR. Live preview needs 4.3+."))
 
 
 class _FPSub:
@@ -314,9 +315,9 @@ class FP_PT_Step3Options(bpy.types.Panel):
                  text=t("2x supersampling (thin lines)"))
         if scene.fp_supersample:
             # 2倍で出ることを先に言っておく。黙っていると「指定と違う
-            # 大きさで出る」と受け取られる
+            # 大きさで出る」と受け取られる。F12 で撮るのはおまけ(絵は FPR)
             info = col.column(align=True)
-            info.label(text=t("F12 renders at 2x."), icon="INFO")
+            info.label(text=t("When shooting with F12 (extra): renders at 2x."), icon="INFO")
         col.prop(scene, "fp_line_sensitivity", text=t("Line sensitivity"))
 
         box = layout.box()
@@ -343,7 +344,7 @@ class FP_PT_Step3Options(bpy.types.Panel):
 class FP_PT_Step4(_FPSub, bpy.types.Panel):
     bl_label = "STEP4: Manual Vertex Color"
     bl_idname = "FREEPENCIL_PT_STEP4"
-    bl_order = 4
+    bl_order = 5  # 仕上げ: FPR(bl_order 4)の後
 
     def draw(self, context):
         t = bpy.app.translations.pgettext
