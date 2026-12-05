@@ -1,9 +1,12 @@
-# v4.0.0 公開手順（まだ何も公開していません）
+# FreePencil 3 1.0.0 公開手順（まだ何も公開していません）
 
-v4.0.0 は、別のレンダラー **FPR（FreePencil Render）** を同梱し、書き出しの中心を FPR に移した版です。FreePencil を当てた場面を書き出して、
+FreePencil 3 は FreePencil2 から分かれた新しいアドオンです（別の git・別の note）。1.0.0 はその最初の版で、
+FreePencil2 の準備ブランチで v4.0.0 として作っていた中身です（v3.1.0・v4.0.0 は出していません）。
+**絵は同梱の別レンダラー FPR（FreePencil Render）で出します。** FreePencil を当てた場面を書き出して、
 Blender なしで 1 ライトのセル陰影＋輪郭線＋テクスチャを GPU で速く描き、再生・MP4 にします（Windows だけ）。
-重く垂れる布、リム（縁の光）、線画モード付き。Blender のレンダーの重さを我慢するための機能と、FPR が読まない機能は外しました。
-中核（塗り分け・ノード・fp_core）は変えていません。v3.1.0 は出さず（タグも付けない）、4.0.0 にしました。
+Blender の F12 で撮るのは過渡期のおまけです。重く垂れる布、リム（縁の光）、線画モード付き。
+Blender のレンダーの重さを我慢するための機能と、FPR が読まない機能は外しました。
+中核（塗り分け・ノード・fp_core）は変えていません。FreePencil2 は v3.0.x のまま、バグ対応だけを続けます。
 
 **タグ・push・GitHub Release・note の更新は、まだ一つもしていません。** ★ の所は榊さんの許可・操作が要ります。
 
@@ -21,22 +24,22 @@ Blender なしで 1 ライトのセル陰影＋輪郭線＋テクスチャを GP
 
 | 項目 | 状態 |
 |---|---|
-| ブランチ | `claude/v31-fpr-bundle-5cfa23` にコミット（main には未反映） |
-| タグ | 未（`v4.0.0`）。v3.1.0 は付けない |
+| リポジトリ | `megamarsun/FreePencil3`（FreePencil2 とは別） |
+| タグ | 未（`v1.0.0`） |
 | Release | 未 |
 
-1. main に取り込み、`python scripts/install_all.py --release --test` で通し番号を外した ZIP を作り直す
-2. タグ `v4.0.0` を push
-3. Releases → タグ `v4.0.0`、タイトル `FreePencil2 v4.0.0`、本文は下の「Release 本文」。**ZIP は添付しない**（方針）
+1. `python scripts/install_all.py --release --test` で通し番号を外した ZIP を作り直す
+2. タグ `v1.0.0` を push
+3. Releases → タグ `v1.0.0`、タイトル `FreePencil 3 v1.0.0`、本文は下の「Release 本文」。**ZIP は添付しない**（方針）
 
-## 2. note 第1記事（★）
+## 2. note: FreePencil 3 の新しい記事（★）
 
-`note_下書き/第1記事への追記.md` の文を、タイトル・冒頭の追記行・更新履歴・有料部分の更新ブロックに貼り、
-`freepencil2-4.0.0.zip` と `FreePencil2_マニュアル_v4.0.0.pdf` を添付してください。
+`note/note_FreePencil3_下書き.md`（紹介・FPR の速さ・使い方・FreePencil2 との違いとサポートの分け方）。
+ZIP（`freepencil3-1.0.0.zip`）とマニュアルの PDF を添付します。画像・動画は撮り直しが要ります。
 
-## 3. note 新しい記事（★、出すなら）
+## 3. note: FreePencil2 の記事（★）
 
-`note_下書き/本文.md`（v4.0 の紹介）。画像は `note_下書き/img/`、動画は `デモ/` の 2 本。
+FreePencil2 の記事には「FreePencil2 はバグ対応だけ。新しい機能は FreePencil 3 へ」の 1 行と、FreePencil 3 の記事へのリンクを足す案です。
 
 ---
 
@@ -58,12 +61,13 @@ Blender なしで 1 ライトのセル陰影＋輪郭線＋テクスチャを GP
 
 ## 何が変わったか
 
-v4.0 は、別のレンダラー **FPR（FreePencil Render）** を同梱し、書き出しの中心を FPR に移した版です（Windows 10/11 だけ）。
+FreePencil 3 は、FreePencil2 から分かれた新しいアドオンです。**Blender で塗り分け、FPR で速く描きます。**
+同梱の別レンダラー **FPR（FreePencil Render）** が絵を出します（Windows 10/11 だけ）。Blender の F12 は過渡期のおまけです。
 
 FreePencil を当てた場面を書き出して、Blender を使わずに GPU で **1 ライトのセル陰影＋輪郭線＋テクスチャ**を描きます。
 FreePencil の線の設定と塗り分けをそのまま読むので、同じ線が出ます。1080×1920 の 240 コマを約 8 秒で MP4 にした例があります。
 
-### FPR のパネル（サイドバー FreePencil →「FPR: 速いレンダー」）
+### 仕上げ: FPR で書き出す（サイドバー FreePencil の STEP3 のすぐ下。最初から開いています）
 
 - **書き出す**: ファイルの写しを裏の Blender で開いて、場面の全コマを書き出します（開いている場面は変わりません）
 - **再生する**: FPR の窓で再生（Space・← →・F 最速・C 自由カメラ・P 保存）
@@ -77,8 +81,8 @@ Mac / Linux ではパネルに理由だけが出て、ボタンは出ません�
 
 ### AI の窓口
 
-`fpr('export')` → `fpr('still')`（画像を見る）→ `fpr('mp4')`。線画は `fpr('still', lineart=True)`。
-確認の絵 `render()` も既定で FPR で撮ります。
+流れは `auto()` → `render()`（FPR で撮る）→ 直す → `fpr('export')` → `fpr('mp4')`。線画は `fpr('still', lineart=True)`。
+F12 で撮るのは `render(engine='blender')` だけです。
 AI の線の直し（`erase_lines` 消す・`fade_lines` 薄く・`line_width` 物ごとの太さ・`texture_lines` 絵の線）も FPR の絵に出ます。
 ただし FPR は白目の縁にも線を出さないので、`texture_lines` で目の縁を線にしても FPR では消えます（F12 には出ます）。
 
@@ -88,7 +92,12 @@ Blender のレンダーの重さを我慢するための機能と、FPR が読�
 
 - STEP5（カメラ一括レンダリング・ファイル出力）
 - プレビューのモノクロ、セルのリム・2 影・影の線・影の形（リムは FPR のパネルにあります）
-- 葉の隙間埋め、アンチエイリアスのチェック（縁はいつもならします）
+- 葉の隙間埋め、アンチエイリアスのチェック（縁はいつもならします）、STEP3 の詳細の「細かすぎる縞を薄く」
+
+### FreePencil2 との違い
+
+- 別のアドオンです（id は `freepencil3`）。並べて入れられますが、有効にするのはどちらか 1 つです（★ 準備からの案 2.3 の案 1 のとき。未決）
+- FreePencil2 は v3.0.x のまま、バグ対応だけを続けます。新しい機能は FreePencil 3 に入ります
 
 ### 直したもの
 
