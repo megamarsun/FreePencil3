@@ -20,7 +20,7 @@ compat = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.compa
 
 bpy.ops.wm.open_mainfile(filepath=str(SRC))
 sc = bpy.context.scene
-sc.fp_preview_mode = MODE
+sc.fp3_preview_mode = MODE
 tree = compat.get_compositor_tree(sc)
 srcs = {n["fp_tap"]: n.outputs[0] for n in tree.nodes if n.get("fp_tap")}
 rl = next(n for n in tree.nodes if n.type == "R_LAYERS")

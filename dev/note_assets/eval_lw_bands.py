@@ -79,28 +79,28 @@ def main():
     lo = bpy.data.objects.new("K", lt)
     sc.collection.objects.link(lo)
     lo.rotation_euler = (math.radians(62), 0, math.radians(40))
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview",
-               "fp_auto_supersample", "fp_supersample"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview",
+               "fp3_auto_supersample", "fp3_supersample"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
-    sc.fp_white_preview = True
-    sc.fp_auto_style = 'WEIGHTED'    # STEP0 が強弱・14度・稜線0.45・しきい値計測を入れる
+    sc.fp3_color_seed = 42
+    sc.fp3_white_preview = True
+    sc.fp3_auto_style = 'WEIGHTED'    # STEP0 が強弱・14度・稜線0.45・しきい値計測を入れる
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 16
     sc.render.resolution_percentage = 100
     sc.render.resolution_x = sc.render.resolution_y = RES * 2
     sc.render.film_transparent = True
-    bpy.ops.freepencil.measure_line_weight()
-    edges = [float(getattr(sc, f"fp_lw_e{i}")) for i in range(1, 5)]
+    bpy.ops.fp3.measure_line_weight()
+    edges = [float(getattr(sc, f"fp3_lw_e{i}")) for i in range(1, 5)]
     say(f"measure_edges が決めたしきい値 {[round(x, 4) for x in edges]}")
-    bpy.ops.freepencil2.link_button()
-    sc.fp_white_preview = True
+    bpy.ops.fp3.generate_node()
+    sc.fp3_white_preview = True
 
     # STEP3 が組んだ dep(1-AO) と binz(線の芯) を書き出す
     tree = compat.get_compositor_tree(sc)

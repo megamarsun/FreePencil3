@@ -308,11 +308,11 @@ def run_model(path, name):
     meshes, _ = dm.load(path)
     dm.grey(meshes)
     sc = bpy.context.scene
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
-    sc.fp_auto_style = 'WEIGHTED'
+    sc.fp3_color_seed = 42
+    sc.fp3_auto_style = 'WEIGHTED'
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 24
     sc.render.resolution_x = RES
@@ -325,11 +325,11 @@ def run_model(path, name):
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     assert sc.render.resolution_percentage == 200
-    sc.fp_ch_depth = CH_DEPTH
-    sc.fp_mono_floor = MONO_FLOOR
-    sc.fp_preview_mode = 'MONO_LIGHT'
+    sc.fp3_ch_depth = CH_DEPTH
+    sc.fp3_mono_floor = MONO_FLOOR
+    sc.fp3_preview_mode = 'MONO_LIGHT'
     # 元の色を控えて、K ごとに戻してから書く
     orig = {}
     for o in meshes:

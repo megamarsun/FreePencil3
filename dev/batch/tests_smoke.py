@@ -50,9 +50,9 @@ def fresh_scene_with_islands():
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.join()
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = False  # 固定しきい値の挙動をテストする
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = False  # 固定しきい値の挙動をテストする
     return bpy.context.active_object
 
 
@@ -64,7 +64,7 @@ def get_mecha_colors(obj) -> list[tuple]:
 @test("STEP1 runs headless and creates mecha_color")
 def t1():
     obj = fresh_scene_with_islands()
-    res = bpy.ops.freepencil.auto_vertex_color()
+    res = bpy.ops.fp3.auto_vertex_color()
     assert res == {"FINISHED"}, res
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     assert any("mecha_color" in o.data.color_attributes for o in meshes)
@@ -73,12 +73,12 @@ def t1():
 @test("seed reproducibility: same seed = identical colors")
 def t2():
     fresh_scene_with_islands()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     colors_a = sorted(
         c for o in bpy.context.scene.objects if o.type == "MESH"
         for c in set(get_mecha_colors(o)))
     fresh_scene_with_islands()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     colors_b = sorted(
         c for o in bpy.context.scene.objects if o.type == "MESH"
         for c in set(get_mecha_colors(o)))
@@ -88,13 +88,13 @@ def t2():
 @test("different seed = different colors")
 def t3():
     fresh_scene_with_islands()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     colors_a = sorted(
         c for o in bpy.context.scene.objects if o.type == "MESH"
         for c in set(get_mecha_colors(o)))
     obj = fresh_scene_with_islands()
-    bpy.context.scene.fp_color_seed = 9999
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.context.scene.fp3_color_seed = 9999
+    bpy.ops.fp3.auto_vertex_color()
     colors_b = sorted(
         c for o in bpy.context.scene.objects if o.type == "MESH"
         for c in set(get_mecha_colors(o)))
@@ -104,8 +104,8 @@ def t3():
 @test("adjacent islands respect min color distance (violations = 0)")
 def t4():
     fresh_scene_with_islands()
-    bpy.context.scene.fp_min_neighbor_color_distance = 0.5
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.context.scene.fp3_min_neighbor_color_distance = 0.5
+    bpy.ops.fp3.auto_vertex_color()
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     m = fp_batch.mesh_color_metrics(meshes, 0.5)
     assert m["min_distance_violations"] == 0, m
@@ -115,11 +115,11 @@ def t4():
 def t5():
     from freepencil3 import fp_core
     fresh_scene_with_islands()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     scene = bpy.context.scene
-    scene.fp_include_antialiasing = True
-    scene.fp_node_type = "pro"
-    scene.fp_supersample = False      # 縮小を挟まない組み方を見る(v2.9.2 で既定が ON になった)
+    scene.fp3_include_antialiasing = True
+    scene.fp3_node_type = "pro"
+    scene.fp3_supersample = False      # 縮小を挟まない組み方を見る(v2.9.2 で既定が ON になった)
     fp_core.setup_aov(scene, bpy.context.view_layer)
     fp_core.setup_compositor(scene, bpy.context.view_layer)
     assert "mecha_color" in [a.name for a in bpy.context.view_layer.aovs]
@@ -137,11 +137,11 @@ def t5():
 @test("STEP2+STEP3 real operators are headless-safe after fp_core refactor")
 def t6():
     fresh_scene_with_islands()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     scene = bpy.context.scene
-    scene.fp_include_antialiasing = True
-    scene.fp_node_type = "pro"
-    scene.fp_enable_compositor_view = False
+    scene.fp3_include_antialiasing = True
+    scene.fp3_node_type = "pro"
+    scene.fp3_enable_compositor_view = False
     # re-select meshes (STEP1 may have split objects)
     meshes = [o for o in scene.objects if o.type == "MESH"]
     for o in bpy.context.selected_objects:
@@ -149,10 +149,10 @@ def t6():
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    res2 = bpy.ops.freepencil4.link_button()
+    res2 = bpy.ops.fp3.generate_aov()
     assert res2 == {"FINISHED"}, res2
     assert "mecha_color" in [a.name for a in bpy.context.view_layer.aovs]
-    res3 = bpy.ops.freepencil2.link_button()
+    res3 = bpy.ops.fp3.generate_node()
     assert res3 == {"FINISHED"}, res3
     labels = [n.label for n in fp_batch.comp_tree(scene).nodes]
     assert any("pro" in (l or "") for l in labels), labels
@@ -167,7 +167,7 @@ def t7():
     empty_obj = bpy.data.objects.new("FP_EdgeOnly", me)
     bpy.context.scene.collection.objects.link(empty_obj)
     empty_obj.select_set(True)
-    res = bpy.ops.freepencil.auto_vertex_color()
+    res = bpy.ops.fp3.auto_vertex_color()
     assert res == {"FINISHED"}, res
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     assert any("mecha_color" in o.data.color_attributes for o in meshes)
@@ -180,12 +180,12 @@ def t8():
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.mesh.primitive_cube_add(location=(0, 0, 0))
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = False
-    scene.fp_min_neighbor_color_distance = 0.7
-    scene.fp_max_color_retries = 30
-    bpy.ops.freepencil.auto_vertex_color()
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = False
+    scene.fp3_min_neighbor_color_distance = 0.7
+    scene.fp3_max_color_retries = 30
+    bpy.ops.fp3.auto_vertex_color()
     meshes = [o for o in scene.objects if o.type == "MESH"]
     m = fp_batch.mesh_color_metrics(meshes, 0.7)
     assert m["distinct_colors"] >= 3, m
@@ -195,7 +195,7 @@ def t8():
 @test("tiny sliver island merges into its large neighbor (area-based)")
 def t9():
     # 大きな四角形 + 90°に折れた極小の短冊(面積 ~0.01%) = 2島。
-    # 面積比が fp_min_island_area_pct 未満の短冊は隣の大きな島に併合され、
+    # 面積比が fp3_min_island_area_pct 未満の短冊は隣の大きな島に併合され、
     # 色は1色になる(微小島ノイズ線の除去)。
     bpy.ops.wm.read_homefile(use_empty=True)
     me = bpy.data.meshes.new("FP_Sliver")
@@ -209,12 +209,12 @@ def t9():
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = False
-    scene.fp_sharp_edges = 60.0
-    scene.fp_min_island_area_pct = 0.02
-    res = bpy.ops.freepencil.auto_vertex_color()
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = False
+    scene.fp3_sharp_edges = 60.0
+    scene.fp3_min_island_area_pct = 0.02
+    res = bpy.ops.fp3.auto_vertex_color()
     assert res == {"FINISHED"}, res
     colors = {c for o in bpy.context.scene.objects if o.type == "MESH"
               for c in get_mecha_colors(o)}
@@ -233,12 +233,12 @@ def t9():
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = False
-    scene.fp_sharp_edges = 60.0
-    scene.fp_min_island_area_pct = 0.0
-    bpy.ops.freepencil.auto_vertex_color()
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = False
+    scene.fp3_sharp_edges = 60.0
+    scene.fp3_min_island_area_pct = 0.0
+    bpy.ops.fp3.auto_vertex_color()
     colors = {c for o in bpy.context.scene.objects if o.type == "MESH"
               for c in get_mecha_colors(o)}
     assert len(colors) == 2, colors
@@ -249,8 +249,8 @@ def t10():
     # 旧乱数リトライ方式では 0.8 で違反が爆発していたケース。
     # グラフ彩色+パレットでは構造的に違反ゼロになること。
     fresh_scene_with_islands()
-    bpy.context.scene.fp_min_neighbor_color_distance = 0.85
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.context.scene.fp3_min_neighbor_color_distance = 0.85
+    bpy.ops.fp3.auto_vertex_color()
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     m = fp_batch.mesh_color_metrics(meshes, 0.85)
     assert m["min_distance_violations"] == 0, m
@@ -259,16 +259,16 @@ def t10():
 
 @test("auto threshold: smooth sphere still gets partition lines")
 def t11():
-    # 一様に滑らかなメッシュ(構造エッジなし)でも fp_sharp_auto なら
+    # 一様に滑らかなメッシュ(構造エッジなし)でも fp3_sharp_auto なら
     # p50付近まで下げて分割線を人工生成し、複数の島色が出ること。
     # 固定60°では島が1つ=1色になるケース。
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2)
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = True
-    bpy.ops.freepencil.auto_vertex_color()
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = True
+    bpy.ops.fp3.auto_vertex_color()
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     colors = {c for o in meshes for c in get_mecha_colors(o)}
     assert len(colors) >= 2, colors
@@ -301,13 +301,13 @@ def t12():
     mod.object = arm_obj
 
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = True
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = True
     arm_obj.select_set(False)
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    res = bpy.ops.freepencil.auto_vertex_color()
+    res = bpy.ops.fp3.auto_vertex_color()
     assert res == {"FINISHED"}, res
 
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
@@ -327,7 +327,7 @@ def t13():
     #  - 全島色の輝度 <= 0.85(白背景とのシルエット線を保証)
     #  - 色の異なる隣接面の輝度差 >= 0.12(内部線の検出を保証)
     fresh_scene_with_islands()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
 
     def luma(c):
         return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
@@ -358,18 +358,18 @@ def t13():
 
 @test("line sensitivity scales node ramps idempotently")
 def t14():
-    # fp_line_sensitivity はノードグループ内 ColorRamp のしきい値位置を
+    # fp3_line_sensitivity はノードグループ内 ColorRamp のしきい値位置を
     # 一括スケールする。冪等(1.0で完全復元)であること。
     fresh_scene_with_islands()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     scene = bpy.context.scene
-    scene.fp_node_type = "pro"
-    scene.fp_enable_compositor_view = False
-    bpy.ops.freepencil4.link_button()
+    scene.fp3_node_type = "pro"
+    scene.fp3_enable_compositor_view = False
+    bpy.ops.fp3.generate_aov()
 
     from freepencil3 import fp_core
-    scene.fp_line_sensitivity = 1.0
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_line_sensitivity = 1.0
+    bpy.ops.fp3.generate_node()
     group = bpy.data.node_groups[f"{fp_core.NODE_GROUP_PREFIX}pro"]
     orig = {n.name: [e.position for e in n.color_ramp.elements]
             for n in group.nodes if n.type == "VALTORGB"}
@@ -382,8 +382,8 @@ def t14():
         el = n.color_ramp.elements
         return len(el) >= 2 and luma(el[0].color) > luma(el[-1].color)
 
-    scene.fp_line_sensitivity = 0.5
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_line_sensitivity = 0.5
+    bpy.ops.fp3.generate_node()
     n_scaled = 0
     for n in group.nodes:
         if n.type != "VALTORGB":
@@ -395,8 +395,8 @@ def t14():
             n_scaled += 1
     assert n_scaled >= 1, "no line ramps found"
 
-    scene.fp_line_sensitivity = 1.0
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_line_sensitivity = 1.0
+    bpy.ops.fp3.generate_node()
     for n in group.nodes:
         if n.type != "VALTORGB":
             continue
@@ -421,10 +421,10 @@ def t15():
     for o in bpy.context.scene.objects:
         o.select_set(o.type == "MESH")
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = True
-    bpy.ops.freepencil.auto_vertex_color()
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = True
+    bpy.ops.fp3.auto_vertex_color()
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     m = fp_batch.mesh_color_metrics(meshes, 0.5)
     # 人工分割が出ていれば球内部に隣接ペアが生まれる。ゼロであること
@@ -448,23 +448,23 @@ def t16():
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
         scene = bpy.context.scene
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 1234
-        scene.fp_sharp_auto = False
-        scene.fp_sharp_edges = 60.0
-        scene.fp_min_island_area_pct = 0.0
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 1234
+        scene.fp3_sharp_auto = False
+        scene.fp3_sharp_edges = 60.0
+        scene.fp3_min_island_area_pct = 0.0
         return scene
 
     scene = build()
-    scene.fp_seam_boundaries = True
-    bpy.ops.freepencil.auto_vertex_color()
+    scene.fp3_seam_boundaries = True
+    bpy.ops.fp3.auto_vertex_color()
     colors = {c for o in bpy.context.scene.objects if o.type == "MESH"
               for c in get_mecha_colors(o)}
     assert len(colors) == 2, colors
 
     scene = build()
-    scene.fp_seam_boundaries = False
-    bpy.ops.freepencil.auto_vertex_color()
+    scene.fp3_seam_boundaries = False
+    bpy.ops.fp3.auto_vertex_color()
     colors = {c for o in bpy.context.scene.objects if o.type == "MESH"
               for c in get_mecha_colors(o)}
     assert len(colors) == 1, colors
@@ -472,7 +472,7 @@ def t16():
 
 @test("hard boundary bones make a step only when requested")
 def t17():
-    # fp_bone_hard_names に列挙したボーンの境界だけ硬いステップになる
+    # fp3_bone_hard_names に列挙したボーンの境界だけ硬いステップになる
     # (顎下ライン用)。未指定ならウェイトブレンドのまま(多数の中間色)。
     # ボーン名 north/red はハッシュ色の距離が大きいペア(0.52)を事前計算で
     # 選んだもの(近い色のペアだとブレンドの中間色が2桁丸めで潰れて
@@ -502,14 +502,14 @@ def t17():
         mod = obj.modifiers.new("Armature", "ARMATURE")
         mod.object = arm_obj
         scene = bpy.context.scene
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 1234
-        scene.fp_sharp_auto = True
-        scene.fp_bone_hard_names = hard
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 1234
+        scene.fp3_sharp_auto = True
+        scene.fp3_bone_hard_names = hard
         arm_obj.select_set(False)
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
-        bpy.ops.freepencil.auto_vertex_color()
+        bpy.ops.fp3.auto_vertex_color()
         colors = set()
         for o in bpy.context.scene.objects:
             if o.type == "MESH" and "bone_color" in o.data.color_attributes:
@@ -528,7 +528,7 @@ def t17():
 @test("part tint separates touching objects sharing a bone")
 def t18():
     # 髪と顔のように「同じボーン支配の別オブジェクト」が接している場合、
-    # fp_part_tint ON なら mecha_color がパーツごとに別の明度帯になり
+    # fp3_part_tint ON なら mecha_color がパーツごとに別の明度帯になり
     # (パーツ境界線の源)、bone_color は ON/OFF に関わらず元の純粋な
     # ウェイトブレンドのまま(パーツ線は mecha 担当、ノードで合成)。
     def build(tint_on):
@@ -552,16 +552,16 @@ def t18():
             mod.object = arm_obj
             objs.append(o)
         scene = bpy.context.scene
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 1234
-        scene.fp_sharp_auto = True
-        scene.fp_bone_hard_names = ""
-        scene.fp_part_tint = tint_on
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 1234
+        scene.fp3_sharp_auto = True
+        scene.fp3_bone_hard_names = ""
+        scene.fp3_part_tint = tint_on
         arm_obj.select_set(False)
         for o in objs:
             o.select_set(True)
         bpy.context.view_layer.objects.active = objs[0]
-        bpy.ops.freepencil.auto_vertex_color()
+        bpy.ops.fp3.auto_vertex_color()
         mecha, bone = [], []
         for o in objs:
             mecha.append(set(get_mecha_colors(o)))
@@ -587,7 +587,7 @@ def t18():
 
 @test("STEP3 file output writes exactly the selected passes")
 def t19():
-    # fp_file_output ON で File Output ノードが追加され、チェックの入った
+    # fp3_file_output ON で File Output ノードが追加され、チェックの入った
     # パスだけがスロットになり配線されること。OFF(既定)では追加されない。
     # v2.5.0 は line/color/Shadow 固定だった。影は EEVEE だとノイズが多く
     # 使えないことが多いのでディフューズ直接光を既定にし、影は任意に。
@@ -599,19 +599,19 @@ def t19():
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
         scene = bpy.context.scene
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 1234
-        scene.fp_sharp_auto = True
-        bpy.ops.freepencil.auto_vertex_color()
-        bpy.ops.freepencil4.link_button()
-        scene.fp_node_type = "pro"
-        scene.fp_enable_compositor_view = False
-        scene.fp_supersample = False  # パスを直接つなぐ組み方を見る(v2.9.2 で既定が ON になった)
-        scene.fp_file_output = enable
-        scene.fp_file_output_path = "//render/"
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 1234
+        scene.fp3_sharp_auto = True
+        bpy.ops.fp3.auto_vertex_color()
+        bpy.ops.fp3.generate_aov()
+        scene.fp3_node_type = "pro"
+        scene.fp3_enable_compositor_view = False
+        scene.fp3_supersample = False  # パスを直接つなぐ組み方を見る(v2.9.2 で既定が ON になった)
+        scene.fp3_file_output = enable
+        scene.fp3_file_output_path = "//render/"
         for k, v in flags.items():
             setattr(scene, k, v)
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_node()
         tree = fp_batch.comp_tree(scene)
         return [n for n in tree.nodes if n.type == "OUTPUT_FILE"], tree
 
@@ -629,7 +629,7 @@ def t19():
     assert src in ("DiffDir", "Diffuse Direct"), src
 
     # 影を足す
-    fos, tree = build(True, fp_fo_shadow=True)
+    fos, tree = build(True, fp3_fo_shadow=True)
     assert fp_batch.fo_slot_names(fos[0]) == {"line", "color", "light", "shadow"}
     linked = {lk.to_socket.name for lk in tree.links if lk.to_node == fos[0]}
     assert "shadow" in linked, linked
@@ -639,12 +639,12 @@ def t19():
     assert src == "Shadow", src
 
     # 線だけ
-    fos, tree = build(True, fp_fo_color=False, fp_fo_light=False)
+    fos, tree = build(True, fp3_fo_color=False, fp3_fo_light=False)
     assert fp_batch.fo_slot_names(fos[0]) == {"line"},         fp_batch.fo_slot_names(fos[0])
 
     # 全部外したらノード自体を作らない
-    fos, _ = build(True, fp_fo_line=False, fp_fo_color=False,
-                   fp_fo_light=False, fp_fo_shadow=False)
+    fos, _ = build(True, fp3_fo_line=False, fp3_fo_color=False,
+                   fp3_fo_light=False, fp3_fo_shadow=False)
     assert not fos, "no pass selected -> no File Output node"
 
     fos, _ = build(False)
@@ -653,7 +653,7 @@ def t19():
 
 @test("STEP0 auto setup runs STEP1-3 with scene-fit decisions")
 def t21():
-    # freepencil.auto_setup: リグ検出で bone AOV 自動ON、BLENDマテリアルの
+    # fp3.auto_setup: リグ検出で bone AOV 自動ON、BLENDマテリアルの
     # HASHED化、film_transparent の維持、STEP1-3 の一括実行を検証。
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -681,12 +681,12 @@ def t21():
     obj.data.materials.append(mat)
 
     scene.render.film_transparent = False
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
     for o in bpy.context.selected_objects:
         o.select_set(False)  # 無選択 → 表示メッシュ自動選択の経路
 
-    bpy.ops.freepencil.auto_setup()
+    bpy.ops.fp3.auto_setup()
 
     assert "mecha_color" in obj.data.color_attributes.keys() or \
         "mecha_color" in [c.name for c in obj.data.color_attributes], \
@@ -695,7 +695,7 @@ def t21():
         "rigged mesh must get bone_color"
     aovs = [a.name for a in bpy.context.view_layer.aovs]
     assert "bone_color" in aovs, f"bone AOV must be auto-enabled: {aovs}"
-    assert scene.fp_supersample is True and \
+    assert scene.fp3_supersample is True and \
         scene.render.resolution_percentage == 200, \
         "full auto must enable 2x supersampling by default"
     assert any(n.type == "GROUP" for n in fp_batch.comp_tree(scene).nodes), \
@@ -709,40 +709,40 @@ def t21():
     mat2.use_nodes = True
     mat2.blend_method = "BLEND"
     obj.data.materials.append(mat2)
-    scene.fp_auto_hashed = False
-    scene.fp_auto_bone = False
-    scene.fp_bone_color = False
-    bpy.ops.freepencil.auto_setup()
+    scene.fp3_auto_hashed = False
+    scene.fp3_auto_bone = False
+    scene.fp3_bone_color = False
+    bpy.ops.fp3.auto_setup()
     assert mat2.blend_method == "BLEND", \
         "hashed conversion must be skipped when toggled off"
-    assert scene.fp_bone_color is False, \
+    assert scene.fp3_bone_color is False, \
         "bone AOV auto-detect must be skipped when toggled off"
-    scene.fp_auto_hashed = True
-    scene.fp_auto_bone = True
+    scene.fp3_auto_hashed = True
+    scene.fp3_auto_bone = True
 
-    # AOVの完全自動設定: mask_color に黒以外を塗る → fp_mask_color 自動ON。
+    # AOVの完全自動設定: mask_color に黒以外を塗る → fp3_mask_color 自動ON。
     # 未塗り(STEP1が作る既定の黒のみ)の line_color は手動ONでも OFF になる。
-    # マテリアルID加算が有効 → fp_mat_color 連動ON。検出トグルOFFなら何もしない
+    # マテリアルID加算が有効 → fp3_mat_color 連動ON。検出トグルOFFなら何もしない
     attr = obj.data.color_attributes.get("mask_color") \
         or obj.data.color_attributes.new("mask_color", "BYTE_COLOR", "CORNER")
     attr.data[0].color = (1.0, 1.0, 1.0, 1.0)  # 実際に塗る
-    scene.fp_mask_color = False
-    scene.fp_mat_count = True
-    scene.fp_mat_color = False
-    scene.fp_auto_detect_aov = False
-    bpy.ops.freepencil.auto_setup()
-    assert scene.fp_mask_color is False, "detection must be skippable"
-    scene.fp_auto_detect_aov = True
-    scene.fp_line_color = True  # 手動ONだが line_color は未塗り → 自動がOFFへ
-    bpy.ops.freepencil.auto_setup()
-    assert scene.fp_mask_color is True, "painted mask_color must enable its AOV"
-    assert scene.fp_mat_color is True, "mat AOV must follow material ID"
-    assert scene.fp_line_color is False, \
+    scene.fp3_mask_color = False
+    scene.fp3_mat_count = True
+    scene.fp3_mat_color = False
+    scene.fp3_auto_detect_aov = False
+    bpy.ops.fp3.auto_setup()
+    assert scene.fp3_mask_color is False, "detection must be skippable"
+    scene.fp3_auto_detect_aov = True
+    scene.fp3_line_color = True  # 手動ONだが line_color は未塗り → 自動がOFFへ
+    bpy.ops.fp3.auto_setup()
+    assert scene.fp3_mask_color is True, "painted mask_color must enable its AOV"
+    assert scene.fp3_mat_color is True, "mat AOV must follow material ID"
+    assert scene.fp3_line_color is False, \
         "auto must own AOV config: unpainted line_color turns off"
     aovs = [a.name for a in bpy.context.view_layer.aovs]
     assert "mask_color" in aovs and "mat_color" in aovs, aovs
     assert "line_color" not in aovs, aovs
-    scene.fp_mat_count = False
+    scene.fp3_mat_count = False
 
 
 @test("per-channel strength sliders retune ramps live and idempotently")
@@ -756,55 +756,55 @@ def t22():
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = True
-    bpy.ops.freepencil.auto_vertex_color()
-    bpy.ops.freepencil4.link_button()
-    scene.fp_node_type = "pro"
-    scene.fp_enable_compositor_view = False
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = True
+    bpy.ops.fp3.auto_vertex_color()
+    bpy.ops.fp3.generate_aov()
+    scene.fp3_node_type = "pro"
+    scene.fp3_enable_compositor_view = False
+    bpy.ops.fp3.generate_node()
 
     group = bpy.data.node_groups["FreePencil_v1_1_0_pro"]
     depth = group.nodes["ColorRamp.001"]
     bone = group.nodes["ColorRamp.002"]
     # 基準は「感度1.0のときの位置」。既定が 0.5 になったので、
     # 明示しないと基準自体がずれて以降の掛け算が合わなくなる
-    scene.fp_line_sensitivity = 1.0
+    scene.fp3_line_sensitivity = 1.0
     base_depth = depth.color_ramp.elements[1].position
     base_bone = bone.color_ramp.elements[1].position
 
-    scene.fp_ch_depth = 2.0  # updateコールバックで即反映
+    scene.fp3_ch_depth = 2.0  # updateコールバックで即反映
     assert abs(depth.color_ramp.elements[1].position - base_depth / 2) < 1e-4
     assert abs(bone.color_ramp.elements[1].position - base_bone) < 1e-4, \
         "other channels must be unaffected"
 
-    scene.fp_ch_depth = 1.0  # 冪等に復元
+    scene.fp3_ch_depth = 1.0  # 冪等に復元
     assert abs(depth.color_ramp.elements[1].position - base_depth) < 1e-4
 
-    scene.fp_line_sensitivity = 0.5  # 全体感度と乗算
-    scene.fp_ch_depth = 2.0
+    scene.fp3_line_sensitivity = 0.5  # 全体感度と乗算
+    scene.fp3_ch_depth = 2.0
     assert abs(depth.color_ramp.elements[1].position - base_depth / 4) < 1e-4
 
-    scene.fp_ch_depth = 0.0  # OFF
+    scene.fp3_ch_depth = 0.0  # OFF
     assert depth.color_ramp.elements[1].position >= 0.999
     # 位置1.0では強エッジ(勾配>1)が残るため、OFFは色ごと白にする
     assert all(abs(v - 1.0) < 1e-5
                for v in depth.color_ramp.elements[1].color[:3]), \
         "OFF must whiten the ramp color (gradients can exceed 1.0)"
 
-    scene.fp_line_sensitivity = 1.0
-    scene.fp_ch_depth = 1.0
+    scene.fp3_line_sensitivity = 1.0
+    scene.fp3_ch_depth = 1.0
     assert abs(depth.color_ramp.elements[1].position - base_depth) < 1e-4
     assert depth.color_ramp.elements[1].color[1] < 0.5, \
         "original dark color must be restored after OFF"
 
     # STEP3 再生成でもシーン値が反映される
-    scene.fp_ch_depth = 2.0
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_ch_depth = 2.0
+    bpy.ops.fp3.generate_node()
     depth = bpy.data.node_groups["FreePencil_v1_1_0_pro"].nodes["ColorRamp.001"]
     assert abs(depth.color_ramp.elements[1].position - base_depth / 2) < 1e-4
-    scene.fp_ch_depth = 1.0
+    scene.fp3_ch_depth = 1.0
 
 
 @test("white preview toggles a compositor mix, materials untouched")
@@ -823,17 +823,17 @@ def t23():
     bpy.context.view_layer.objects.active = obj
 
     # コンポジタツリーが無い状態では安全に何もしない
-    scene.fp_white_preview = True
-    scene.fp_white_preview = False
+    scene.fp3_white_preview = True
+    scene.fp3_white_preview = False
 
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = True
-    bpy.ops.freepencil.auto_vertex_color()
-    bpy.ops.freepencil4.link_button()
-    scene.fp_node_type = "pro"
-    scene.fp_enable_compositor_view = False
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = True
+    bpy.ops.fp3.auto_vertex_color()
+    bpy.ops.fp3.generate_aov()
+    scene.fp3_node_type = "pro"
+    scene.fp3_enable_compositor_view = False
+    bpy.ops.fp3.generate_node()
 
     tree = fp_batch.comp_tree(scene)
 
@@ -841,7 +841,7 @@ def t23():
         return next((n for n in tree.nodes
                      if n.label == "FP_WhitePreviewMix"), None)
 
-    scene.fp_white_preview = True
+    scene.fp3_white_preview = True
     mix = mix_node()
     assert mix is not None, "mix node must be inserted"
     assert mix.inputs[0].default_value == 1.0
@@ -855,7 +855,7 @@ def t23():
         "materials must be untouched"
     assert red.use_nodes is False or True  # マテリアルに変更を加えない方式
 
-    scene.fp_white_preview = False
+    scene.fp3_white_preview = False
     assert mix_node().inputs[0].default_value == 0.0, "factor back to zero"
     assert obj.material_slots[0].material.name == "FP_T23_Red"
 
@@ -882,14 +882,14 @@ def t24():
     d = bpy.data.objects.new("FP_T24_D", c.data)
     scene.collection.objects.link(d)
 
-    scene.fp_white_preview = True
+    scene.fp3_white_preview = True
     for o in (a, b):
         assert o.material_slots[0].material.name == "FP_T24_Red", \
             "slots must never change in compositor mode"
     assert len(c.data.materials) == 0, \
         "compositor mode must not add slots either"
 
-    scene.fp_white_preview = False
+    scene.fp3_white_preview = False
 
     # 旧スワップ方式の汚染バックアップ(兄弟が白を元として保存)の自己修復
     white = bpy.data.materials.new("FP_White_Preview")
@@ -897,8 +897,8 @@ def t24():
         slot.material = white
     a["fp_orig_mats"] = ["FP_T24_Red"]
     b["fp_orig_mats"] = ["FP_White_Preview"]  # 汚染
-    scene.fp_white_preview = True   # プロパティを立ててから
-    scene.fp_white_preview = False  # OFFでレガシー復元パスを通す
+    scene.fp3_white_preview = True   # プロパティを立ててから
+    scene.fp3_white_preview = False  # OFFでレガシー復元パスを通す
     mats = [s.material.name if s.material else "" for s in a.material_slots]
     assert mats == ["FP_T24_Red"], f"poisoned backup must not win: {mats}"
 
@@ -913,17 +913,17 @@ def t25():
     obj = bpy.context.active_object
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = True
-    bpy.ops.freepencil.auto_vertex_color()
-    bpy.ops.freepencil4.link_button()
-    scene.fp_node_type = "pro"
-    scene.fp_enable_compositor_view = False
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = True
+    bpy.ops.fp3.auto_vertex_color()
+    bpy.ops.fp3.generate_aov()
+    scene.fp3_node_type = "pro"
+    scene.fp3_enable_compositor_view = False
+    bpy.ops.fp3.generate_node()
 
-    scene.fp_white_preview = True
-    bpy.ops.freepencil2.link_button()  # STEP3 再生成
+    scene.fp3_white_preview = True
+    bpy.ops.fp3.generate_node()  # STEP3 再生成
     tree = fp_batch.comp_tree(scene)
     mix = next((n for n in tree.nodes
                 if n.label == "FP_WhitePreviewMix"), None)
@@ -932,13 +932,13 @@ def t25():
     grp = next(n for n in tree.nodes if n.type == "GROUP")
     assert grp.inputs["Image"].links[0].from_node == mix
 
-    scene.fp_white_preview = False
+    scene.fp3_white_preview = False
     assert mix.inputs[0].default_value == 0.0
 
 
 @test("2x supersampling wires half-scale into composite and file output")
 def t26():
-    # fp_supersample ON: 解像度200% + Composite/File Output の直前に
+    # fp3_supersample ON: 解像度200% + Composite/File Output の直前に
     # 0.5 RELATIVE スケールが入る。OFFで再生成すると解像度100%に戻り
     # スケールノードも消える。
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -947,16 +947,16 @@ def t26():
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_auto = True
-    bpy.ops.freepencil.auto_vertex_color()
-    bpy.ops.freepencil4.link_button()
-    scene.fp_node_type = "pro"
-    scene.fp_enable_compositor_view = False
-    scene.fp_file_output = True
-    scene.fp_supersample = True
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_auto = True
+    bpy.ops.fp3.auto_vertex_color()
+    bpy.ops.fp3.generate_aov()
+    scene.fp3_node_type = "pro"
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_file_output = True
+    scene.fp3_supersample = True
+    bpy.ops.fp3.generate_node()
 
     tree = fp_batch.comp_tree(scene)
     assert scene.render.resolution_percentage == 200
@@ -975,8 +975,8 @@ def t26():
         assert sock.links[0].from_node.type == "SCALE", \
             f"file output slot {sock.name} must be scaled"
 
-    scene.fp_supersample = False
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_supersample = False
+    bpy.ops.fp3.generate_node()
     tree = fp_batch.comp_tree(scene)
     assert scene.render.resolution_percentage == 100
     assert not any(n.type == "SCALE" for n in tree.nodes), \
@@ -997,8 +997,8 @@ def t27():
     for o in bpy.context.scene.objects:
         o.select_set(True)
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
 
     gen, state = vertex_color.make_vertex_color_gen(bpy.context, quiet=True)
     steps = []
@@ -1025,7 +1025,7 @@ def t27():
     # background では invoke() -> execute() に落ちる(モーダルを張らない)
     bpy.ops.wm.read_homefile(use_empty=True)
     obj = fresh_scene_with_islands()
-    res = bpy.ops.freepencil.auto_vertex_color("INVOKE_DEFAULT")
+    res = bpy.ops.fp3.auto_vertex_color("INVOKE_DEFAULT")
     assert res == {"FINISHED"}, res
     assert "mecha_color" in obj.data.color_attributes.keys()
 
@@ -1034,7 +1034,7 @@ def t27():
     o = bpy.context.active_object
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
-    res = bpy.ops.freepencil.auto_setup("INVOKE_DEFAULT")
+    res = bpy.ops.fp3.auto_setup("INVOKE_DEFAULT")
     assert res == {"FINISHED"}, res
     assert fp_batch.comp_tree() is not None, "STEP0 must still reach STEP3"
 
@@ -1053,14 +1053,14 @@ def t28():
     bpy.context.view_layer.objects.active = obj
 
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_enable_compositor_view = False
-    assert scene.fp_auto_white_preview is True, "must default to on"
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_enable_compositor_view = False
+    assert scene.fp3_auto_white_preview is True, "must default to on"
 
-    bpy.ops.freepencil.auto_setup()
+    bpy.ops.fp3.auto_setup()
 
-    assert scene.fp_white_preview is True, "STEP0 must leave white preview on"
+    assert scene.fp3_white_preview is True, "STEP0 must leave white preview on"
     tree = fp_batch.comp_tree(scene)
     mix = next((n for n in tree.nodes if n.label == "FP_WhitePreviewMix"), None)
     assert mix is not None, "white preview mix must be wired by STEP0"
@@ -1078,12 +1078,12 @@ def t28():
     o2.select_set(True)
     bpy.context.view_layer.objects.active = o2
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_white_preview = False
-    bpy.ops.freepencil.auto_setup()
-    assert scene.fp_white_preview is False, \
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_white_preview = False
+    bpy.ops.fp3.auto_setup()
+    assert scene.fp3_white_preview is False, \
         "toggle off must leave the white preview alone"
 
 
@@ -1117,14 +1117,14 @@ def t29():
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_sharp_clear = False      # シャープを尊重する既定の経路
-    scene.fp_sharp_auto = False
-    scene.fp_sharp_edges = 179.0      # 角度では絶対に割れない設定に
-    scene.fp_min_island_area_pct = 0.0
-    scene.fp_seam_boundaries = False
-    res = bpy.ops.freepencil.auto_vertex_color()
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_sharp_clear = False      # シャープを尊重する既定の経路
+    scene.fp3_sharp_auto = False
+    scene.fp3_sharp_edges = 179.0      # 角度では絶対に割れない設定に
+    scene.fp3_min_island_area_pct = 0.0
+    scene.fp3_seam_boundaries = False
+    res = bpy.ops.fp3.auto_vertex_color()
     assert res == {"FINISHED"}, res
 
     # メッシュは無改変(ここが以前は書き換わって復元されていた)
@@ -1252,7 +1252,7 @@ def t32():
     # 開発ビルドでは番号の後ろに _YYYYMMDD+3桁 が付く
     # (scripts/stamp_dev.py が打ち、--release で外れる)。
     # 番号を上げずに中身だけ差し替えると新旧の区別がつかないので入れた。
-    label = bpy.types.FREEPENCIL_PT_LINE.bl_label
+    label = bpy.types.FREEPENCIL3_PT_LINE.bl_label
     base = ".".join(map(str, ver))
     dev = getattr(freepencil3, "DEV_BUILD", "")
     assert label.endswith(f"{base}_{dev}" if dev else base), label
@@ -1333,9 +1333,9 @@ def t35():
     bpy.ops.mesh.primitive_cube_add()
     bpy.context.active_object.select_set(True)
     scene = bpy.context.scene
-    scene.fp_node_type = "pro"
-    scene.fp_enable_compositor_view = False
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    scene.fp3_node_type = "pro"
+    scene.fp3_enable_compositor_view = False
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     def rect(n):
         w = n.width or 140.0
@@ -1390,14 +1390,14 @@ def t36():
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
         scene = bpy.context.scene
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 1234
-        scene.fp_enable_compositor_view = False
-        scene.fp_supersample = False
-        scene.fp_auto_detect_aov = False
-        scene.fp_mask_color = True
-        scene.fp_line_color = True
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 1234
+        scene.fp3_enable_compositor_view = False
+        scene.fp3_supersample = False
+        scene.fp3_auto_detect_aov = False
+        scene.fp3_mask_color = True
+        scene.fp3_line_color = True
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         if channel:
             attr = obj.data.color_attributes[channel]
             n = len(attr.data)
@@ -1445,9 +1445,9 @@ def t37():
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     scene = bpy.context.scene
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     group = next(g for g in bpy.data.node_groups
                  if g.name.startswith(fp_core.NODE_GROUP_PREFIX))
@@ -1505,9 +1505,9 @@ def t38():
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     scene = bpy.context.scene
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     tree = compat.get_compositor_tree(scene)
     n_before = len(tree.nodes)
@@ -1568,12 +1568,12 @@ def t40():
 
     # 実際に塗ってみて、パーツごとの色が全部違うこと
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_sharp_auto = False
-    scene.fp_sharp_edges = 60.0
-    scene.fp_min_island_area_pct = 0.0
-    bpy.ops.freepencil.auto_vertex_color("EXEC_DEFAULT")
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_sharp_auto = False
+    scene.fp3_sharp_edges = 60.0
+    scene.fp3_min_island_area_pct = 0.0
+    bpy.ops.fp3.auto_vertex_color("EXEC_DEFAULT")
     cols = np.asarray(get_mecha_colors(obj), dtype=np.float64)
     starts = np.empty(len(me.polygons), dtype=np.int32)
     me.polygons.foreach_get("loop_start", starts)
@@ -1688,10 +1688,10 @@ def _lw_scene(scale=1.0):
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 7
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 7
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
     return scene, obj
@@ -1709,17 +1709,17 @@ def _lw_node_count(scene):
 def t43():
     # 既定OFF のときに1ノードでも増えると、既存ファイルの絵が変わる
     scene, _ = _lw_scene()
-    scene.fp_line_weight = False
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    scene.fp3_line_weight = False
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     assert _lw_node_count(scene) == 0, "OFF なのに強弱ノードが入った"
 
-    scene.fp_line_weight = True
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_line_weight = True
+    bpy.ops.fp3.generate_node()
     first = _lw_node_count(scene)
     assert first > 0, "ON にしても強弱ノードが入らない"
     # STEP3 を繰り返しても増えないこと。増えるならノードが二重に挿さる
-    bpy.ops.freepencil2.link_button()
-    bpy.ops.freepencil2.link_button()
+    bpy.ops.fp3.generate_node()
+    bpy.ops.fp3.generate_node()
     assert _lw_node_count(scene) == first, (
         f"STEP3 のたびに強弱ノードが増える: {first} -> {_lw_node_count(scene)}")
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -1731,7 +1731,7 @@ def t44():
     # 切ると縮小が無くなるので、そのままでは線が太くなりすぎる
     from freepencil3 import line_weight
     scene, _ = _lw_scene()
-    scene.fp_lw_strength = 1.0
+    scene.fp3_lw_strength = 1.0
     scene.render.resolution_percentage = 200
     big = line_weight.levels_from_scene(scene)
     scene.render.resolution_percentage = 100
@@ -1763,8 +1763,8 @@ def t46():
     import tempfile
     from freepencil3 import line_weight
     scene, _ = _lw_scene()
-    scene.fp_auto_style = 'WEIGHTED'   # STEP0 が強弱を入れる
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    scene.fp3_auto_style = 'WEIGHTED'   # STEP0 が強弱を入れる
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     root = Path(tempfile.gettempdir())
     before = set(root.glob("fp_lw_*"))
     line_weight.measure_edges(scene, bpy.context.view_layer, percent=10)
@@ -1792,18 +1792,18 @@ def t47():
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 3
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_supersample = True
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 3
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_supersample = True
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     # ファイル出力も出しておく。目印がそちらへ回るとファイル出力が2倍になる。
     # v4.0: STEP0 はファイル出力を入れない(パネルからも外した)。中の仕組みは fp_core に残るので、後から入れて確かめる
-    scene.fp_file_output = True
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_file_output = True
+    bpy.ops.fp3.generate_node()
     scene.render.resolution_x = 64
     scene.render.resolution_y = 48
     assert scene.render.resolution_percentage == 200, "細線化が倍率に効いていない"
@@ -1876,27 +1876,27 @@ def t48():
     cam.rotation_euler = (math.radians(55), 0, 0)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 7
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 7
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    scene.fp_auto_style = 'WEIGHTED'   # STEP0 が強弱を入れる
-    scene.fp_supersample = False
-    scene.fp_white_preview = True
+    scene.fp3_auto_style = 'WEIGHTED'   # STEP0 が強弱を入れる
+    scene.fp3_supersample = False
+    scene.fp3_white_preview = True
     # 160x120 だと線幅(2倍で最大 12px)が絵を塗り潰して測れない(実測)
     scene.render.resolution_x = 400
     scene.render.resolution_y = 300
     scene.render.resolution_percentage = 200
     scene.render.film_transparent = True
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    scene.fp_white_preview = True
-    bpy.ops.freepencil.measure_line_weight()
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    scene.fp3_white_preview = True
+    bpy.ops.fp3.measure_line_weight()
     edges = line_weight.edges_from_scene(scene)
     assert edges[0] < edges[-1], f"しきい値が単調でない: {edges}"
-    bpy.ops.freepencil2.link_button()
-    scene.fp_white_preview = True
+    bpy.ops.fp3.generate_node()
+    scene.fp3_white_preview = True
 
     tree = compat.get_compositor_tree(scene)
     lab = line_weight.NODE_LABEL
@@ -1990,24 +1990,24 @@ def t49():
     from freepencil3 import line_weight
 
     scene, _ = _lw_scene()
-    scene.fp_auto_style = 'PRECISE'
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    assert abs(scene.fp_auto_split_floor - 5.0) < 1e-6, scene.fp_auto_split_floor
-    assert abs(scene.fp_ridge_amount - 0.25) < 1e-6, scene.fp_ridge_amount
-    assert not scene.fp_line_weight, "精密なのに強弱が入った"
+    scene.fp3_auto_style = 'PRECISE'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    assert abs(scene.fp3_auto_split_floor - 5.0) < 1e-6, scene.fp3_auto_split_floor
+    assert abs(scene.fp3_ridge_amount - 0.25) < 1e-6, scene.fp3_ridge_amount
+    assert not scene.fp3_line_weight, "精密なのに強弱が入った"
     assert _lw_node_count(scene) == 0, "精密なのに強弱ノードが入った"
 
-    defaults = [getattr(scene, f"fp_lw_e{i}") for i in range(1, 5)]
-    scene.fp_auto_style = 'WEIGHTED'
+    defaults = [getattr(scene, f"fp3_lw_e{i}") for i in range(1, 5)]
+    scene.fp3_auto_style = 'WEIGHTED'
     bpy.ops.object.select_all(action="DESELECT")
     for o in scene.objects:
         if o.type == "MESH":
             o.select_set(True)
             bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    assert abs(scene.fp_auto_split_floor - 14.0) < 1e-6, scene.fp_auto_split_floor
-    assert abs(scene.fp_ridge_amount - 0.45) < 1e-6, scene.fp_ridge_amount
-    assert scene.fp_line_weight, "強弱なのに OFF のまま"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    assert abs(scene.fp3_auto_split_floor - 14.0) < 1e-6, scene.fp3_auto_split_floor
+    assert abs(scene.fp3_ridge_amount - 0.45) < 1e-6, scene.fp3_ridge_amount
+    assert scene.fp3_line_weight, "強弱なのに OFF のまま"
     assert _lw_node_count(scene) > 0, "強弱なのにノードが入っていない"
     edges = line_weight.edges_from_scene(scene)
     assert edges != sorted(defaults), (
@@ -2016,39 +2016,39 @@ def t49():
 
     from freepencil3 import compat
     # キャラは奥の扱いも葉の房も入れない
-    assert scene.fp_lw_far == 0.0 and scene.fp_lw_far_sens == 1.0 \
-        and scene.fp_lw_far_fade == 0.0 and scene.fp_foliage_clumps == 0, "キャラに背景の特殊処理が入った"
-    assert abs(scene.fp_lw_strength - 0.25) < 1e-6, f"キャラの強弱がほんのり(0.25)でない: {scene.fp_lw_strength}"
+    assert scene.fp3_lw_far == 0.0 and scene.fp3_lw_far_sens == 1.0 \
+        and scene.fp3_lw_far_fade == 0.0 and scene.fp3_foliage_clumps == 0, "キャラに背景の特殊処理が入った"
+    assert abs(scene.fp3_lw_strength - 0.25) < 1e-6, f"キャラの強弱がほんのり(0.25)でない: {scene.fp3_lw_strength}"
 
     # 手描き背景 = キャラ + 奥の扱い + 葉の房
-    scene.fp_auto_style = 'BACKGROUND'
+    scene.fp3_auto_style = 'BACKGROUND'
     bpy.ops.object.select_all(action="DESELECT")
     for o in scene.objects:
         if o.type == "MESH":
             o.select_set(True)
             bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    assert scene.fp_line_weight and abs(scene.fp_auto_split_floor - 14.0) < 1e-6
-    assert scene.fp_lw_far == 1.0 and scene.fp_lw_far_sens == 2.0 \
-        and abs(scene.fp_lw_far_fade - 0.15) < 1e-6, "背景なのに奥の扱いが入らない"
-    assert scene.fp_foliage_clumps == 4, "背景なのに葉の房が入らない"
-    assert scene.fp_gap_fill == 0 and abs(scene.fp_lw_ink - 1.0) < 1e-6, "v4.0: 隙間埋めは外した(0)/線の濃さが入らない"
-    assert abs(scene.fp_lw_strength - 0.5) < 1e-6, "背景なのに線が細くならない"
-    assert abs(scene.fp_fine_lines - 1.0) < 1e-6, "背景なのに細い線が入らない"
-    assert scene.fp_ch_depth == 0.0, "背景なのに深度チャンネルが生きている"
-    assert scene.fp_lw_far_end > scene.fp_lw_far_start > 0.0, "奥の距離が測られていない"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    assert scene.fp3_line_weight and abs(scene.fp3_auto_split_floor - 14.0) < 1e-6
+    assert scene.fp3_lw_far == 1.0 and scene.fp3_lw_far_sens == 2.0 \
+        and abs(scene.fp3_lw_far_fade - 0.15) < 1e-6, "背景なのに奥の扱いが入らない"
+    assert scene.fp3_foliage_clumps == 4, "背景なのに葉の房が入らない"
+    assert scene.fp3_gap_fill == 0 and abs(scene.fp3_lw_ink - 1.0) < 1e-6, "v4.0: 隙間埋めは外した(0)/線の濃さが入らない"
+    assert abs(scene.fp3_lw_strength - 0.5) < 1e-6, "背景なのに線が細くならない"
+    assert abs(scene.fp3_fine_lines - 1.0) < 1e-6, "背景なのに細い線が入らない"
+    assert scene.fp3_ch_depth == 0.0, "背景なのに深度チャンネルが生きている"
+    assert scene.fp3_lw_far_end > scene.fp3_lw_far_start > 0.0, "奥の距離が測られていない"
     assert any(n.get("fp_tap") == "far" for n in
                compat.get_compositor_tree(scene).nodes), "背景なのに奥度のノードが無い"
 
     # 精密に戻すと強弱ノードが消えて、値も v2.7 に戻る
-    scene.fp_auto_style = 'PRECISE'
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    assert not scene.fp_line_weight and _lw_node_count(scene) == 0, "精密に戻らない"
-    assert abs(scene.fp_auto_split_floor - 5.0) < 1e-6
-    assert (scene.fp_lw_far == 0.0 and scene.fp_foliage_clumps == 0
-            and scene.fp_gap_fill == 0 and scene.fp_lw_ink == 1.0
-            and scene.fp_lw_strength == 1.0
-            and scene.fp_fine_lines == 0.0), "精密に戻しても特殊処理が残る"
+    scene.fp3_auto_style = 'PRECISE'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    assert not scene.fp3_line_weight and _lw_node_count(scene) == 0, "精密に戻らない"
+    assert abs(scene.fp3_auto_split_floor - 5.0) < 1e-6
+    assert (scene.fp3_lw_far == 0.0 and scene.fp3_foliage_clumps == 0
+            and scene.fp3_gap_fill == 0 and scene.fp3_lw_ink == 1.0
+            and scene.fp3_lw_strength == 1.0
+            and scene.fp3_fine_lines == 0.0), "精密に戻しても特殊処理が残る"
     bpy.ops.wm.read_homefile(use_empty=True)
 
 
@@ -2090,20 +2090,20 @@ def t52():
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 7
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 7
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
 
     def leaf_colours(k):
-        scene.fp_auto_style = 'WEIGHTED'
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        assert scene.fp_foliage_clumps == 0
+        scene.fp3_auto_style = 'WEIGHTED'
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        assert scene.fp3_foliage_clumps == 0
         if k:
-            scene.fp_foliage_clumps = k
-            bpy.ops.freepencil.auto_vertex_color("EXEC_DEFAULT")
+            scene.fp3_foliage_clumps = k
+            bpy.ops.fp3.auto_vertex_color("EXEC_DEFAULT")
         vc = me.color_attributes["mecha_color"]
         buf = np.empty(len(me.loops) * 4, dtype=np.float32)
         vc.data.foreach_get("color", buf)
@@ -2142,18 +2142,18 @@ def t50():
         cam.rotation_euler = (math.radians(90), 0, 0)
         scene.collection.objects.link(cam)
         scene.camera = cam
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 7
-        scene.fp_enable_compositor_view = False
-        scene.fp_auto_detect_aov = False
-        scene.fp_auto_style = style
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 7
+        scene.fp3_enable_compositor_view = False
+        scene.fp3_auto_detect_aov = False
+        scene.fp3_auto_style = style
         scene.render.resolution_x = 240
         scene.render.resolution_y = 180
         scene.render.film_transparent = True
         obj.select_set(True)
         bpy.context.view_layer.objects.active = obj
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_white_preview = True
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_white_preview = True
         scene.render.film_transparent = True
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
@@ -2179,10 +2179,10 @@ def t50():
 
 @test("line weight: far lines shrink to the base line while near lines stay thick")
 def t51():
-    # 奥の扱い(fp_lw_far)。同じ球を手前と奥に置き、奥ほど細く 1.0 で
+    # 奥の扱い(fp3_lw_far)。同じ球を手前と奥に置き、奥ほど細く 1.0 で
     # 奥の球の輪郭だけが精密と同じ細さに戻ることを、輪郭の左端の
     # アルファ幅で確かめる(t50 と同じ測り方)。OFF(既定)では両方太い。
-    # 距離は測る(fp_lw_far_start/end が 0 のままでは何も挿さない)
+    # 距離は測る(fp3_lw_far_start/end が 0 のままでは何も挿さない)
     import math
     import shutil
     import tempfile
@@ -2202,11 +2202,11 @@ def t51():
         cam.data.lens = 35
         scene.collection.objects.link(cam)
         scene.camera = cam
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 7
-        scene.fp_enable_compositor_view = False
-        scene.fp_auto_detect_aov = False
-        scene.fp_auto_style = 'WEIGHTED'
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 7
+        scene.fp3_enable_compositor_view = False
+        scene.fp3_auto_detect_aov = False
+        scene.fp3_auto_style = 'WEIGHTED'
         scene.render.resolution_x = 320
         scene.render.resolution_y = 240
         scene.render.film_transparent = True
@@ -2216,15 +2216,15 @@ def t51():
         # 手前の球が奥を隠さないよう、奥の球は上へ(2.2 では手前の球の
         # 陰に全部入って写らなかった)
         objs[1].location.z = 5.0
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        assert scene.fp_lw_far_end > scene.fp_lw_far_start > 0.0, (
-            f"奥の距離が測られていない: {scene.fp_lw_far_start} .. {scene.fp_lw_far_end}")
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        assert scene.fp3_lw_far_end > scene.fp3_lw_far_start > 0.0, (
+            f"奥の距離が測られていない: {scene.fp3_lw_far_start} .. {scene.fp3_lw_far_end}")
         # 奥ほど細くの仕組みを見るので、太い線(強さ 1.0)で測る。キャラの既定は
         # ほんのり(0.6)で、太さの差が小さく測りにくい
-        scene.fp_lw_strength = 1.0
-        scene.fp_lw_far = far
-        bpy.ops.freepencil2.link_button()
-        scene.fp_white_preview = True
+        scene.fp3_lw_strength = 1.0
+        scene.fp3_lw_far = far
+        bpy.ops.fp3.generate_node()
+        scene.fp3_white_preview = True
         scene.render.film_transparent = True
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
@@ -2276,10 +2276,10 @@ def t53():
     cam.rotation_euler = (math.radians(85), 0, 0)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 7
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 7
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
     scene.render.resolution_x = 160
     scene.render.resolution_y = 120
 
@@ -2289,8 +2289,8 @@ def t53():
                 o.data.color_attributes.remove(ca)
             o.select_set(True)
         bpy.context.view_layer.objects.active = cube
-        scene.fp_auto_style = style
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        scene.fp3_auto_style = style
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         return {o.name: "mecha_color" in o.data.color_attributes for o in (cube, ground, slab)}
 
     painted = run('BACKGROUND')
@@ -2303,7 +2303,7 @@ def t53():
 
 @test("gap fill: a narrow slit between two plates stops drawing a line")
 def t54():
-    # 葉の隙間埋め(fp_gap_fill)。1枚の板に細い縦の穴を開ける(2枚の板だと
+    # 葉の隙間埋め(fp3_gap_fill)。1枚の板に細い縦の穴を開ける(2枚の板だと
     # 別の島になって色差の線が残る)。埋めなければ穴の縁が線になる。埋めると
     # 穴の中にインクが無い。板の外周の線は残る(閉じ = 膨張してから収縮
     # なので外側の輪郭は動かない)
@@ -2332,21 +2332,21 @@ def t54():
         cam.rotation_euler = (math.radians(90), 0, 0)
         scene.collection.objects.link(cam)
         scene.camera = cam
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 7
-        scene.fp_enable_compositor_view = False
-        scene.fp_auto_detect_aov = False
-        scene.fp_auto_style = 'WEIGHTED'
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 7
+        scene.fp3_enable_compositor_view = False
+        scene.fp3_auto_detect_aov = False
+        scene.fp3_auto_style = 'WEIGHTED'
         scene.render.resolution_x = 240
         scene.render.resolution_y = 180
         scene.render.film_transparent = True
         for o in plates:
             o.select_set(True)
         bpy.context.view_layer.objects.active = plates[0]
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_gap_fill = gap
-        bpy.ops.freepencil2.link_button()
-        scene.fp_white_preview = True
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_gap_fill = gap
+        bpy.ops.fp3.generate_node()
+        scene.fp3_white_preview = True
         scene.render.film_transparent = True
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
@@ -2393,16 +2393,16 @@ def t55():
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    scene.fp_use_random_seed = False
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
     scene.render.resolution_x = 160
     scene.render.resolution_y = 120
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     assert scene.render.resolution_percentage == 200
-    scene.fp_white_preview = True
+    scene.fp3_white_preview = True
     scene.render.film_transparent = True
     for f in (1, 2):
         cam.keyframe_insert("location", frame=f)
@@ -2438,7 +2438,7 @@ def t55():
 @test("fine lines: the second (precise) paint adds ink without greying flat faces")
 def t56():
     # 手描き背景は塗り分けを 2 枚持つ(mecha_color = 手描き、fine_color =
-    # 精密)。fp_fine_lines でその細い線を薄く重ねる。面まで暗くならない
+    # 精密)。fp3_fine_lines でその細い線を薄く重ねる。面まで暗くならない
     # ことが肝心(グループの合成出力をそのまま乗算すると陰影が二重になった)
     import math
     import shutil
@@ -2460,26 +2460,26 @@ def t56():
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
     scene.render.resolution_x = 240
     scene.render.resolution_y = 180
     scene.render.film_transparent = True
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    scene.fp_auto_style = 'BACKGROUND'
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    scene.fp3_auto_style = 'BACKGROUND'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     assert "fine_color" in obj.data.color_attributes, "fine_color が塗られていない"
     assert any(a.name == "fine_color" for a in bpy.context.view_layer.aovs), "fine_color の AOV が無い"
 
     tmp = Path(tempfile.mkdtemp(prefix="fp_t56_"))
 
     def shot(k, name):
-        scene.fp_fine_lines = k
-        bpy.ops.freepencil2.link_button()
-        scene.fp_white_preview = True
+        scene.fp3_fine_lines = k
+        bpy.ops.fp3.generate_node()
+        scene.fp3_white_preview = True
         scene.render.film_transparent = True
         scene.render.filepath = str(tmp / name)
         bpy.ops.render.render(write_still=True)
@@ -2520,13 +2520,13 @@ def t57():
     # 作り直したあとも陰影ノードから来ていること
     from freepencil3 import fp_core
     fresh_scene_with_islands()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     scene = bpy.context.scene
     bpy.context.view_layer.use_pass_diffuse_direct = True
-    scene.fp_node_type = "pro"
+    scene.fp3_node_type = "pro"
     fp_core.setup_aov(scene, bpy.context.view_layer)
     fp_core.setup_compositor(scene, bpy.context.view_layer)
-    scene.fp_preview_mode = 'MONO_LIGHT'
+    scene.fp3_preview_mode = 'MONO_LIGHT'
 
     def image_source():
         grp = next(n for n in fp_batch.comp_tree(scene).nodes
@@ -2538,7 +2538,7 @@ def t57():
 
     assert image_source() == fp_core.MONO_LABEL, image_source()
     fp_core.setup_compositor(scene, bpy.context.view_layer)
-    assert scene.fp_preview_mode == 'MONO_LIGHT'
+    assert scene.fp3_preview_mode == 'MONO_LIGHT'
     assert image_source() == fp_core.MONO_LABEL, \
         f"作り直したらモノクロが外れた: {image_source()}"
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -2571,13 +2571,13 @@ def t58():
     scene.camera = cam
     scene.render.resolution_x = 240
     scene.render.resolution_y = 180
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 3
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_auto_style = 'BACKGROUND'
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 3
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_auto_style = 'BACKGROUND'
     bld.select_set(True)
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     assert "fp_fine_pass" not in scene, "メカの塗りの目印が残った"
 
     def colors_per_box(name):
@@ -2630,9 +2630,9 @@ def t59():
         mod = body.modifiers.new("A", "ARMATURE")
         mod.object = arm
         scene = bpy.context.scene
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 5
-        scene.fp_sharp_auto = True
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 5
+        scene.fp3_sharp_auto = True
         bpy.ops.object.select_all(action="DESELECT")
         body.select_set(True)
         bpy.context.view_layer.objects.active = body
@@ -2646,11 +2646,11 @@ def t59():
         return len({tuple(col[p.loop_start]) for p in body.data.polygons})
 
     body = build()
-    bpy.context.scene["fp_rig_coarse"] = True
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.context.scene["fp3_rig_coarse"] = True
+    bpy.ops.fp3.auto_vertex_color()
     coarse = n_face_colors(body)
     body = build()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     fine = n_face_colors(body)
     assert coarse == 2, f"ざっくり塗りの色数 {coarse}(箱1色 + 小パーツ1色のはず)"
     assert fine > 6, f"目印なし(精密)で角度の分割が効いていない: {fine}色"
@@ -2664,9 +2664,9 @@ def t60():
     from freepencil3 import fp_core
     fresh_scene_with_islands()
     scene = bpy.context.scene
-    scene.fp_line_weight = True
-    scene.fp_node_type = "pro"
-    bpy.ops.freepencil.auto_vertex_color()
+    scene.fp3_line_weight = True
+    scene.fp3_node_type = "pro"
+    bpy.ops.fp3.auto_vertex_color()
     fp_core.setup_aov(scene, bpy.context.view_layer)
     fp_core.setup_compositor(scene, bpy.context.view_layer)
 
@@ -2679,10 +2679,10 @@ def t60():
         return soft.inputs["Size"].default_value      # 5.x はソケット
 
     before = hw_span()
-    scene.fp_lw_strength = 0.3                  # ボタンは押さない
+    scene.fp3_lw_strength = 0.3                  # ボタンは押さない
     after = hw_span()
     assert after != before, f"強弱の強さを変えても太さが変わらない: {before} -> {after}"
-    scene.fp_lw_ink = 0.6
+    scene.fp3_lw_ink = 0.6
     tree = fp_batch.comp_tree(scene)
     assert any(n.get("fp_tap") == "ink_dark" for n in tree.nodes), \
         "線の濃さを変えても濃さのノードが入らない"
@@ -2718,14 +2718,14 @@ def t61():
             (up if v.co.z > 0.01 else lo).add([v.index], 1.0, "REPLACE")
         body.modifiers.new("A", "ARMATURE").object = arm
         scene = bpy.context.scene
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 5
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 5
         if coarse:
-            scene["fp_rig_coarse"] = True
+            scene["fp3_rig_coarse"] = True
         bpy.ops.object.select_all(action="DESELECT")
         body.select_set(True)
         bpy.context.view_layer.objects.active = body
-        bpy.ops.freepencil.auto_vertex_color()
+        bpy.ops.fp3.auto_vertex_color()
         me = body.data
         ca = me.color_attributes["bone_color"]
         buf = np.empty(len(ca.data) * 4, dtype=np.float32)
@@ -2771,23 +2771,23 @@ def t62():
         cam.rotation_euler = (math.radians(90), 0, 0)
         scene.collection.objects.link(cam)
         scene.camera = cam
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 7
-        scene.fp_enable_compositor_view = False
-        scene.fp_auto_detect_aov = False
-        scene.fp_auto_style = 'WEIGHTED'
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 7
+        scene.fp3_enable_compositor_view = False
+        scene.fp3_auto_detect_aov = False
+        scene.fp3_auto_style = 'WEIGHTED'
         scene.render.resolution_x = 320
         scene.render.resolution_y = 180
         scene.render.film_transparent = True
         for o in objs:
             o.select_set(True)
         bpy.context.view_layer.objects.active = objs[0]
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_white_preview = True
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_white_preview = True
         return scene
 
     def ink(scene, path, dense):
-        scene.fp_lw_dense = dense
+        scene.fp3_lw_dense = dense
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
         img = bpy.data.images.load(str(path))
@@ -2849,11 +2849,11 @@ def t63():
         cam.rotation_euler = (math.radians(88), 0, math.radians(-8))
         scene.collection.objects.link(cam)
         scene.camera = cam
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 7
-        scene.fp_enable_compositor_view = False
-        scene.fp_auto_detect_aov = False
-        scene.fp_auto_style = 'BACKGROUND'
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 7
+        scene.fp3_enable_compositor_view = False
+        scene.fp3_auto_detect_aov = False
+        scene.fp3_auto_style = 'BACKGROUND'
         # 縞を薄くの半径は画素で決まる(200% で 12px)。小さく撮ると手前の板まで
         # 半径より細かくなって薄くなる(320px で実測)。手前の板の間隔が半径より
         # 十分広くなる大きさで撮る
@@ -2863,16 +2863,16 @@ def t63():
         for o in objs:
             o.select_set(True)
         bpy.context.view_layer.objects.active = objs[0]
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         # v4.0: STEP0 は隙間埋めを入れない。縞を薄くは Blender の絵では隙間埋めがあるときだけ効く
         # (dev/batch/out/v4_check/stripe の 4 枚で確かめた)ので、v3.x の背景と同じ 6 を入れて確かめる
-        scene.fp_gap_fill = 6
-        bpy.ops.freepencil2.link_button()
-        scene.fp_white_preview = True
+        scene.fp3_gap_fill = 6
+        bpy.ops.fp3.generate_node()
+        scene.fp3_white_preview = True
         return scene
 
     def ink(scene, path, v):
-        scene.fp_lw_stripe_fade = v
+        scene.fp3_lw_stripe_fade = v
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
         img = bpy.data.images.load(str(path))
@@ -2896,7 +2896,7 @@ def t63():
     tmp = Path(tempfile.mkdtemp(prefix="fp_t63_"))
     try:
         scene = build()
-        assert scene.fp_lw_stripe_fade == 0.0, "v2.8.3: 手描き背景の既定では縞を薄くは切る(動くとちらつく)"
+        assert scene.fp3_lw_stripe_fade == 0.0, "v2.8.3: 手描き背景の既定では縞を薄くは切る(動くとちらつく)"
         f0, n0 = ink(scene, tmp / "s0.png", 0.0)
         f1, n1 = ink(scene, tmp / "s1.png", 1.0)
         assert f0 > 0 and n0 > 0, (f0, n0)
@@ -2939,22 +2939,22 @@ def t64():
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 7
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_auto_style = 'BACKGROUND'
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 7
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_auto_style = 'BACKGROUND'
     scene.render.resolution_x = 960
     scene.render.resolution_y = 540
     scene.render.film_transparent = True
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    scene.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    scene.fp3_white_preview = True
 
     def ink(path, v):
-        scene.fp_lw_stripe_fade = v
+        scene.fp3_lw_stripe_fade = v
         scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
         img = bpy.data.images.load(str(path))
@@ -3022,10 +3022,10 @@ def t65():
                         if abs(v.co.x - i * 1.0) < 0.5], 1.0, "REPLACE")
             body.modifiers.new("A", "ARMATURE").object = arm
         scene = bpy.context.scene
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 5
-        scene.fp_sharp_auto = True
-        scene["fp_rig_coarse"] = True           # 手描き系の仕上がり
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 5
+        scene.fp3_sharp_auto = True
+        scene["fp3_rig_coarse"] = True           # 手描き系の仕上がり
         bpy.ops.object.select_all(action="DESELECT")
         body.select_set(True)
         bpy.context.view_layer.objects.active = body
@@ -3044,18 +3044,18 @@ def t65():
         return sum(1 for c in per.values() if len(c) > 1)
 
     body = build()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     auto = split_parts(body)
     assert body.get("fp_paint_auto") == "MECHA",         f"剛体のリグがメカと判定されない: {body.get('fp_paint_auto')} ({body.get('fp_rigid_ratio')})"
     body = build()
-    body.fp_paint_as = "CHARA"
-    bpy.ops.freepencil.auto_vertex_color()
+    body.fp3_paint_as = "CHARA"
+    bpy.ops.fp3.auto_vertex_color()
     chara = split_parts(body)
     assert auto >= 8, f"メカの塗りで箱が角度で分かれていない: {auto}/10 箱"
     assert chara == 0, f"キャラの指定でざっくり塗り(1 箱 1 色)にならない: {chara}/10 箱が分かれた"
     body = build(rigged=False)
-    body.fp_paint_as = "CHARA"
-    bpy.ops.freepencil.auto_vertex_color()
+    body.fp3_paint_as = "CHARA"
+    bpy.ops.fp3.auto_vertex_color()
     plain = split_parts(body)
     assert plain == 0, f"リグ無しでキャラの指定が効かない: {plain}/10 箱が分かれた"
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -3069,10 +3069,10 @@ def t66():
     # 切れたまま白を選ぶと、作り直しで材質の色に戻った(v2.8.0、画像で確認)
     from freepencil3 import fp_core
     fresh_scene_with_islands()
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     scene = bpy.context.scene
     bpy.context.view_layer.use_pass_diffuse_direct = True
-    scene.fp_node_type = "pro"
+    scene.fp3_node_type = "pro"
     fp_core.setup_aov(scene, bpy.context.view_layer)
     fp_core.setup_compositor(scene, bpy.context.view_layer)
 
@@ -3091,14 +3091,14 @@ def t66():
         return "NONE"
 
     for mode in ("WHITE", "NONE", "MONO_LIGHT", "WHITE", "NONE"):
-        scene.fp_preview_mode = mode
+        scene.fp3_preview_mode = mode
         fp_core.setup_compositor(scene, bpy.context.view_layer)   # 作り直し
         assert shown() == mode, f"{mode} を選んで作り直したら {shown()} で出た"
     # 旧トグルだけが外れたまま(古いファイル)で白を選ぶ
     from freepencil3.props import _write_quiet
-    _write_quiet(scene, {"fp_white_preview": False})   # 5.x では scene[...] で書いても変わらない
-    assert scene.fp_white_preview is False
-    scene.fp_preview_mode = "WHITE"
+    _write_quiet(scene, {"fp3_white_preview": False})   # 5.x では scene[...] で書いても変わらない
+    assert scene.fp3_white_preview is False
+    scene.fp3_preview_mode = "WHITE"
     fp_core.setup_compositor(scene, bpy.context.view_layer)
     assert shown() == "WHITE", f"白を選んで作り直したら {shown()} で出た"
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -3126,15 +3126,15 @@ def _bg_scene(style="BACKGROUND"):
     cam.rotation_euler = (math.radians(82), 0, 0)
     scene.render.resolution_x, scene.render.resolution_y = 320, 240
     scene.render.film_transparent = True
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_color_seed = 7
-    scene.fp_auto_style = style
+    scene.fp3_color_seed = 7
+    scene.fp3_auto_style = style
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     return scene
 
 
@@ -3162,9 +3162,9 @@ def t67():
     tmp = Path(tempfile.mkdtemp(prefix="fp_t67_"))
     try:
         base = _render_gray(scene, tmp / "a.png")
-        scene.fp_fine_lines = 0.85
+        scene.fp3_fine_lines = 0.85
         live = _render_gray(scene, tmp / "b.png")
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_node()
         rebuilt = _render_gray(scene, tmp / "c.png")
         assert live.sum() > base.sum() * 0.7, f"動かした直後に線が消えた: {base.sum():.0f} -> {live.sum():.0f}"
         d = float(np.abs(live - rebuilt).mean())
@@ -3178,8 +3178,8 @@ def t67():
 def t68():
     # テストノード(出力は Image だけ)を選ぶと、細い線が "sample" を探して止まった
     scene = _bg_scene()
-    scene.fp_node_type = "test"
-    res = bpy.ops.freepencil2.link_button()
+    scene.fp3_node_type = "test"
+    res = bpy.ops.fp3.generate_node()
     assert res == {"FINISHED"}, res
     bpy.ops.wm.read_homefile(use_empty=True)
 
@@ -3191,10 +3191,10 @@ def t69():
     scene = _bg_scene("WEIGHTED")
     tree = fp_batch.comp_tree(scene)
     assert any(n.label == line_weight.NODE_LABEL for n in tree.nodes)
-    scene.fp_line_weight = False
+    scene.fp3_line_weight = False
     tree = fp_batch.comp_tree(scene)
     assert not any(n.label == line_weight.NODE_LABEL for n in tree.nodes),         "チェックを切っても強弱のノードが残った"
-    scene.fp_line_weight = True
+    scene.fp3_line_weight = True
     tree = fp_batch.comp_tree(scene)
     assert any(n.label == line_weight.NODE_LABEL for n in tree.nodes),         "チェックを入れても強弱のノードが入らない"
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -3229,14 +3229,14 @@ def t70():
             hi.add([v.index], w, "REPLACE")
         body.modifiers.new("A", "ARMATURE").object = arm
         scene = bpy.context.scene
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = 5
-        scene["fp_rig_coarse"] = True
-        scene.fp_bone_hard_names = hard
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = 5
+        scene["fp3_rig_coarse"] = True
+        scene.fp3_bone_hard_names = hard
         bpy.ops.object.select_all(action="DESELECT")
         body.select_set(True)
         bpy.context.view_layer.objects.active = body
-        bpy.ops.freepencil.auto_vertex_color()
+        bpy.ops.fp3.auto_vertex_color()
         me = body.data
         ca = me.color_attributes["bone_color"]
         buf = np.empty(len(ca.data) * 4, dtype=np.float32)
@@ -3261,12 +3261,12 @@ def t71():
     # 目印は STEP0 でしか変わらず、精密に戻して STEP1 だけ押すとキャラの塗り方のままだった
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
-    scene.fp_auto_style = "WEIGHTED"
-    assert scene.get("fp_rig_coarse"), "キャラにしても目印が立たない"
-    scene.fp_auto_style = "PRECISE"
-    assert not scene.get("fp_rig_coarse"), "精密に戻しても目印が残った"
-    scene.fp_auto_style = "BACKGROUND"
-    assert scene.get("fp_rig_coarse"), "手描き背景にしても目印が立たない"
+    scene.fp3_auto_style = "WEIGHTED"
+    assert scene.get("fp3_rig_coarse"), "キャラにしても目印が立たない"
+    scene.fp3_auto_style = "PRECISE"
+    assert not scene.get("fp3_rig_coarse"), "精密に戻しても目印が残った"
+    scene.fp3_auto_style = "BACKGROUND"
+    assert scene.get("fp3_rig_coarse"), "手描き背景にしても目印が立たない"
     bpy.ops.wm.read_homefile(use_empty=True)
 
 
@@ -3276,8 +3276,8 @@ def t72():
     # 「Apply Mask」のまま動いていた。手描き背景の隙間埋めが色を外へにじませ、
     # 5.2 だけ輪郭が二重になった(総当りで発見)
     scene = _bg_scene()
-    scene.fp_gap_fill = 6          # v4.0: STEP0 は入れない。仕組み(gap_fill / fp_core)は残るので入れて確かめる
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_gap_fill = 6          # v4.0: STEP0 は入れない。仕組み(gap_fill / fp_core)は残るので入れて確かめる
+    bpy.ops.fp3.generate_node()
     tree = fp_batch.comp_tree(scene)
     sas = [n for n in tree.nodes if n.bl_idname == "CompositorNodeSetAlpha"]
     assert len(sas) >= 2, f"SetAlpha が見つからない: {len(sas)}"
@@ -3297,15 +3297,15 @@ def t73():
     # 動かすと中の値が変わり、STEP3 が作り直されること
     from freepencil3 import line_weight
     scene = _bg_scene()
-    assert abs(scene.fp_lw_far_amount - 1.0) < 1e-6 and abs(scene.fp_lw_relief - 1.0) < 1e-6
-    assert (scene.fp_lw_far, scene.fp_lw_far_sens, round(scene.fp_lw_far_fade, 4)) == (1.0, 2.0, 0.15)
-    assert (round(scene.fp_lw_dense, 4), scene.fp_lw_stripe_fade) == (0.3, 0.0)
-    scene.fp_lw_far_amount = 0.0
-    assert (scene.fp_lw_far, scene.fp_lw_far_sens, scene.fp_lw_far_fade) == (0.0, 1.0, 0.0)
+    assert abs(scene.fp3_lw_far_amount - 1.0) < 1e-6 and abs(scene.fp3_lw_relief - 1.0) < 1e-6
+    assert (scene.fp3_lw_far, scene.fp3_lw_far_sens, round(scene.fp3_lw_far_fade, 4)) == (1.0, 2.0, 0.15)
+    assert (round(scene.fp3_lw_dense, 4), scene.fp3_lw_stripe_fade) == (0.3, 0.0)
+    scene.fp3_lw_far_amount = 0.0
+    assert (scene.fp3_lw_far, scene.fp3_lw_far_sens, scene.fp3_lw_far_fade) == (0.0, 1.0, 0.0)
     tree = fp_batch.comp_tree(scene)
     assert not any(n.label == line_weight.FAR_LABEL for n in tree.nodes), "奥の扱いを 0 にしても奥のノードが残った"
-    scene.fp_lw_relief = 0.0
-    assert (scene.fp_lw_dense, scene.fp_lw_stripe_fade) == (0.0, 0.0)
+    scene.fp3_lw_relief = 0.0
+    assert (scene.fp3_lw_dense, scene.fp3_lw_stripe_fade) == (0.0, 0.0)
     assert not hasattr(scene, "fp_lw_crowd"), "詰まった線は太らせない のつまみが残っている"
     bpy.ops.wm.read_homefile(use_empty=True)
 
@@ -3316,10 +3316,10 @@ def t74():
     # 白プレビュー中は真っ白で書き出されていた(v2.7 から)。レンダーの色から取ること
     from freepencil3 import fp_core
     scene = _bg_scene("PRECISE")
-    assert scene.fp_preview_mode == "WHITE"
-    scene.fp_file_output = True
-    scene.fp_fo_color = True
-    bpy.ops.freepencil2.link_button()
+    assert scene.fp3_preview_mode == "WHITE"
+    scene.fp3_file_output = True
+    scene.fp3_fo_color = True
+    bpy.ops.fp3.generate_node()
     tree = fp_batch.comp_tree(scene)
     fo = next(n for n in tree.nodes if n.bl_idname == "CompositorNodeOutputFile")
     sock = fo.inputs.get("color")
@@ -3334,7 +3334,7 @@ def t74():
 
 @test("a v2.7 file with white preview keeps white after reopening and STEP3 / STEP0")
 def t75():
-    # v2.7 は白プレビューを ON/OFF で持っていて、種類(fp_preview_mode)は無かった。
+    # v2.7 は白プレビューを ON/OFF で持っていて、種類(fp3_preview_mode)は無かった。
     # 2.8.1 で開いて STEP3 か STEP0 を押すと白が外れ、材質の色で出た(上書き
     # インストールの点検で、v2.7 で作ったファイルで確認)
     import shutil
@@ -3344,30 +3344,30 @@ def t75():
     try:
         scene = _bg_scene("PRECISE")
         # v2.7 のファイルの状態: 旧トグルだけ立っていて、種類は一度も書かれていない
-        scene.property_unset("fp_preview_mode")
+        scene.property_unset("fp3_preview_mode")
         from freepencil3.props import _write_quiet
-        _write_quiet(scene, {"fp_white_preview": True})
-        scene.property_unset("fp_preview_mode")
-        assert not scene.is_property_set("fp_preview_mode")
+        _write_quiet(scene, {"fp3_white_preview": True})
+        scene.property_unset("fp3_preview_mode")
+        assert not scene.is_property_set("fp3_preview_mode")
         f = tmp / "v27like.blend"
         bpy.ops.wm.save_as_mainfile(filepath=str(f))
         bpy.ops.wm.open_mainfile(filepath=str(f))
         scene = bpy.context.scene
-        assert scene.fp_preview_mode == "WHITE", f"開いたら種類が {scene.fp_preview_mode}"
+        assert scene.fp3_preview_mode == "WHITE", f"開いたら種類が {scene.fp3_preview_mode}"
 
         def shown():
             tree = fp_batch.comp_tree(scene)
             mix = next((n for n in tree.nodes if n.label == fp_core.WHITE_MIX_LABEL), None)
             return mix is not None and mix.inputs[0].default_value > 0.5
 
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_node()
         assert shown(), "STEP3 を押したら白が外れた"
         bpy.ops.object.select_all(action="DESELECT")
         for o in scene.objects:
             if o.type == "MESH":
                 o.select_set(True)
                 bpy.context.view_layer.objects.active = o
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         assert shown(), "STEP0 を押したら白が外れた"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -3420,15 +3420,15 @@ def t77():
     cam.rotation_euler = (math.radians(82), 0, 0)
     scene.render.resolution_x, scene.render.resolution_y = 320, 240
     scene.render.film_transparent = True
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_color_seed = 7
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_color_seed = 7
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     for o in (ground, monkey):
         o.select_set(True)
     bpy.context.view_layer.objects.active = monkey
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     tmp = Path(tempfile.mkdtemp(prefix="fp_t77_"))
     try:
         ink = _render_gray(scene, tmp / "g.png")
@@ -3452,10 +3452,10 @@ def t78():
     scene = _bg_scene("WEIGHTED")
     tmp = Path(tempfile.mkdtemp(prefix="fp_t78_"))
     try:
-        scene.fp_preview_mode = "WHITE"
+        scene.fp3_preview_mode = "WHITE"
         white0 = _render_gray(scene, tmp / "w0.png")
         for m in ("MONO_LIGHT", "NONE", "WHITE"):
-            scene.fp_preview_mode = m
+            scene.fp3_preview_mode = m
         white1 = _render_gray(scene, tmp / "w1.png")
         d = float(np.abs(white0 - white1).mean())
         assert d < 0.002, f"モノクロ -> マテリアル -> 白 で白に戻らない(平均差 {d:.4f})"
@@ -3467,7 +3467,7 @@ def t78():
 @test("background: far islands merge (far facade keeps its outline, near facade keeps its windows)")
 def t79():
     # 遠くのビルの窓が、どの仕上がりでも黒い縞の塊になった。手描き背景では、
-    # 画面上で小さい区画(窓)を近くの壁へまとめる(fp_far_lod_px、v2.8.3)。
+    # 画面上で小さい区画(窓)を近くの壁へまとめる(fp3_far_lod_px、v2.8.3)。
     # 同じ形の壁を手前と奥に置き、奥だけ色数が減ること。精密では減らないこと。
     # v3.0 から精密も画面で 150px^2 未満の区画はまとめる(vertex_color.PRECISE_TINY_PX、AI のメカの
     # 黒い塊)。窓が約 200px^2 の中ほどの壁は、手描き背景(500)ではまとまり精密では残る。
@@ -3506,16 +3506,16 @@ def t79():
         scene.collection.objects.link(cam)
         scene.camera = cam
         scene.render.resolution_x, scene.render.resolution_y = 960, 540
-        for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+        for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
             setattr(scene, p_, False)
-        scene.fp_color_seed = 7
-        scene.fp_auto_style = style
+        scene.fp3_color_seed = 7
+        scene.fp3_auto_style = style
         bpy.ops.object.select_all(action="DESELECT")
         for o in (near, mid, far):
             o.select_set(True)
         bpy.context.view_layer.objects.active = near
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        return ([len(set(get_mecha_colors(o))) for o in (near, mid, far)], scene.fp_far_lod_px)
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        return ([len(set(get_mecha_colors(o))) for o in (near, mid, far)], scene.fp3_far_lod_px)
 
     (n_bg, m_bg, f_bg), px = run("BACKGROUND")
     assert px == 500.0, f"手描き背景の既定で遠い区画をまとめるが入らない: {px}"
@@ -3591,17 +3591,17 @@ def t80():
             bpy.data.images.remove(img)
             return buf.reshape(-1, 4)[:, :3]
         a = render("before.png")
-        for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+        for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
             setattr(scene, p_, False)
-        scene.fp_auto_style = "WEIGHTED"
+        scene.fp3_auto_style = "WEIGHTED"
         bpy.ops.object.select_all(action="DESELECT")
         monkey.select_set(True)
         cube.select_set(True)
         bpy.context.view_layer.objects.active = monkey
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         assert monkey.data.color_attributes.get("mecha_color") is not None, "STEP0 が塗っていない"
-        assert scene.render.resolution_percentage == 200 or not scene.fp_supersample
-        res = bpy.ops.freepencil.remove()
+        assert scene.render.resolution_percentage == 200 or not scene.fp3_supersample
+        res = bpy.ops.fp3.remove()
         assert res == {"FINISHED"}, res
         for o in (monkey, cube):
             left = [a_.name for a_ in o.data.color_attributes]
@@ -3666,9 +3666,9 @@ def t81():
     scene.collection.objects.link(lt)
     scene.render.resolution_x, scene.render.resolution_y = 240, 180
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     ball.select_set(True)
     bpy.context.view_layer.objects.active = ball
@@ -3683,10 +3683,10 @@ def t81():
             img.pixels.foreach_get(buf)
             bpy.data.images.remove(img)
             return buf.reshape(h, w, 4)
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_preview_mode = "WHITE"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_preview_mode = "WHITE"
         white = render("white.png")
-        scene.fp_preview_mode = "CEL"
+        scene.fp3_preview_mode = "CEL"
         tree = compat.get_compositor_tree(scene)
         assert any(n.label == cel_shade.CEL_LABEL for n in tree.nodes), "セルのノードが入っていない"
         assert any(n.label == cel_shade.SHADE_NODE_LABEL for n in emit.node_tree.nodes), "材質に影の AOV が無い"
@@ -3713,19 +3713,19 @@ def t81():
             mx, mn = c.max(axis=2), c.min(axis=2)
             sat = (mx - mn) / np.maximum(mx, 1e-4)
             return [float(np.median(sat[b & g])) for g in (s >= mid, s < mid)]
-        pale = scene.fp_cel_pale
-        scene.fp_cel_pale = 0.0
+        pale = scene.fp3_cel_pale
+        scene.fp3_cel_pale = 0.0
         vivid = render("cel_vivid.png")
-        scene.fp_cel_pale = pale
+        scene.fp3_cel_pale = pale
         for side, a, b in zip(("日なた", "影"), sats(vivid), sats(cel)):
             assert b > 0.77 * a, f"白へ寄せると{side}の色がくすむ(彩度 {a:.3f} -> {b:.3f})"
-        scene.fp_preview_mode = "WHITE"
+        scene.fp3_preview_mode = "WHITE"
         assert not any(n.label == cel_shade.CEL_LABEL for n in tree.nodes), "白に戻してもセルのノードが残った"
         back = render("white_again.png")
         d = float(np.abs(white[..., :3] - back[..., :3]).mean())
         assert d < 0.01, f"白に戻した絵がセルの前と違う(平均差 {d:.4f})"
-        scene.fp_preview_mode = "CEL"
-        res = bpy.ops.freepencil.remove()
+        scene.fp3_preview_mode = "CEL"
+        res = bpy.ops.fp3.remove()
         assert res == {"FINISHED"}, res
         assert not any(n.label == cel_shade.SHADE_NODE_LABEL for n in emit.node_tree.nodes), "影の AOV ノードが残った"
         assert cel_shade.SHADE_AOV not in [a.name for a in bpy.context.view_layer.aovs], "影の AOV が残った"
@@ -3763,17 +3763,17 @@ def t82():
     scene.collection.objects.link(lt)
     scene.render.resolution_x, scene.render.resolution_y = 240, 180
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "WEIGHTED"
+    scene.fp3_auto_style = "WEIGHTED"
     bpy.ops.object.select_all(action="DESELECT")
     ball.select_set(True)
     bpy.context.view_layer.objects.active = ball
     tmp = Path(tempfile.mkdtemp(prefix="fp_t82_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        assert scene.fp_line_weight, "キャラで強弱が入っていない"
-        scene.fp_preview_mode = "NONE"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        assert scene.fp3_line_weight, "キャラで強弱が入っていない"
+        scene.fp3_preview_mode = "NONE"
         scene.render.filepath = str(tmp / "mat.png")
         bpy.ops.render.render(write_still=True)
         img = bpy.data.images.load(str(tmp / "mat.png"))
@@ -3827,21 +3827,21 @@ def t83():
     scene.collection.objects.link(lt)
     scene.render.resolution_x, scene.render.resolution_y = 240, 180
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "WEIGHTED"
+    scene.fp3_auto_style = "WEIGHTED"
     bpy.ops.object.select_all(action="DESELECT")
     ball.select_set(True)
     bpy.context.view_layer.objects.active = ball
     tmp = Path(tempfile.mkdtemp(prefix="fp_t83_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_file_output = True
-        scene.fp_fo_line = True
-        scene.fp_fo_cel_color = True
-        scene.fp_fo_cel_shadow = True
-        scene.fp_file_output_path = str(tmp) + "/"
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_file_output = True
+        scene.fp3_fo_line = True
+        scene.fp3_fo_cel_color = True
+        scene.fp3_fo_cel_shadow = True
+        scene.fp3_file_output_path = str(tmp) + "/"
+        bpy.ops.fp3.generate_node()
         scene.render.filepath = str(tmp / "composite.png")
         bpy.ops.render.render(write_still=True)
 
@@ -3874,7 +3874,7 @@ def t83():
 
 @test("per-object line width: all 1 changes nothing, 2 thickens, 0 removes the lines")
 def t84():
-    # v2.9 物ごとの線の太さ(Object.fp_line_scale)。全部 1 ならノードを挿さず絵も同じ
+    # v2.9 物ごとの線の太さ(Object.fp3_line_scale)。全部 1 ならノードを挿さず絵も同じ
     import math
     import shutil
     import tempfile
@@ -3897,17 +3897,17 @@ def t84():
     scene.collection.objects.link(lt)
     scene.render.resolution_x, scene.render.resolution_y = 320, 180
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     a.select_set(True)
     b.select_set(True)
     bpy.context.view_layer.objects.active = a
     tmp = Path(tempfile.mkdtemp(prefix="fp_t84_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_preview_mode = "WHITE"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_preview_mode = "WHITE"
 
         def ink(name):
             scene.render.filepath = str(tmp / name)
@@ -3923,14 +3923,14 @@ def t84():
         base = ink("base.png")
         tree = compat.get_compositor_tree(scene)
         assert not line_scale.present(tree), "全部 1 なのに太さのノードが入った"
-        a.fp_line_scale = 2.0
-        b.fp_line_scale = 0.0
+        a.fp3_line_scale = 2.0
+        b.fp3_line_scale = 0.0
         assert line_scale.present(compat.get_compositor_tree(scene)), "1 以外にしてもノードが入らない"
         mixed = ink("mixed.png")
         assert mixed[0] > base[0] * 1.4, f"2 にしても線が太くならない({base[0]:.4f} -> {mixed[0]:.4f})"
         assert mixed[1] < base[1] * 0.15, f"0 にしても線が消えない({base[1]:.4f} -> {mixed[1]:.4f})"
-        a.fp_line_scale = 1.0
-        b.fp_line_scale = 1.0
+        a.fp3_line_scale = 1.0
+        b.fp3_line_scale = 1.0
         assert not line_scale.present(compat.get_compositor_tree(scene)), "全部 1 に戻してもノードが残った"
         back = ink("back.png")
         assert abs(back[0] - base[0]) < 1e-4 and abs(back[1] - base[1]) < 1e-4, "1 に戻した絵が元と違う"
@@ -3974,18 +3974,18 @@ def t85():
     scene.collection.objects.link(lt)
     scene.render.resolution_x, scene.render.resolution_y = 320, 160
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     for o in balls:
         o.select_set(True)
     bpy.context.view_layer.objects.active = balls[0]
     tmp = Path(tempfile.mkdtemp(prefix="fp_t85_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_light_mode = "SCENE"       # 既定はカメラから(v3.0)。ここでは場面の日を見る
-        scene.fp_preview_mode = "CEL"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_light_mode = "SCENE"       # 既定はカメラから(v3.0)。ここでは場面の日を見る
+        scene.fp3_preview_mode = "CEL"
 
         def shadow_side():
             scene.render.filepath = str(tmp / "c.png")
@@ -4019,11 +4019,11 @@ def t85():
         assert pl > pr + 0.1, f"日を回しても影が付いて来ない {pl:.2f},{pr:.2f}"
         # カメラから(v3.0): 場面の日の向きによらず、選んだ側から当たる
         lt.rotation_euler = Vector((1.0, -1.0, 1.0)).to_track_quat("Z", "Y").to_euler()
-        scene.fp_light_mode = "CAMERA"
-        scene.fp_light_side = "LEFT"
+        scene.fp3_light_mode = "CAMERA"
+        scene.fp3_light_side = "LEFT"
         (pl, pr), _ = shadow_side()
         assert pl > pr + 0.1, f"カメラから・左で左が明るくない {pl:.2f},{pr:.2f}"
-        scene.fp_light_side = "RIGHT"
+        scene.fp3_light_side = "RIGHT"
         (pl, pr), _ = shadow_side()
         assert pr > pl + 0.1, f"カメラから・右で右が明るくない {pl:.2f},{pr:.2f}"
     finally:
@@ -4070,16 +4070,16 @@ def t86():
     scene.camera = cam
     scene.render.resolution_x, scene.render.resolution_y = 240, 240
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     plate.select_set(True)
     bpy.context.view_layer.objects.active = plate
     tmp = Path(tempfile.mkdtemp(prefix="fp_t86_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_preview_mode = "WHITE"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_preview_mode = "WHITE"
         scene.render.filepath = str(tmp / "a.png")
         bpy.ops.render.render(write_still=True)
         mid = (0.4, 0.2, 0.6, 0.8)          # 板の中ほど(縦の帯)
@@ -4110,9 +4110,9 @@ def t86():
         t2.image = white
         t2.interpolation = "Closest"
         nt.links.new(t2.outputs["Color"], grp.inputs["mask_texture"])
-        bpy.ops.freepencil4.link_button()
-        assert scene.fp_mask_color, "mask_texture をつないでも STEP2 がマスクの AOV を入れない"
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_aov()
+        assert scene.fp3_mask_color, "mask_texture をつないでも STEP2 がマスクの AOV を入れない"
+        bpy.ops.fp3.generate_node()
         scene.render.filepath = str(tmp / "c.png")
         bpy.ops.render.render(write_still=True)
         assert _ink_in(tmp / "c.png", mid) < 0.01, "mask_texture で白くした所の線が消えない"
@@ -4146,21 +4146,21 @@ def t87():
             scene.collection.objects.link(lt)
             scene.render.resolution_x, scene.render.resolution_y = 240, 240
             scene.eevee.taa_render_samples = 4
-            for p_ in ("fp_use_random_seed", "fp_enable_compositor_view"):
+            for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view"):
                 setattr(scene, p_, False)
-            scene.fp_auto_style = style
+            scene.fp3_auto_style = style
             bpy.ops.object.select_all(action="DESELECT")
             box.select_set(True)
             bpy.context.view_layer.objects.active = box
-            bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-            scene.fp_preview_mode = "WHITE"
+            bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+            scene.fp3_preview_mode = "WHITE"
             whole = (0.0, 0.0, 1.0, 1.0)
             scene.render.filepath = str(tmp / f"{style}_a.png")
             bpy.ops.render.render(write_still=True)
             base = _ink_in(tmp / f"{style}_a.png", whole)
             assert base > 0.005, f"{style}: 箱に線が無い"
-            scene.fp_color_type = "mask_color"
-            bpy.ops.freepencil3.link_button()
+            scene.fp3_color_type = "mask_color"
+            bpy.ops.fp3.paint_vertex_color()
             attr = box.data.color_attributes["mask_color"]
             attr.data.foreach_set("color", [1.0, 1.0, 1.0, 1.0] * len(attr.data))
             box.data.update()
@@ -4198,16 +4198,16 @@ def t88():
     scene.camera = cam
     scene.render.resolution_x, scene.render.resolution_y = 480, 480
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     plate.select_set(True)
     bpy.context.view_layer.objects.active = plate
     tmp = Path(tempfile.mkdtemp(prefix="fp_t88_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_preview_mode = "WHITE"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_preview_mode = "WHITE"
         me = plate.data
         attr = me.color_attributes["mecha_color"]
         lv = np.empty(len(me.loops), dtype=np.int64)
@@ -4229,8 +4229,8 @@ def t88():
         for v in me.vertices:
             v.select = abs(v.co.x) < 1e-4
         bpy.ops.object.mode_set(mode="EDIT")
-        scene.fp_color_type = "mecha_color"
-        res = bpy.ops.freepencil5.link_button()
+        scene.fp3_color_type = "mecha_color"
+        res = bpy.ops.fp3.half_fill()
         bpy.ops.object.mode_set(mode="OBJECT")
         assert res == {"FINISHED"}, res
         scene.render.filepath = str(tmp / "b.png")
@@ -4256,14 +4256,14 @@ def t89():
                                     location=(0, 0, 1.0), rotation=(math.radians(90), 0, 0))
     plate = bpy.context.object
     plate.data.materials.append(bpy.data.materials.new("P"))
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    scene.fp3_auto_style = "PRECISE"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     from freepencil3.half_fill import LINK_MAKE_FP_OT_HALF_FILL as HF
     assert not HF.poll(bpy.context), "オブジェクトモードで押せてしまう"
-    scene.fp_color_type = "mecha_color"
-    bpy.ops.freepencil3.link_button()
+    scene.fp3_color_type = "mecha_color"
+    bpy.ops.fp3.paint_vertex_color()
     assert plate.mode == "VERTEX_PAINT"
     assert HF.poll(bpy.context), "頂点ペイントで押せない"
     me = plate.data
@@ -4282,7 +4282,7 @@ def t89():
     for v in me.vertices:
         v.select = abs(v.co.x) < 1e-4
     me.update()
-    res = bpy.ops.freepencil5.link_button()
+    res = bpy.ops.fp3.half_fill()
     assert res == {"FINISHED"}, res
     attr = me.color_attributes["mecha_color"]          # 書き戻しで作り直されるので引き直す
     cols = np.empty(len(attr.data) * 4, dtype=np.float32)
@@ -4316,20 +4316,20 @@ def t90():
     cam.location = (0.8, -6, 0.5)
     cam.rotation_euler = (math.radians(88), 0, 0)
     scene.render.resolution_x, scene.render.resolution_y = 160, 90
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view"):
         setattr(scene, p_, False)
     for o in scene.objects:
         o.select_set(o.type == "MESH")
     bpy.context.view_layer.objects.active = bpy.data.objects["Suzanne"]
     from freepencil3 import compat
     for style in ("PRECISE", "BACKGROUND"):
-        scene.fp_auto_style = style
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        scene.fp3_auto_style = style
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         tree = compat.get_compositor_tree(scene)
         n0 = len(tree.nodes)
         for _ in range(3):
-            bpy.ops.freepencil2.link_button()
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+            bpy.ops.fp3.generate_node()
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         tree = compat.get_compositor_tree(scene)
         aa = [n for n in tree.nodes if n.bl_idname == "CompositorNodeAntiAliasing"]
         loose = [n for n in aa if not any(s.is_linked for s in n.outputs)]
@@ -4362,13 +4362,13 @@ def t91():
     cam.rotation_euler = (math.radians(88), 0, 0)
     scene.render.resolution_x, scene.render.resolution_y = 200, 112
     scene.render.image_settings.file_format = "PNG"
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view"):
         setattr(scene, p_, False)
     for o in scene.objects:
         o.select_set(o.type == "MESH")
     bpy.context.view_layer.objects.active = bpy.data.objects["Suzanne"]
-    scene.fp_auto_style = "PRECISE"
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    scene.fp3_auto_style = "PRECISE"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     tree = compat.get_compositor_tree(scene)
     grp = next(n for n in tree.nodes if n.type == "GROUP" and n.node_tree
                and n.node_tree.name.startswith("FreePencil_v1"))
@@ -4414,12 +4414,12 @@ def t92():
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     bpy.ops.mesh.primitive_monkey_add(location=(0, 0, 0))
-    scene.fp_use_random_seed = False
-    scene.fp_enable_compositor_view = False
-    assert scene.fp_node_type == "pro", scene.fp_node_type
-    bpy.ops.freepencil.auto_vertex_color()
-    bpy.ops.freepencil4.link_button()
-    bpy.ops.freepencil2.link_button()
+    scene.fp3_use_random_seed = False
+    scene.fp3_enable_compositor_view = False
+    assert scene.fp3_node_type == "pro", scene.fp3_node_type
+    bpy.ops.fp3.auto_vertex_color()
+    bpy.ops.fp3.generate_aov()
+    bpy.ops.fp3.generate_node()
     from freepencil3 import compat
     tree = compat.get_compositor_tree(scene)
     names = [n.node_tree.name for n in tree.nodes if n.type == "GROUP" and n.node_tree]
@@ -4443,8 +4443,8 @@ def t93():
     cam.location = (0.1, -6, 0)
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.render.resolution_x, scene.render.resolution_y = 240, 135
-    scene.fp_use_random_seed = False
-    scene.fp_enable_compositor_view = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_enable_compositor_view = False
     fp = next(m for n, m in _sys.modules.items() if n.endswith("freepencil3.ai"))
     g = fp.guide()
     assert g["next"] and "auto(" in g["next"][0], g["next"]
@@ -4473,7 +4473,7 @@ def t93():
     fp.undo()
     c = fp.render("t93_c", scale=1.0, engine="blender")
     assert ink(c["image"], left) > i0 * 0.8, "undo で戻らない"
-    bpy.ops.freepencil2.link_button()
+    bpy.ops.fp3.generate_node()
     assert fp.last().get("step") == "STEP3", fp.last()
     bpy.ops.wm.read_homefile(use_empty=True)
 
@@ -4501,8 +4501,8 @@ def t94():
     cam.location = (0, -6, 0)
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.render.resolution_x, scene.render.resolution_y = 200, 112
-    scene.fp_use_random_seed = False
-    scene.fp_enable_compositor_view = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_enable_compositor_view = False
     fp = next(m for n, m in _sys.modules.items() if n.endswith("freepencil3.ai"))
     fp.auto("PRECISE")
     import numpy as np
@@ -4526,7 +4526,7 @@ def t94():
     r = fp.clip_alpha(skip=["=eye"])
     clip = [n for n in face.node_tree.nodes if n.label == fp.CLIP_LABEL]
     assert clip and not [n for n in eye.node_tree.nodes if n.label == fp.CLIP_LABEL], "skip が効かない"
-    bpy.ops.freepencil.remove()
+    bpy.ops.fp3.remove()
     assert not [n for n in face.node_tree.nodes if n.label == fp.CLIP_LABEL], "外すで消えない"
     alpha = face.node_tree.nodes["Principled BSDF"].inputs["Alpha"]
     assert alpha.is_linked and alpha.links[0].from_node.bl_idname == "ShaderNodeTexImage", "つなぎが戻らない"
@@ -4598,8 +4598,8 @@ def t96():
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.render.resolution_x, scene.render.resolution_y = 3840, 2160
     scene.render.resolution_percentage = 5
-    scene.fp_use_random_seed = False
-    scene.fp_enable_compositor_view = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_enable_compositor_view = False
     fp = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.ai"))
     r = fp.auto("PRECISE")
     # v3.0: STEP0 が殻を切る(切った名前を物に控える)。残っていなければ注意も出ない
@@ -4629,7 +4629,7 @@ def t96():
     fp.shells(off=False)
     assert sol.show_render, "shells(off=False) で戻らない"
     fp.shells()
-    bpy.ops.freepencil.remove()
+    bpy.ops.fp3.remove()
     assert sol.show_render and "fp_ai_shells_off" not in ob, "FreePencil を外しても殻が戻らない"
     bpy.ops.wm.read_homefile(use_empty=True)
 
@@ -4766,16 +4766,16 @@ def t98():
     scene.collection.objects.link(lt)
     scene.render.resolution_x, scene.render.resolution_y = 480, 270
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     g.select_set(True)
     bpy.context.view_layer.objects.active = g
     tmp = Path(tempfile.mkdtemp(prefix="fp_t98_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_preview_mode = "WHITE"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_preview_mode = "WHITE"
 
         def ink(name):
             scene.render.filepath = str(tmp / name)
@@ -4793,18 +4793,18 @@ def t98():
         assert "fp_ndv" not in [a.name for a in bpy.context.view_layer.aovs], "0 なのに AOV が増えた"
         base = ink("base.png")
         # 手前のふちには今の線が出ているので、足されるのはその両脇(画像で確認: 強さ 2 で 88 -> 104)
-        scene.fp_ch_inner = 2.0
+        scene.fp3_ch_inner = 2.0
         tree = compat.get_compositor_tree(scene)
         assert any(n.label == inner_line.LABEL for n in tree.nodes), "2 にしてもノードが入らない"
         assert any(n.label == inner_line.MAT_LABEL for n in m.node_tree.nodes), "材質に N·V の AOV が無い"
         on = ink("on.png")
         assert on > base + 8.0, f"くぼみに線が出ない({base:.1f} -> {on:.1f})"
-        scene.fp_ch_inner = 0.0
+        scene.fp3_ch_inner = 0.0
         assert not any(n.label == inner_line.LABEL for n in compat.get_compositor_tree(scene).nodes), \
             "0 に戻してもノードが残った"
         back = ink("back.png")
         assert abs(back - base) < 1e-3, f"0 に戻した絵が元と違う({base:.3f} -> {back:.3f})"
-        bpy.ops.freepencil.remove()
+        bpy.ops.fp3.remove()
         assert not any(n.label == inner_line.MAT_LABEL for n in m.node_tree.nodes), "外しても材質のノードが残った"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -4847,9 +4847,9 @@ def t99():
     scene.collection.objects.link(bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN")))
     scene.render.resolution_x, scene.render.resolution_y = 480, 270
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     for o in scene.objects:
         if o.type == "MESH":
@@ -4857,11 +4857,11 @@ def t99():
             bpy.context.view_layer.objects.active = o
     tmp = Path(tempfile.mkdtemp(prefix="fp_t99_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        assert scene.fp_leaf_clump, "葉の材質を見つけても入らない"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        assert scene.fp3_leaf_clump, "葉の材質を見つけても入らない"
         assert any(n.label == leaf_clump.LABEL for n in compat.get_compositor_tree(scene).nodes), \
             "かたまりのノードが入らない"
-        scene.fp_preview_mode = "WHITE"
+        scene.fp3_preview_mode = "WHITE"
 
         def dark(name):
             scene.render.filepath = str(tmp / name)
@@ -4874,13 +4874,13 @@ def t99():
             p = buf.reshape(h, w, 4)
             return float(((p[..., :3].max(axis=2) < 0.5) & (p[..., 3] > 0.5)).mean())
         on = dark("on.png")
-        scene.fp_leaf_clump = False
+        scene.fp3_leaf_clump = False
         assert not any(n.label == leaf_clump.LABEL for n in compat.get_compositor_tree(scene).nodes), \
             "切ってもノードが残った"
         off = dark("off.png")
         assert on < off * 0.5, f"かたまりにしても黒い所が減らない({off:.4f} -> {on:.4f})"
         assert on > 0.002, f"かたまりの縁まで消えた({on:.4f})"
-        bpy.ops.freepencil.remove()
+        bpy.ops.fp3.remove()
         assert not any(n.label == leaf_clump.MAT_LABEL for n in m.node_tree.nodes), "外しても材質のノードが残った"
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -4931,21 +4931,21 @@ def t100():
     scene.collection.objects.link(bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN")))
     scene.render.resolution_x, scene.render.resolution_y = 480, 270
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     for o in (face, patch):
         o.select_set(True)
     bpy.context.view_layer.objects.active = face
     tmp = Path(tempfile.mkdtemp(prefix="fp_t100_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        assert scene.fp_leaf_clump, "眉の毛を見つけても入らない"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        assert scene.fp3_leaf_clump, "眉の毛を見つけても入らない"
         assert leaf_clump.BROW_AOV in [a.name for a in bpy.context.view_layer.aovs], "眉の AOV が無い"
         assert [n.aov_name for n in brow.node_tree.nodes if n.label == leaf_clump.MAT_LABEL
                 and n.type == "OUTPUT_AOV"] == [leaf_clump.BROW_AOV], "眉の材質が眉の AOV へ書かない"
-        scene.fp_preview_mode = "WHITE"
+        scene.fp3_preview_mode = "WHITE"
 
         def dark(name):
             scene.render.filepath = str(tmp / name)
@@ -4958,11 +4958,11 @@ def t100():
             p = buf.reshape(h, w, 4)
             return float(((p[..., :3].max(axis=2) < 0.5) & (p[..., 3] > 0.5)).mean())
         on = dark("on.png")
-        scene.fp_leaf_clump = False
+        scene.fp3_leaf_clump = False
         off = dark("off.png")
         # 画像で確認: 切ると縦の筋が並ぶだけ、入れると眉の形に塗りつぶされる(黒が 0.021 -> 0.026)
         assert on > off + 0.003, f"眉が塗りつぶされない({off:.4f} -> {on:.4f})"
-        bpy.ops.freepencil.remove()
+        bpy.ops.fp3.remove()
         assert not any(n.label == leaf_clump.MAT_LABEL for n in brow.node_tree.nodes), "外しても材質のノードが残った"
         assert leaf_clump.BROW_AOV not in [a.name for a in bpy.context.view_layer.aovs], "外しても眉の AOV が残った"
     finally:
@@ -5006,17 +5006,17 @@ def t101():
     scene.collection.objects.link(lt)
     scene.render.resolution_x, scene.render.resolution_y = 480, 270
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     for o in (g, ball):
         o.select_set(True)
     bpy.context.view_layer.objects.active = g
     tmp = Path(tempfile.mkdtemp(prefix="fp_t101_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_preview_mode = "CEL"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_preview_mode = "CEL"
         assert any(n.label == cel_shade.CEL_LABEL for n in compat.get_compositor_tree(scene).nodes), "セルが入らない"
         scene.render.filepath = str(tmp / "cel.png")
         bpy.ops.render.render(write_still=True)
@@ -5075,16 +5075,16 @@ def t102():
     scene.collection.objects.link(lt)
     scene.render.resolution_x, scene.render.resolution_y = 240, 180
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     ball.select_set(True)
     bpy.context.view_layer.objects.active = ball
     tmp = Path(tempfile.mkdtemp(prefix="fp_t102_"))
     try:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        scene.fp_preview_mode = "CEL"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        scene.fp3_preview_mode = "CEL"
         scene.render.filepath = str(tmp / "cel.png")
         bpy.ops.render.render(write_still=True)
         im = bpy.data.images.load(str(tmp / "cel.png"))
@@ -5122,9 +5122,9 @@ def _t10x_scene(res=(320, 180)):
     scene.collection.objects.link(lt)
     scene.render.resolution_x, scene.render.resolution_y = res
     scene.eevee.taa_render_samples = 4
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     return scene
 
 
@@ -5155,7 +5155,7 @@ def _t10x_step0(scene):
         if o.type == "MESH":
             o.select_set(True)
             bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
 
 @test("leaves cut out with a Transparent BSDF mixed by an image are drawn, not left as glass")
@@ -5204,16 +5204,16 @@ def t103():
         assert m.blend_method != "BLEND", f"絵で抜いた葉が BLEND のまま({m.blend_method})"
         assert glass.blend_method == "BLEND", "本物のガラスまで書き換えた"
         assert any(n.label == auto_setup.CLIP_LABEL for n in nt.nodes), "葉の縁を切っていない"
-        assert scene.fp_leaf_clump, "絵で抜いた葉を葉の材質と見なさない"
+        assert scene.fp3_leaf_clump, "絵で抜いた葉を葉の材質と見なさない"
         assert any(n.label == leaf_clump.LABEL for n in compat.get_compositor_tree(scene).nodes)
-        scene.fp_preview_mode = "WHITE"
+        scene.fp3_preview_mode = "WHITE"
         p = _t10x_render(scene, tmp / "white.png")
         ink = float(((p[..., :3].max(axis=2) < 0.5) & (p[..., 3] > 0.5)).mean())
         assert ink > 0.003, f"葉の線が出ない(インク {ink:.4f})"
         # 材質を選んだとき、かたまりの中を白で塗らない(線は白地に描いて材質を下に掛ける)
-        scene.fp_preview_mode = "NONE"
+        scene.fp3_preview_mode = "NONE"
         assert cel_shade.wants_underlay(scene), "葉のかたまりがあるのに材質の下掛けにしない"
-        bpy.ops.freepencil.remove()
+        bpy.ops.fp3.remove()
         assert not any(n.label == auto_setup.CLIP_LABEL for n in nt.nodes), "外しても縁を切るノードが残った"
         assert m.blend_method == "BLEND", f"外しても描き方が戻らない({m.blend_method})"
     finally:
@@ -5257,7 +5257,7 @@ def t104():
         kinds = lambda m: {n.type for n in m.node_tree.nodes if n.label == cel_shade.SHADE_NODE_LABEL}  # noqa: E731
         assert "SHADERTORGB" not in kinds(heavy), "重い材質に Shader to RGB を足した"
         assert "SHADERTORGB" in kinds(plain), "普通の材質の光を外した(日の無い場面と拡散の無い材質に要る)"
-        scene.fp_preview_mode = "CEL"
+        scene.fp3_preview_mode = "CEL"
         img = _t10x_render(scene, tmp / "cel.png")
         h, w = img.shape[:2]
         sky = img[2, 2, :3]
@@ -5302,7 +5302,7 @@ def t105():
         has = lambda m: any(n.label == cel_shade.METAL_NODE_LABEL for n in m.node_tree.nodes)  # noqa: E731
         assert has(mats["Silver"]) and has(mats["Gold"]), "金属に色の AOV を足していない"
         assert not has(mats["Red"]), "金属でない材質にまで足した(絵が変わる)"
-        scene.fp_preview_mode = "CEL"
+        scene.fp3_preview_mode = "CEL"
         img = _t10x_render(scene, tmp / "cel.png")
         h, w = img.shape[:2]
         sky = img[2, 2, :3]
@@ -5315,7 +5315,7 @@ def t105():
         assert silver.mean() > 0.45, f"銀が暗い灰色のまま({silver.round(3)})"
         assert gold[0] > gold[2] + 0.08, f"金の色が出ない({gold.round(3)})"
         assert red[0] > red[1] + 0.15, f"赤が赤く出ない({red.round(3)})"
-        bpy.ops.freepencil.remove()
+        bpy.ops.fp3.remove()
         assert not has(mats["Silver"]), "外しても金属の AOV のノードが残った"
         assert all(a.name != cel_shade.METAL_AOV for a in bpy.context.view_layer.aovs), \
             "外しても fp_metal の AOV が残った"
@@ -5423,7 +5423,7 @@ def t108():
     for o in (leafy, other):
         o.select_set(True)
     bpy.context.view_layer.objects.active = leafy
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
 
     def colors(ob, mat):
         me = ob.data
@@ -5503,11 +5503,11 @@ def t110():
     ob = bpy.context.active_object
     bpy.ops.object.shade_smooth()
     sc = bpy.context.scene
-    sc.fp_sharp_auto = True
-    bpy.ops.freepencil.auto_vertex_color()
+    sc.fp3_sharp_auto = True
+    bpy.ops.fp3.auto_vertex_color()
     assert sc.get("fp_uniform_smooth") == 1, f"一様な球で目印が立たない({sc.get('fp_uniform_smooth')})"
     ob.data.vertices[0].co.z += 0.8                                 # 尖らせると一様でなくなる
-    bpy.ops.freepencil.auto_vertex_color()
+    bpy.ops.fp3.auto_vertex_color()
     assert "fp_uniform_smooth" not in sc, "一様でなくなっても目印が残った"
     bpy.ops.wm.read_homefile(use_empty=True)
 
@@ -5558,8 +5558,8 @@ def t111():
     cam.location = (0, -20, 0)
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.render.resolution_percentage = 10
-    scene.fp_use_random_seed = False
-    scene.fp_enable_compositor_view = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_enable_compositor_view = False
     for o in bpy.context.selected_objects:
         o.select_set(False)
     fp = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.ai"))
@@ -5568,7 +5568,7 @@ def t111():
     assert hid == ["ball_LOD1", "ball_LOD2.001"], f"隠した LOD が違う: {hid}"
     assert made["ball_LOD1"].get("fp_lod_hidden") == 0 and made["ball_LOD1"].hide_viewport
     assert "mecha_color" in made["ball_LOD0"].data.color_attributes, "LOD0 が塗られていない"
-    bpy.ops.freepencil.remove()
+    bpy.ops.fp3.remove()
     assert not any(o.hide_render or o.hide_viewport for o in made.values()), "外しても LOD が戻らない"
     assert "fp_lod_hidden" not in made["ball_LOD1"], "外しても控えが残った"
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -5634,14 +5634,14 @@ def t112():
     cam.location = (0, -8, 0)
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.render.resolution_percentage = 10
-    scene.fp_use_random_seed = False
-    scene.fp_enable_compositor_view = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_enable_compositor_view = False
     fp = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.ai"))
     fp.auto("PRECISE")
     ca = ob.data.color_attributes
     assert ca[ca.render_color_index].name != "Color", "塗り分けがレンダー用になっていない(試験の前提)"
     assert vc.layer_name == "Color", f"色ノードが固定されていない: {vc.layer_name!r}"
-    bpy.ops.freepencil.remove()
+    bpy.ops.fp3.remove()
     assert vc.layer_name == "" and "fp_pinned_color" not in vc, "外しても色ノードの名前が戻らない"
     bpy.ops.wm.read_homefile(use_empty=True)
 
@@ -5728,14 +5728,14 @@ def t114():
     bpy.ops.object.select_all(action="DESELECT")
     robot.select_set(True)
     bpy.context.view_layer.objects.active = robot
-    scene.fp_auto_style = 'WEIGHTED'
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    assert scene.fp_auto_style == 'PRECISE' and not scene.fp_line_weight, (
-        f"骨付きのメカが精密にならない: {scene.fp_auto_style}")
-    scene.fp_auto_style = 'WEIGHTED'
-    scene.fp_auto_mecha = False
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    assert scene.fp_auto_style == 'WEIGHTED' and scene.fp_line_weight, "見分けを切ってもキャラにならない"
+    scene.fp3_auto_style = 'WEIGHTED'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    assert scene.fp3_auto_style == 'PRECISE' and not scene.fp3_line_weight, (
+        f"骨付きのメカが精密にならない: {scene.fp3_auto_style}")
+    scene.fp3_auto_style = 'WEIGHTED'
+    scene.fp3_auto_mecha = False
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    assert scene.fp3_auto_style == 'WEIGHTED' and scene.fp3_line_weight, "見分けを切ってもキャラにならない"
     bpy.ops.wm.read_homefile(use_empty=True)
 
 
@@ -5798,7 +5798,7 @@ def t116():
     assert au.keep_highlights(sc, bpy.context.view_layer, [ob]) == [ob.name], "目の光の面をマスクで塗らない"
     assert hl.blend_method == "HASHED" and [n for n in hl.node_tree.nodes if n.label == au.CLIP_LABEL], \
         "目の光の透けを切らない"
-    assert sc.fp_mask_color, "マスクの色を線に届けない"
+    assert sc.fp3_mask_color, "マスクの色を線に届けない"
     attr = ob.data.color_attributes["mask_color"]
     for f in ob.data.polygons:
         c = attr.data[f.loop_start].color[0]
@@ -6093,9 +6093,9 @@ def t122():
     cam.rotation_euler = (1.5708, 0, 0)
     scene.camera = cam
     scene.render.resolution_x, scene.render.resolution_y = 64, 36
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     for o in (body, wall):
         o.select_set(True)
@@ -6112,13 +6112,13 @@ def t122():
     own_link = bpy.data.collections.new("user_link")
     own_link.objects.link(wall)
     fill.light_linking.receiver_collection = own_link
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    scene.fp_light_mode = "CAMERA"
-    scene.fp_preview_mode = "CEL"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    scene.fp3_light_mode = "CAMERA"
+    scene.fp3_preview_mode = "CEL"
     cs = _fp_mod("cel_shade")
     SUN_NAME = _fp_mod("cel_light").SUN_NAME
     assert bpy.data.collections.get(ls.CHAR_LIT) is None, "切ってあるのに分けた"
-    scene.fp_light_split = True
+    scene.fp3_light_split = True
     assert bpy.data.objects.get(ls.OLD_BG_SUN) is None, "前の版の背景の日が残った"
     key = cs.key_sun(scene)
     assert key is not None and key.name == SUN_NAME and key.get(ls.OWN_SUN), "キャラの日を場面の日と別に作っていない"
@@ -6139,7 +6139,7 @@ def t122():
     # 光の向きを変えても、回るのはキャラの日だけ(場面の日は背景の光のまま)
     was = mine.matrix_world.copy()
     k0 = key.matrix_world.copy()
-    scene.fp_light_amount = 0.8
+    scene.fp3_light_amount = 0.8
     assert mine.matrix_world == was, "場面の日を回した"
     assert key.matrix_world != k0, "キャラの日を回していない"
     # コンポジタ: 背景はレンダーの絵(Image)のまま、キャラのマスクでセルと混ぜる
@@ -6152,7 +6152,7 @@ def t122():
     assert uses_image and uses_mask, (len(uses_image), len(uses_mask))
     scene.render.filepath = str(Path(bpy.app.tempdir) / "fp_t122.png")
     bpy.ops.render.render(write_still=True)
-    scene.fp_light_split = False
+    scene.fp3_light_split = False
     assert bpy.data.objects.get(SUN_NAME) is None, "分けるときに作った日が残った"
     assert mine.light_linking.receiver_collection is None and ls.OUT_MARK not in mine, "場面の日を戻していない"
     assert fill.light_linking.receiver_collection == own_link
@@ -6162,9 +6162,9 @@ def t122():
     rl = next(n for n in tree.nodes if n.type == "R_LAYERS")
     assert not [lk for lk in tree.links if lk.from_socket == rl.outputs["Image"]
                 and lk.to_node.label == cs.CEL_LABEL], "切ってもレンダーの絵を混ぜている"
-    scene.fp_light_split = True
+    scene.fp3_light_split = True
     assert bpy.data.collections.get(ls.CHAR_LIT) is not None
-    bpy.ops.freepencil.remove()
+    bpy.ops.fp3.remove()
     assert bpy.data.collections.get(ls.CHAR_LIT) is None
     assert bpy.data.collections.get(ls.CHAR_OUT) is None
     assert mine.light_linking.receiver_collection is None and ls.OUT_MARK not in mine
@@ -6199,24 +6199,24 @@ def t123():
     has_rs = hasattr(scene.eevee, "shadow_resolution_scale")
     if has_rs:
         scene.eevee.shadow_resolution_scale = 1.0
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view"):
         setattr(scene, p_, False)
-    scene.fp_auto_style = "PRECISE"
+    scene.fp3_auto_style = "PRECISE"
     bpy.ops.object.select_all(action="DESELECT")
     plane.select_set(True)
     bpy.context.view_layer.objects.active = plane
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    scene.fp_preview_mode = "CEL"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    scene.fp3_preview_mode = "CEL"
     assert scene.eevee.shadow_pool_size == "512", "光が少ないのに上げた"
     assert not has_rs or scene.eevee.shadow_resolution_scale == 1.0, "光が少ないのに影の解像度を下げた"
-    scene.fp_preview_mode = "WHITE"
+    scene.fp3_preview_mode = "WHITE"
     lights[-1].data.use_shadow = True
-    scene.fp_preview_mode = "CEL"
+    scene.fp3_preview_mode = "CEL"
     top = max((i.identifier for i in scene.eevee.bl_rna.properties["shadow_pool_size"].enum_items), key=int)
     assert scene.eevee.shadow_pool_size == top, scene.eevee.shadow_pool_size
     if has_rs:
         assert abs(scene.eevee.shadow_resolution_scale - cs.SHADOW_RES_SCALE) < 1e-6, scene.eevee.shadow_resolution_scale
-    bpy.ops.freepencil.remove()
+    bpy.ops.fp3.remove()
     assert scene.eevee.shadow_pool_size == "512", "外しても戻らない"
     assert not has_rs or scene.eevee.shadow_resolution_scale == 1.0, "外しても影の解像度が戻らない"
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -6286,15 +6286,15 @@ def t126():
         cam.rotation_euler = (math.radians(90), 0, r)
         cam.keyframe_insert("location", frame=f)
         cam.keyframe_insert("rotation_euler", frame=f)
-    scene.fp_use_random_seed = False
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
     scene.render.resolution_x, scene.render.resolution_y = 48, 32
     obj.select_set(True)
     bpy.context.view_layer.objects.active = obj
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    scene.fp_light_mode = 'CAMERA'
-    scene.fp_preview_mode = 'CEL'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    scene.fp3_light_mode = 'CAMERA'
+    scene.fp3_preview_mode = 'CEL'
     scene.frame_set(10)
     want = cl.key_direction(scene)
     scene.frame_set(1)
@@ -6343,32 +6343,57 @@ def t131():
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     props = _fp_mod("props")
-    props._write_quiet(scene, {"fp_cel_rim": True, "fp_cel_shadow2": 'AO', "fp_cel_shadow_line": True,
-                               "fp_cel_shape": 1.0, "fp_gap_fill": 6, "fp_file_output": True,
-                               "fp_preview_mode": 'MONO_LIGHT', "fp_lw_stripe_fade": 1.0})
+    props._write_quiet(scene, {"fp3_cel_rim": True, "fp3_cel_shadow2": 'AO', "fp3_cel_shadow_line": True,
+                               "fp3_cel_shape": 1.0, "fp3_gap_fill": 6, "fp3_file_output": True,
+                               "fp3_preview_mode": 'MONO_LIGHT', "fp3_lw_stripe_fade": 1.0})
     _fp_mod("render_size")._retire_v4_on_load()
-    assert (scene.fp_cel_rim, scene.fp_cel_shadow2, scene.fp_cel_shadow_line) == (False, 'NONE', False)
-    assert scene.fp_cel_shape == 0.0 and scene.fp_gap_fill == 0 and not scene.fp_file_output
-    assert scene.fp_lw_stripe_fade == 0.0, "細かすぎる縞を薄くは外した(開いたら切)"
-    assert scene.fp_preview_mode == 'CEL', scene.fp_preview_mode
+    assert (scene.fp3_cel_rim, scene.fp3_cel_shadow2, scene.fp3_cel_shadow_line) == (False, 'NONE', False)
+    assert scene.fp3_cel_shape == 0.0 and scene.fp3_gap_fill == 0 and not scene.fp3_file_output
+    assert scene.fp3_lw_stripe_fade == 0.0, "細かすぎる縞を薄くは外した(開いたら切)"
+    assert scene.fp3_preview_mode == 'CEL', scene.fp3_preview_mode
     for op in ("render_cameras", "shade_shape", "shade_shape_clear", "shade_render"):
-        assert not hasattr(bpy.types, "FREEPENCIL_OT_" + op) and op not in dir(bpy.ops.freepencil), op
-    assert not hasattr(bpy.types, "FREEPENCIL_PT_CAMERAS"), "STEP5 のパネルが残っている"
+        assert not hasattr(bpy.types, "FP3_OT_" + op) and op not in dir(bpy.ops.fp3), op
+    assert not hasattr(bpy.types, "FREEPENCIL3_PT_CAMERAS"), "STEP5 のパネルが残っている"
     bpy.ops.wm.read_homefile(use_empty=True)
 
 
-@test("FreePencil 3: FreePencil2 can be installed side by side, but enabling FreePencil 3 while FreePencil2 is enabled stops with a message")
+@test("FreePencil 3 can be enabled together with FreePencil2: every registered name is FreePencil 3's own, and settings saved by FreePencil2 (fp_*) are copied to fp3_* on load")
 def t132():
     import freepencil3
-    find = freepencil3.find_other_freepencil
-    me = "bl_ext.user_default.freepencil3"
-    assert find([me, "bl_ext.user_default.freepencil2"], me) == "bl_ext.user_default.freepencil2"
-    assert find(["bl_ext.blender_org.freepencil2", "cycles"], me) == "bl_ext.blender_org.freepencil2"
-    assert find(["FreePencil2"], me) == "FreePencil2", "古い入れ方(フォルダ名)でも見つける"
-    assert find([me, "cycles", "freepencil3"], me) == "", "自分と別の版の FreePencil 3 は止めない"
-    # 今のテストの Blender では FreePencil2 は有効になっていない(入っていても切ってある)
-    assert find(bpy.context.preferences.addons.keys(), freepencil3.__name__) == ""
-
+    # 登録する型の名前(ボタン・パネル・設定の型)が FreePencil2 とぶつからない
+    for cls in freepencil3.ordered_classes:
+        idn = getattr(cls, "bl_idname", cls.__name__)
+        if issubclass(cls, bpy.types.Operator):
+            assert idn.startswith("fp3."), idn
+        elif issubclass(cls, bpy.types.Panel):
+            assert idn.startswith("FREEPENCIL3_PT_"), idn
+            assert getattr(cls, "bl_category", "FreePencil 3") in ("FreePencil 3", "Node Tools"), cls
+        else:
+            assert idn.startswith("FP3_"), idn
+    assert hasattr(bpy.types.Scene, "fp3_line_weight") and hasattr(bpy.types.Scene, "fp3_fpr")
+    assert hasattr(bpy.types.Object, "fp3_line_scale") and hasattr(bpy.types.Object, "fp3_paint_as")
+    # ハンドラは FreePencil 3 だけの名前(FreePencil2 は名前を見て外すので)
+    for h in bpy.app.handlers.load_post:
+        if getattr(h, "__module__", "").startswith("freepencil3"):
+            assert h.__name__.startswith("_fp3"), h.__name__
+    # FreePencil2 で保存した値を読み替える。もう fp3_* がある物は上書きしない。元の fp_* は残す
+    bpy.ops.wm.read_homefile(use_empty=True)
+    sc = bpy.context.scene
+    props = _fp_mod("props")
+    sc["fp_cel_threshold"] = 0.33
+    sc["fp_line_weight"] = True
+    sc["fp_supersample"] = False
+    sc.fp3_supersample = True
+    sc["fp_fpr"] = {"rim": True, "rim_width": 6.0}
+    sc["fp_rig_coarse"] = True
+    sc["fp_not_a_setting"] = 1
+    done = props.migrate_from_fp2(sc, props._renamed(bpy.types.Scene))
+    assert abs(sc.fp3_cel_threshold - 0.33) < 1e-6 and sc.fp3_line_weight, done
+    assert sc.fp3_supersample, "もう有る fp3_* は上書きしない"
+    assert sc.fp3_fpr.rim and abs(sc.fp3_fpr.rim_width - 6.0) < 1e-6, done
+    assert "fp3_rig_coarse" in sc and "fp3_not_a_setting" not in sc.keys(), done
+    assert sc["fp_cel_threshold"] == 0.33, "元の値は残す"
+    bpy.ops.wm.read_homefile(use_empty=True)
 
 def main():
     print("[tests] FreePencil smoke tests")

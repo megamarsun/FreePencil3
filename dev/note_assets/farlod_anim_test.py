@@ -31,10 +31,10 @@ if "--anim" in ARGV:
     cam.location.y = y0 + DIST
     cam.keyframe_insert("location", index=1, frame=200)
     sc.frame_set(1)
-sc.fp_auto_style = "BACKGROUND"
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-sc.fp_preview_mode = "WHITE"
-bpy.ops.freepencil2.link_button()
+sc.fp3_auto_style = "BACKGROUND"
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+sc.fp3_preview_mode = "WHITE"
+bpy.ops.fp3.generate_node()
 sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
 sc.eevee.taa_render_samples = 16
 for f in (1, 200):

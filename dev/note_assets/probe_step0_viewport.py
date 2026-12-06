@@ -55,9 +55,9 @@ def tick():
                 o.select_set(True)
             if meshes:
                 bpy.context.view_layer.objects.active = meshes[0]
-            bpy.context.scene.fp_enable_compositor_view = True
+            bpy.context.scene.fp3_enable_compositor_view = True
             log("auto_setup: " + str(list(
-                bpy.ops.freepencil.auto_setup("EXEC_DEFAULT"))))
+                bpy.ops.fp3.auto_setup("EXEC_DEFAULT"))))
             _state["phase"] = 1
             return 1.5
         log(f"after:  type={shading.type} "

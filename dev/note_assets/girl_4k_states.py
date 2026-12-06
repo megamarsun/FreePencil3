@@ -55,16 +55,16 @@ def shoot(name):
 fp.preview("NONE")
 shoot("s0_model")
 fp.auto("WEIGHTED")
-sc.fp_supersample = False
-bpy.ops.freepencil2.link_button()
-bpy.ops.freepencil.measure_line_weight()
+sc.fp3_supersample = False
+bpy.ops.fp3.generate_node()
+bpy.ops.fp3.measure_line_weight()
 fp.preview("WHITE")
 shoot("s1_step0")
 for o in sc.objects:                   # 2. トゥーン用の殻を切る
     for m in getattr(o, "modifiers", []):
         if m.type == "SOLIDIFY":
             m.show_render = m.show_viewport = False
-bpy.ops.freepencil.measure_line_weight()
+bpy.ops.fp3.measure_line_weight()
 shoot("s2_noshell")
 fp.merge({"objects": ["Face"], "rect": EYES})       # 3. 目のまわり
 shoot("s3_eyes")

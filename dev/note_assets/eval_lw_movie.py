@@ -146,17 +146,17 @@ def main() -> None:
     r, dist, place = stage(meshes)
 
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
     # 出荷どおり細線化 ON (pct=200) でアドオンに縮小させる。以前は
     # pct=100 で解像度を2倍にして保存時に縮めていたが、アドオンは倍率を
     # 見て太さとぼかしを pct/200 で割るので、その経路では強弱が本来の
     # 半分で写っていた(実測)。F12 の額縁の件は render_size で直っている
-    sc.fp_auto_supersample = True
+    sc.fp3_auto_supersample = True
     # 以前はスザンヌ用に島0.3・稜線0.25・感度0.25 を手で入れていた
     # (v2.6.2 の土台で撮ったときの調整)。既定を 14度 + 稜線0.45 に
     # 変えたので、何も上書きせず STEP0 に任せる。使う人と同じ絵になる
@@ -164,8 +164,8 @@ def main() -> None:
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
 
     assert sc.render.resolution_percentage == 200, "細線化が倍率に効いていない"
     sc.render.engine = fp_batch.eevee_engine()
@@ -182,19 +182,19 @@ def main() -> None:
     # 仕上がりを「強弱(手描き)」にして STEP0 をやり直す。強弱・14度・
     # 稜線0.45・しきい値の計測は全部 STEP0 が入れる。「なし」側は
     # 「精密(メカ)」= v2.7 の出力そのもの
-    sc.fp_auto_style = 'WEIGHTED'
+    sc.fp3_auto_style = 'WEIGHTED'
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     place(dist, 0.0)
-    bpy.ops.freepencil.measure_line_weight()
-    edges = [round(getattr(sc, f"fp_lw_e{i}"), 5) for i in range(1, 5)]
-    say(f"しきい値(カット内で固定) {edges}  密度 {getattr(sc, 'fp_lw_density', -1):.3f}")
-    bpy.ops.freepencil2.link_button()      # STEP3 をやり直す
-    sc.fp_white_preview = True
+    bpy.ops.fp3.measure_line_weight()
+    edges = [round(getattr(sc, f"fp3_lw_e{i}"), 5) for i in range(1, 5)]
+    say(f"しきい値(カット内で固定) {edges}  密度 {getattr(sc, 'fp3_lw_density', -1):.3f}")
+    bpy.ops.fp3.generate_node()      # STEP3 をやり直す
+    sc.fp3_white_preview = True
     shoot(sc, place, dist, "on")
 
     (OUT / "movie.json").write_text(json.dumps(

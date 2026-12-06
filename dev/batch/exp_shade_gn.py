@@ -84,7 +84,7 @@ for o in objs:
     mods.append(md)
 key = next(s.identifier for s in ng.interface.items_tree if getattr(s, "name", "") == "Iterations")
 
-sc.fp_preview_mode = "CEL"
+sc.fp3_preview_mode = "CEL"
 for it in ITERS:
     for md in mods:
         md.show_viewport = md.show_render = it > 0

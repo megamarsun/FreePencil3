@@ -113,9 +113,9 @@ def shot_sens() -> dict:
     prep_render()
     sc = bpy.context.scene
     for value, name in ((1.0, "sens_100"), (0.5, "sens_050")):
-        sc.fp_line_sensitivity = value
+        sc.fp3_line_sensitivity = value
         bpy.context.view_layer.update()
-        say(f"  感度 {sc.fp_line_sensitivity}")
+        say(f"  感度 {sc.fp3_line_sensitivity}")
         spin_render(name, piv, FRAMES, 0.34)
     return {"tag": "sens", "faces": nf, "step0": round(sec, 1)}
 

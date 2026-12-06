@@ -128,21 +128,21 @@ def one(tag, make, cond):
         topo.angle_samples_deg(), has_armature=False, many_parts=False,
         has_subsurf=has_sub)
 
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
-    scene.fp_auto_sharp = False      # STEP0 が上書きするのを止める
-    scene.fp_sharp_auto = True
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
+    scene.fp3_auto_sharp = False      # STEP0 が上書きするのを止める
+    scene.fp3_sharp_auto = True
     scene.fp_curve_blur = 0
 
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     fit(o)
     scene.render.engine = fp_batch.eevee_engine()

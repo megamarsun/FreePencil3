@@ -48,7 +48,7 @@ def shot(name):
     sc = bpy.context.scene
     sc.render.filepath = str(OUT / f"{name}.png")
     bpy.ops.render.render(write_still=True)
-    print("@@@", name, sc.fp_preview_mode, sc.render.resolution_percentage, flush=True)
+    print("@@@", name, sc.fp3_preview_mode, sc.render.resolution_percentage, flush=True)
 
 
 def ob(name):
@@ -56,43 +56,43 @@ def ob(name):
 
 
 try:
-    sc.fp_auto_style = STYLE
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    sc.fp3_auto_style = STYLE
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     shot("01_step0")
-    sc.fp_preview_mode = "CEL"
+    sc.fp3_preview_mode = "CEL"
     shot("02_cel")
-    ob("Monkey").fp_line_scale = 2.0
-    ob("Ground").fp_line_scale = 0.0
+    ob("Monkey").fp3_line_scale = 2.0
+    ob("Ground").fp3_line_scale = 0.0
     shot("03_scale")
-    bpy.ops.freepencil2.link_button()
+    bpy.ops.fp3.generate_node()
     shot("04_step3")
-    sc.fp_cel_shadow_line = True
-    sc.fp_cel_sky = False
+    sc.fp3_cel_shadow_line = True
+    sc.fp3_cel_sky = False
     shot("05_shadowline_nosky")
-    sc.fp_preview_mode = "NONE"
+    sc.fp3_preview_mode = "NONE"
     shot("06_material")
     blend = OUT / "ops.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend))
     bpy.ops.wm.open_mainfile(filepath=str(blend))
     sc = bpy.context.scene
     shot("07_reopen")
-    bpy.ops.freepencil2.link_button()
+    bpy.ops.fp3.generate_node()
     shot("08_reopen_step3")
-    sc.fp_preview_mode = "CEL"
-    sc.fp_file_output = True
-    for k in [p for p in dir(sc) if p.startswith("fp_fo_")]:
+    sc.fp3_preview_mode = "CEL"
+    sc.fp3_file_output = True
+    for k in [p for p in dir(sc) if p.startswith("fp3_fo_")]:
         setattr(sc, k, True)
-    sc.fp_file_output_path = str(OUT / "fo") + "/"
-    bpy.ops.freepencil2.link_button()
+    sc.fp3_file_output_path = str(OUT / "fo") + "/"
+    bpy.ops.fp3.generate_node()
     shot("09_fileout")
     bpy.ops.object.select_all(action="DESELECT")
     for n in ("Monkey", "Box", "Ground"):
         ob(n).select_set(True)
     bpy.context.view_layer.objects.active = ob("Monkey")
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     shot("10_step0_again")
-    print("@@@ scale kept", ob("Monkey").fp_line_scale, ob("Ground").fp_line_scale, flush=True)
-    bpy.ops.freepencil.remove()
+    print("@@@ scale kept", ob("Monkey").fp3_line_scale, ob("Ground").fp3_line_scale, flush=True)
+    bpy.ops.fp3.remove()
     shot("11_removed")
     mats = {m.name: [n.label for n in m.node_tree.nodes if n.label.startswith("FreePencil")]
             for m in bpy.data.materials if m.use_nodes}
@@ -102,7 +102,7 @@ try:
     for n in ("Monkey", "Box", "Ground"):
         ob(n).select_set(True)
     bpy.context.view_layer.objects.active = ob("Monkey")
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     shot("12_step0_after_remove")
 except Exception:                                                # noqa: BLE001
     print("@@@ ERROR", traceback.format_exc(), flush=True)

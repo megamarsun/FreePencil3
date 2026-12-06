@@ -2,7 +2,7 @@
 
 島は鋭角ごとに切れるので、1つのパーツの中が細かく分かれて色が散る。
 広い面を1色にしたいなら、**面積の小さい島を隣の大きい島へ併合する**。
-これは既にアドオンにある (fp_min_island_area_pct)。効き方を絵で確かめる。
+これは既にアドオンにある (fp3_min_island_area_pct)。効き方を絵で確かめる。
 
 大事なのは併合が**ルースパーツを越えられない**こと。併合先は「辺を
 共有する隣の島」なので、辺を共有しないパーツ同士は絶対にくっつかない。
@@ -183,24 +183,24 @@ def one(tag, make, pct):
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
     o = make()
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_preview_mode = 'NONE'
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_sharp = False
-    sc.fp_sharp_auto = True
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_preview_mode = 'NONE'
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_sharp = False
+    sc.fp3_sharp_auto = True
     sc.fp_curve_blur = 0
     # STEP0 の「おすすめ」が 0.02 で上書きするので切る
-    sc.fp_auto_merge = False
-    sc.fp_min_island_area_pct = pct
+    sc.fp3_auto_merge = False
+    sc.fp3_min_island_area_pct = pct
 
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     n_col = count_colors(o)
 
     look(o, ZOOM)

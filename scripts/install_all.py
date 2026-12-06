@@ -42,13 +42,8 @@ MIN_VERSION = (4, 2)
 INSTALL_SNIPPET = '''
 import bpy, sys, json
 MODULE = "bl_ext.user_default.freepencil3"
-# FreePencil2 と同時には有効にできない(__init__.find_other_freepencil)。有効なら切ってから入れる
-OLD = "bl_ext.user_default.freepencil2"
 rec = {"blender": bpy.app.version_string, "ok": False}
 try:
-    if OLD in bpy.context.preferences.addons:
-        bpy.ops.preferences.addon_disable(module=OLD)
-        rec["disabled"] = OLD
     try:
         bpy.ops.preferences.addon_disable(module=MODULE)
     except Exception:
@@ -76,7 +71,7 @@ try:
             info = ast.literal_eval(node.value)
             rec["file_version"] = list(info["version"])
             break
-    rec["panel"] = bpy.types.FREEPENCIL_PT_LINE.bl_label
+    rec["panel"] = bpy.types.FREEPENCIL3_PT_LINE.bl_label
     rec["path"] = mod.__file__
     bpy.ops.wm.save_userpref()
     rec["ok"] = True
@@ -97,7 +92,7 @@ try:
         rec["error"] = "アドオンが有効になっていない"
     else:
         rec["version"] = list(mod.ADDON_VERSION)
-        rec["panel"] = bpy.types.FREEPENCIL_PT_LINE.bl_label
+        rec["panel"] = bpy.types.FREEPENCIL3_PT_LINE.bl_label
         rec["path"] = mod.__file__
         rec["ok"] = True
 except Exception:

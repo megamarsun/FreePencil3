@@ -185,29 +185,29 @@ def one(name, kind, body, models):
         meshes, _o = fp_batch.append_objects(Path(m["path"]))
         if not meshes:
             return None
-    # HEAD には fp_preview_mode がまだ無い。変更前後を同じスクリプトで
+    # HEAD には fp3_preview_mode がまだ無い。変更前後を同じスクリプトで
     # 撮れるよう、無い設定は黙って飛ばす
     def setp(name, value):
         if hasattr(scene, name):
             setattr(scene, name, value)
 
-    setp("fp_use_random_seed", False)
-    setp("fp_color_seed", 42)
-    setp("fp_enable_compositor_view", False)
-    setp("fp_auto_detect_aov", False)
-    setp("fp_preview_mode", 'NONE')
-    setp("fp_white_preview", False)
-    setp("fp_auto_supersample", False)
-    setp("fp_supersample", False)
-    scene.fp_sharp_auto = AUTO
+    setp("fp3_use_random_seed", False)
+    setp("fp3_color_seed", 42)
+    setp("fp3_enable_compositor_view", False)
+    setp("fp3_auto_detect_aov", False)
+    setp("fp3_preview_mode", 'NONE')
+    setp("fp3_white_preview", False)
+    setp("fp3_auto_supersample", False)
+    setp("fp3_supersample", False)
+    scene.fp3_sharp_auto = AUTO
     if not AUTO:
-        scene.fp_sharp_edges = DEG
+        scene.fp3_sharp_edges = DEG
 
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     fit_camera(meshes)
     scene.render.engine = fp_batch.eevee_engine()

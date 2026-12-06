@@ -42,23 +42,23 @@ ONLY = arg("--only", "")
 # 5) STEP5: カメラ 2 台のうち 1 台だけチェック、ファイル出力(線・色・セルの 2 枚)
 try:
     sc, objs = S.scene_setup(False, 480)
-    sc.fp_auto_style = "WEIGHTED"
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    sc.fp3_auto_style = "WEIGHTED"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     cam2 = bpy.data.objects.new("Cam2", bpy.data.cameras.new("Cam2"))
     cam2.location = (4.5, -4.5, 2.2)
     cam2.rotation_euler = (math.radians(75), 0, math.radians(45))
     sc.collection.objects.link(cam2)
-    sc.camera.fp_cam_render = False
-    cam2.fp_cam_render = True
-    sc.fp_preview_mode = "CEL"
-    sc.fp_file_output = True
-    for k in ("fp_fo_line", "fp_fo_color", "fp_fo_cel_color", "fp_fo_cel_shadow"):
+    sc.camera.fp3_cam_render = False
+    cam2.fp3_cam_render = True
+    sc.fp3_preview_mode = "CEL"
+    sc.fp3_file_output = True
+    for k in ("fp3_fo_line", "fp3_fo_color", "fp3_fo_cel_color", "fp3_fo_cel_shadow"):
         setattr(sc, k, True)
-    sc.fp_file_output_path = "//step5/"
+    sc.fp3_file_output_path = "//step5/"
     sc.render.filepath = "//step5/main_"
-    bpy.ops.freepencil2.link_button()
+    bpy.ops.fp3.generate_node()
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "step5.blend"))     # STEP5 は保存したファイルで使う
-    res = bpy.ops.freepencil.render_cameras()
+    res = bpy.ops.fp3.render_cameras()
     files = sorted(str(p.relative_to(OUT)) for p in (OUT / "step5").rglob("*.png"))
     log["step5"] = [sorted(res), files, sc.camera.name, sc.render.resolution_percentage]
     print("@@@ step5", files, flush=True)

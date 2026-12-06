@@ -8,14 +8,14 @@
   1. ボタンを Python から押すと、押した後のシーンを見て「次の一手」をコンソールに出す
      (人には見えない出力)。中身は、何が変わったか・どこを見るべきか・次にどうするか。
      各ボタンの execute を包んで出すので、ボタンのコードは変えない(install_hooks)。
-  2. AI 用のボタン bpy.ops.freepencil.ai_guide() は、シーンを調べて進め方と次の一手を返す。
+  2. AI 用のボタン bpy.ops.fp3.ai_guide() は、シーンを調べて進め方と次の一手を返す。
   3. 筆の代わり: 塗る場所を言葉で指定する(物・材質・頂点グループ・カメラ画面上の四角)。
      erase_lines / fade_lines / add_lines / crisp / line_width。
   4. render() は小さく撮って、目盛り付きの画像の場所を返す。AI はそれを目で見て次を決める。
 
 AI から使うとき(Blender の Python。MCP の execute_blender_code など):
     import bpy
-    bpy.ops.freepencil.ai_guide()              # 進め方と次の一手がコンソールに出る
+    bpy.ops.fp3.ai_guide()              # 進め方と次の一手がコンソールに出る
     import sys; fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
     print(fp.guide())
 どの関数も dict を返し、同じ内容を "[FreePencil AI]" で始まる行でコンソールにも出す。
@@ -100,12 +100,12 @@ def state() -> dict:
         "rigged_meshes": [o.name for o in ms if _has_rig(o)][:12],
         "painted_meshes": len(painted),
         "freepencil_applied": _applied(sc),
-        "style": getattr(sc, "fp_auto_style", None),
-        "preview": getattr(sc, "fp_preview_mode", None),
+        "style": getattr(sc, "fp3_auto_style", None),
+        "preview": getattr(sc, "fp3_preview_mode", None),
         "aovs": [a.name for a in vl.aovs],
         "resolution": f"{r.resolution_x}x{r.resolution_y} {r.resolution_percentage}%",
-        "supersample": getattr(sc, "fp_supersample", None),
-        "line_weight": getattr(sc, "fp_line_weight", None),
+        "supersample": getattr(sc, "fp3_supersample", None),
+        "line_weight": getattr(sc, "fp3_line_weight", None),
         "selected": [o.name for o in bpy.context.selected_objects][:12],
         "mode": bpy.context.object.mode if bpy.context.object else None,
     }
@@ -234,23 +234,23 @@ def auto(style: str | None = None, objects=None) -> dict:
     if not objs:
         return _emit("auto", {"warnings": ["対象のメッシュがありません"]})
     style = style or _suggest_style(objs)
-    sc.fp_auto_style = style
+    sc.fp3_auto_style = style
     _select(objs)
     t0 = time.time()
     _DEPTH[0] += 1                  # ボタンの指示はここでまとめて出す(二重に出さない)
     try:
-        res = bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        res = bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     finally:
         _DEPTH[0] -= 1
     r = sc.render
-    if getattr(sc, "fp_supersample", False) and r.resolution_x * r.resolution_percentage / 200 >= 3200:
+    if getattr(sc, "fp3_supersample", False) and r.resolution_x * r.resolution_percentage / 200 >= 3200:
         # 4K 以上は 2倍レンダを使わない。出力が大きいほど 2倍レンダの線は画面に対して細くなり、
         # 4K では薄く見えた(1080p + 2倍レンダ と 4K の 2倍レンダあり/なし を画像で比べて決めた)
-        sc.fp_supersample = False
+        sc.fp3_supersample = False
         _DEPTH[0] += 1                 # 中で押すボタンの指示は出さない
         try:
-            bpy.ops.freepencil2.link_button()
-            bpy.ops.freepencil.measure_line_weight()
+            bpy.ops.fp3.generate_node()
+            bpy.ops.fp3.measure_line_weight()
         finally:
             _DEPTH[0] -= 1
     return _after_step0(style, res, time.time() - t0)
@@ -285,7 +285,7 @@ def shells(off: bool = True) -> dict:
             del o["fp_ai_shells_off"]
     if found and _applied(bpy.context.scene):
         try:
-            bpy.ops.freepencil.measure_line_weight()   # 形が変わったのでしきい値を測り直す
+            bpy.ops.fp3.measure_line_weight()   # 形が変わったのでしきい値を測り直す
         except Exception:                          # noqa: BLE001
             pass
     return _emit("shells", {"done": f"殻を{'切った' if off else '戻した'}: {[f'{o.name}.{m.name}' for o, m in found]}"
@@ -433,7 +433,7 @@ def render(name: str = "check", scale: float = 0.5, grid: bool = True, focus: st
         bpy.ops.object.mode_set(mode=mode)
     # 書き出す大きさを最終の大きさ × scale にそろえる(2倍レンダ中は F12 が 2 倍で出る)
     final = sc.render.resolution_x * sc.render.resolution_percentage / 100
-    if getattr(sc, "fp_supersample", False) and sc.render.resolution_percentage >= 200:
+    if getattr(sc, "fp3_supersample", False) and sc.render.resolution_percentage >= 200:
         final /= 2
     w = max(16, int(final * scale))
     img = bpy.data.images.load(str(path), check_existing=False)
@@ -477,7 +477,7 @@ def _render_fpr(name, scale, grid, d, path):
     import shutil
     from . import fpr_bridge as fb
     sc = bpy.context.scene
-    s = sc.fp_fpr
+    s = sc.fp3_fpr
     obj = bpy.context.object
     if obj is not None and obj.mode != "OBJECT":
         bpy.ops.object.mode_set(mode="OBJECT")
@@ -498,7 +498,7 @@ def _render_fpr(name, scale, grid, d, path):
                                              "render(engine='blender') なら F12 で撮れる"]})
     shutil.copyfile(ims[0], path)
     final = sc.render.resolution_x * sc.render.resolution_percentage / 100
-    if getattr(sc, "fp_supersample", False) and sc.render.resolution_percentage >= 200:
+    if getattr(sc, "fp3_supersample", False) and sc.render.resolution_percentage >= 200:
         final /= 2
     w = max(16, int(final * scale))
     img = bpy.data.images.load(str(path), check_existing=False)
@@ -791,8 +791,8 @@ def _refresh(channel: str | None):
     """塗った色を線に届ける(その色の AOV を入れてコンポジタを組み直す)。"""
     from . import fp_core
     sc = bpy.context.scene
-    if channel and hasattr(sc, f"fp_{channel}") and not getattr(sc, f"fp_{channel}"):
-        setattr(sc, f"fp_{channel}", True)
+    if channel and hasattr(sc, f"fp3_{channel}") and not getattr(sc, f"fp3_{channel}"):
+        setattr(sc, f"fp3_{channel}", True)
     fp_core.setup_aov(sc, bpy.context.view_layer)
     if _applied(sc):
         fp_core.setup_compositor(sc, bpy.context.view_layer)
@@ -1603,7 +1603,7 @@ def line_width(objects, x: float) -> dict:
     """物ごとの線の太さ(STEP0 の「線の太さ(倍)」)。1=そのまま 2/3=太く 0.5=薄く 0=消す。"""
     objs = _objs(objects)
     for o in objs:
-        o.fp_line_scale = float(x)
+        o.fp3_line_scale = float(x)
     from . import fp_core
     sc = bpy.context.scene
     if _applied(sc):
@@ -1618,7 +1618,7 @@ def preview(mode: str = "WHITE") -> dict:
     v4.0: MONO_LIGHT(モノクロの陰)は外した。FPR に同じ絵が無い。渡されたらセルにする。"""
     if mode == "MONO_LIGHT":
         mode = "CEL"
-    bpy.context.scene.fp_preview_mode = mode
+    bpy.context.scene.fp3_preview_mode = mode
     return _emit("preview", {"done": f"プレビューを {mode} にした", "next": ["render で見る"]})
 
 
@@ -1635,12 +1635,12 @@ def cel(cast_shadows: bool | None = None, **kw) -> dict:
         for o in sc.objects:
             if o.type == "LIGHT" and o.data.type == "SUN":
                 o.data.use_shadow = bool(cast_shadows)
-    sc.fp_preview_mode = "CEL"
+    sc.fp3_preview_mode = "CEL"
     done = []
     retired = {"rim", "rim_color", "rim_width", "rim_side", "rim_style", "shadow2", "shadow2_color",
                "shadow2_threshold", "shadow_line", "shadow_line_color", "shadow_line_width", "shape"}
     for k, v in kw.items():
-        name = f"fp_cel_{k}"
+        name = f"fp3_cel_{k}"
         if k in retired:
             done.append(f"{k}=(v4.0 で外した。リムは fpr(rim=True))")
         elif hasattr(sc, name):
@@ -1655,7 +1655,7 @@ def fpr(action: str = "still", every: int = 0, **kw) -> dict:
 
     action: 'export'(全コマを書き出す。布の表も) / 'still'(頭のコマの PNG。every=N で N コマごと) /
             'mp4'(全コマを MP4) / 'play'(FPR の窓で再生。待たずに戻る)
-    kw は scene.fp_fpr のつまみ: lineart, lineart_threshold, cel, rim, rim_strength, rim_width, rim_color,
+    kw は scene.fp3_fpr のつまみ: lineart, lineart_threshold, cel, rim, rim_strength, rim_width, rim_color,
        rim_side('LIGHT'/'BACK'), rim_depth, xcloth, xcloth_mode('AUTO'/'MMD'/'GARMENT'),
        xcloth_obj(名前), xcloth_body, xcloth_file, hair, world, out_dir, mp4_kbps
     """
@@ -1665,7 +1665,7 @@ def fpr(action: str = "still", every: int = 0, **kw) -> dict:
     if why:
         return _emit("fpr", {"warnings": [why], "next": [
             "FPR は使えない。render(engine='blender') の F12 で確かめる(過渡期のおまけ)"]})
-    s = sc.fp_fpr
+    s = sc.fp3_fpr
     done = []
     for k, v in kw.items():
         if k == "xcloth_obj":
@@ -1676,12 +1676,12 @@ def fpr(action: str = "still", every: int = 0, **kw) -> dict:
         done.append(f"{k}={getattr(v, 'name', v)}")
     if action != "export" and not fb.exported(sc):
         action_first = "export"
-        res = bpy.ops.freepencil.fpr_export("EXEC_DEFAULT")
+        res = bpy.ops.fp3.fpr_export("EXEC_DEFAULT")
         done.append(f"書き出していなかったので先に export {sorted(res)}")
     else:
         action_first = None
-    op = {"export": bpy.ops.freepencil.fpr_export, "still": bpy.ops.freepencil.fpr_still,
-          "mp4": bpy.ops.freepencil.fpr_mp4, "play": bpy.ops.freepencil.fpr_play}.get(action)
+    op = {"export": bpy.ops.fp3.fpr_export, "still": bpy.ops.fp3.fpr_still,
+          "mp4": bpy.ops.fp3.fpr_mp4, "play": bpy.ops.fp3.fpr_play}.get(action)
     if op is None:
         return _emit("fpr", {"warnings": [f"action {action} は無い"], "next": [fpr.__doc__]})
     res = op("EXEC_DEFAULT", every=every) if action == "still" else op("EXEC_DEFAULT")
@@ -1723,7 +1723,7 @@ def forget_undo():
 
 def remove() -> dict:
     """FreePencil を外す(STEP0 の前に戻る)。"""
-    res = bpy.ops.freepencil.remove("EXEC_DEFAULT")
+    res = bpy.ops.fp3.remove("EXEC_DEFAULT")
     return _emit("remove", {"done": f"外した {sorted(res)}", "next": ["もう一度やるなら auto()"]})
 
 
@@ -1731,54 +1731,54 @@ def remove() -> dict:
 # ボタン(オペレーター)を Python から押したあとに出す。人がパネルで押したときも
 # コンソールにだけ出る(画面には出ない)
 def _note_step0(op, res):
-    return _after_step0(bpy.context.scene.fp_auto_style, res, 0.0)
+    return _after_step0(bpy.context.scene.fp3_auto_style, res, 0.0)
 
 
 BUTTON_SKILLS = {
-    "freepencil.auto_setup": _note_step0,
-    "freepencil.auto_vertex_color": lambda op, res: _emit("STEP1", {
+    "fp3.auto_setup": _note_step0,
+    "fp3.auto_vertex_color": lambda op, res: _emit("STEP1", {
         "done": f"STEP1(塗り分け) {sorted(res)}。色が変わっただけで、線はまだ変わらない",
-        "next": ["STEP3(bpy.ops.freepencil2.link_button)を押すと線に出る。普通は auto() で通す方が良い",
+        "next": ["STEP3(bpy.ops.fp3.generate_node)を押すと線に出る。普通は auto() で通す方が良い",
                  "色を見たいときはビューポートを頂点カラー表示に"]}),
-    "freepencil4.link_button": lambda op, res: _emit("STEP2", {
+    "fp3.generate_aov": lambda op, res: _emit("STEP2", {
         "done": f"STEP2(AOV) {sorted(res)}", "state": {"aovs": [a.name for a in bpy.context.view_layer.aovs]},
-        "next": ["STEP3(bpy.ops.freepencil2.link_button)で線画のコンポジタを組む"]}),
-    "freepencil2.link_button": lambda op, res: _emit("STEP3", {
+        "next": ["STEP3(bpy.ops.fp3.generate_node)で線画のコンポジタを組む"]}),
+    "fp3.generate_node": lambda op, res: _emit("STEP3", {
         "done": f"STEP3(線画のコンポジタ) {sorted(res)}",
         "warnings": ([] if "mecha_color" in [a.name for a in bpy.context.view_layer.aovs]
                      else ["mecha_color の AOV がありません。STEP1 → STEP2 が先"]),
         "next": ["render('check')(FPR で撮る)で目で見る",
-                 "仕上げは FPR: fpr('export')(bpy.ops.freepencil.fpr_export)で書き出し、"
-                 "fpr('still')(bpy.ops.freepencil.fpr_still)で 1 コマ撮る"]}),
-    "freepencil.measure_line_weight": lambda op, res: _emit("しきい値を測る", {
+                 "仕上げは FPR: fpr('export')(bpy.ops.fp3.fpr_export)で書き出し、"
+                 "fpr('still')(bpy.ops.fp3.fpr_still)で 1 コマ撮る"]}),
+    "fp3.measure_line_weight": lambda op, res: _emit("しきい値を測る", {
         "done": f"{sorted(res)}。線の強弱のしきい値をこのカメラで測り直した",
         "next": ["カメラを変えたときだけ押す。render で強弱を見る"]}),
-    "freepencil3.link_button": lambda op, res: _emit("STEP4 頂点カラーを塗る", {
+    "fp3.paint_vertex_color": lambda op, res: _emit("STEP4 頂点カラーを塗る", {
         "done": f"{sorted(res)}。頂点ペイントに入った(人が筆で塗る所)",
         "warnings": ["AI は筆で塗れないので、代わりに erase_lines / fade_lines / add_lines を使う"],
         "next": ["bpy.ops.object.mode_set(mode='OBJECT') で戻ってから窓口の道具を使う",
                  "塗ったら FPR で書き出す(fpr('export'))→ 1 コマ撮る(fpr('still'))で確かめる"]}),
-    "freepencil5.link_button": lambda op, res: _emit("Half Fill", {
+    "fp3.half_fill": lambda op, res: _emit("Half Fill", {
         "done": f"{sorted(res)}",
         "warnings": ["Half Fill は選んだ頂点の列が要る(人の操作向け)。AI は crisp(where) の方が確実"],
         "next": ["render で境目を見る"]}),
-    "freepencil.remove": lambda op, res: (forget_undo(), _emit("外す", {
+    "fp3.remove": lambda op, res: (forget_undo(), _emit("外す", {
         "done": f"{sorted(res)}。STEP0 の前の絵に戻った", "next": ["もう一度やるなら auto()"]}))[1],
-    "freepencil.randomize_seed": lambda op, res: _emit("種を変える", {
+    "fp3.randomize_seed": lambda op, res: _emit("種を変える", {
         "done": "配色の種を変えた(線の位置は同じ、色だけ変わる)",
         "next": ["STEP1 → STEP3 を押すまで絵は変わらない"]}),
-    "freepencil.ai_guide": None,
+    "fp3.ai_guide": None,
     # FPR(fpr_bridge.py。FreePencil 3 の仕上げ)。ai.fpr() から押すと fpr() の指示が後に出る
-    "freepencil.fpr_export": lambda op, res: _emit("FPR 書き出し", {
+    "fp3.fpr_export": lambda op, res: _emit("FPR 書き出し", {
         "done": f"{sorted(res)}。場面の全コマを FPR に書き出した(開いている場面は変えていない)",
-        "next": ["fpr('still') か bpy.ops.freepencil.fpr_still() で頭のコマを撮って目で見る"]}),
-    "freepencil.fpr_still": lambda op, res: _emit("FPR 1 コマ", {
+        "next": ["fpr('still') か bpy.ops.fp3.fpr_still() で頭のコマを撮って目で見る"]}),
+    "fp3.fpr_still": lambda op, res: _emit("FPR 1 コマ", {
         "done": f"{sorted(res)}", "image": _fpr_first_still(),
-        "next": ["image を目で見る。良ければ bpy.ops.freepencil.fpr_mp4()"]}),
-    "freepencil.fpr_mp4": lambda op, res: _emit("FPR MP4", {
+        "next": ["image を目で見る。良ければ bpy.ops.fp3.fpr_mp4()"]}),
+    "fp3.fpr_mp4": lambda op, res: _emit("FPR MP4", {
         "done": f"{sorted(res)}。全コマを MP4 にした",
         "next": ["何コマか切り出して目で見る"]}),
-    "freepencil.fpr_play": lambda op, res: _emit("FPR 再生", {
+    "fp3.fpr_play": lambda op, res: _emit("FPR 再生", {
         "done": f"{sorted(res)}。FPR の窓で再生中", "next": ["P で今の絵を保存、Esc で閉じる"]}),
 }
 
@@ -1820,7 +1820,7 @@ def _wrap(orig, fn):
 
 class FP_OT_AI_GUIDE(bpy.types.Operator):
     """For AI agents: print how to use FreePencil and what to do next in this scene"""
-    bl_idname = "freepencil.ai_guide"
+    bl_idname = "fp3.ai_guide"
     bl_label = "AI guide"
     bl_description = ("For AI agents (and people using one): print the FreePencil workflow and the "
                       "next step for this scene to the console, and copy it to the clipboard")

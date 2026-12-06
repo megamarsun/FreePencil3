@@ -14,12 +14,12 @@ Blender の F12 で撮るのは過渡期のおまけ。中身(進め方・各ボ
 2. Blender の Python で AI 用のボタンを押し、出てきた指示に従う:
    ```python
    import bpy, sys
-   bpy.ops.freepencil.ai_guide()
-   fp = next(m for n, m in sys.modules.items() if n.endswith(("freepencil3.ai", "freepencil2.ai")))
+   bpy.ops.fp3.ai_guide()
+   fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
    print(fp.guide())
    ```
 3. 以後は `fp.auto()` / `fp.render()` / `fp.erase_lines()` / `fp.add_lines()` / `fp.fpr()` などを使う。
-   どの関数もボタン(`bpy.ops.freepencil*`)も、押した後に `[FreePencil AI]` で始まる行で
+   どの関数もボタン(`bpy.ops.fp3.*`)も、押した後に `[FreePencil AI]` で始まる行で
    「何が変わったか・何を見るか・次に何をするか」を出す。`fp.last()` でも読める。
 4. **判断は必ず絵で行う。** `fp.render()` / `fp.fpr('still')` が返す画像(`image` と目盛り付きの `grid_image`)を開いて見る。
    線の量などの数値は補助。数値が良くても絵が破綻していれば破綻している。

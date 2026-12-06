@@ -19,7 +19,7 @@ for f in files:
     objs = [o for o in sc.objects if o.type == "MESH" and not o.hide_render]
     brows = lc.brow_materials(objs)
     leaves = lc.leaf_materials(objs)
-    print("=====", Path(f).name, "style", sc.fp_auto_style, "leaf_clump", sc.fp_leaf_clump,
+    print("=====", Path(f).name, "style", sc.fp3_auto_style, "leaf_clump", sc.fp3_leaf_clump,
           "aovs", [a.name for a in bpy.context.view_layer.aovs])
     used = {}
     for o in objs:

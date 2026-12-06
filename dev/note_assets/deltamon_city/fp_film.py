@@ -23,14 +23,14 @@ cel_light = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ce
 OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(SRC))
 sc = bpy.context.scene
-sc.fp_preview_mode = arg("--mode", "MONO_LIGHT")
+sc.fp3_preview_mode = arg("--mode", "MONO_LIGHT")
 if arg("--tex"):     # テクスチャのモノクロ化(mono_tex.py)。値は黒い材質の下限
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import mono_tex   # noqa: E402
     mono_tex.apply(sc, float(arg("--tex")))
 sun = bpy.data.objects.get("Demo_Sun")
 mks = sorted([m for m in sc.timeline_markers if m.camera], key=lambda m: m.frame)
-print("@@ engine", sc.render.engine, "mode", sc.fp_preview_mode, "sun", bool(sun), flush=True)
+print("@@ engine", sc.render.engine, "mode", sc.fp3_preview_mode, "sun", bool(sun), flush=True)
 for f in ([int(x) for x in arg("--frames").split(",")] if arg("--frames") else range(S, E + 1)):
     p = OUT / f"f_{f:04d}.png"
     if p.exists():

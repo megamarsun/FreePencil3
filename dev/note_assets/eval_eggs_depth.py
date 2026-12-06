@@ -4,7 +4,7 @@
 面までの距離は違うのだから、深度の線が境目を拾えるはず。拾えるなら
 「人工分割の下限を上げる」ことの唯一の代償が消える。
 
-深度の強さ(fp_ch_depth)は既定1.0、上限2.0。0/1/2 の3点で見る。
+深度の強さ(fp3_ch_depth)は既定1.0、上限2.0。0/1/2 の3点で見る。
 比較のため、いまの既定(5度/0.25)も撮る。
 
   blender -b --factory-startup --python eval_eggs_depth.py -- [--res 900]
@@ -83,19 +83,19 @@ def run(path, floor, ridge, depth, tag):
     dm.grey(meshes)
     stage(meshes)
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_split_floor = floor
-    sc.fp_auto_merge = False
-    sc.fp_min_island_area_pct = 1.0
-    sc.fp_ridge_amount = ridge
-    sc.fp_ridge_radius = 0.08
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_split_floor = floor
+    sc.fp3_auto_merge = False
+    sc.fp3_min_island_area_pct = 1.0
+    sc.fp3_ridge_amount = ridge
+    sc.fp3_ridge_radius = 0.08
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 16
     sc.render.resolution_percentage = 100
@@ -108,13 +108,13 @@ def run(path, floor, ridge, depth, tag):
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     # STEP0 のあとに入れる。自動設定が線の強さも触るため
     if CH == "depth":
-        sc.fp_ch_depth = depth
+        sc.fp3_ch_depth = depth
     else:
-        sc.fp_ch_mat = depth
-    sc.fp_white_preview = True
+        sc.fp3_ch_mat = depth
+    sc.fp3_white_preview = True
     fp_batch.render_still(sc, OUT / f"{tag}.png", 2)
     say(f"{tag} (下限{floor} 稜線{ridge} 深度{depth}) 完了")
 

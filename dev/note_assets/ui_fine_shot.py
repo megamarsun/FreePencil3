@@ -24,7 +24,7 @@ def arg(n, d=None):
 OUT = Path(arg("--out", ".")).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 VALUES = [float(v) for v in arg("--values", "0,0.6").split(",")]
-PROP = arg("--prop", "fp_fine_lines")      # 動かすつまみ(生成後にその場で効くもの)
+PROP = arg("--prop", "fp3_fine_lines")      # 動かすつまみ(生成後にその場で効くもの)
 LOG = OUT / "ui_fine.log"
 LOG.write_text("", encoding="utf-8")
 
@@ -43,12 +43,12 @@ def enable_addon():
     for mod in (ADDON_MODULE, "freepencil3"):
         try:
             addon_utils.enable(mod, default_set=False, persistent=True)
-            if hasattr(bpy.context.scene, "fp_fine_lines"):
+            if hasattr(bpy.context.scene, "fp3_fine_lines"):
                 log(f"addon enabled: {mod}")
                 return True
         except Exception as e:                       # noqa: BLE001
             log(f"enable {mod}: {e}")
-    return hasattr(bpy.context.scene, "fp_fine_lines")
+    return hasattr(bpy.context.scene, "fp3_fine_lines")
 
 
 def win():
@@ -94,13 +94,13 @@ def tick():
                     r.active_panel_category = "FreePencil"
                 except (AttributeError, TypeError):
                     pass
-        names = ["FREEPENCIL_PT_STEP0", "FREEPENCIL_PT_STEP1", "FREEPENCIL_PT_STEP2",
-                 "FREEPENCIL_PT_STEP3", "FREEPENCIL_PT_STEP4", "FREEPENCIL_PT_CAMERAS"]
+        names = ["FREEPENCIL3_PT_STEP0", "FREEPENCIL3_PT_STEP1", "FREEPENCIL3_PT_STEP2",
+                 "FREEPENCIL3_PT_STEP3", "FREEPENCIL3_PT_STEP4", "FREEPENCIL3_PT_CAMERAS"]
         originals = {n: getattr(bpy.types, n) for n in names if hasattr(bpy.types, n)}
         for cls in originals.values():
             bpy.utils.unregister_class(cls)
         for n, base in originals.items():
-            opts = set() if n == "FREEPENCIL_PT_STEP3" else {"DEFAULT_CLOSED"}
+            opts = set() if n == "FREEPENCIL3_PT_STEP3" else {"DEFAULT_CLOSED"}
             newc = type(base.__name__ + "_V1", (base,),
                         {"bl_idname": n + "_V1", "bl_options": opts})
             bpy.utils.register_class(newc)

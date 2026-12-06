@@ -15,12 +15,12 @@ cam = bpy.data.objects.new("C", bpy.data.cameras.new("C")); sc.collection.object
 cam.location = (0, -6, 1.6); cam.rotation_euler = (math.radians(82), 0, 0)
 sc.render.resolution_x, sc.render.resolution_y = 320, 240
 sc.render.film_transparent = True
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"): setattr(sc, p_, False)
-sc.fp_color_seed = 7; sc.fp_auto_style = "WEIGHTED"
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"): setattr(sc, p_, False)
+sc.fp3_color_seed = 7; sc.fp3_auto_style = "WEIGHTED"
 bpy.ops.object.select_all(action="DESELECT")
 for o in objs: o.select_set(True)
 bpy.context.view_layer.objects.active = objs[0]
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 for ft in (True, False):
     sc.render.film_transparent = ft
     sc.render.filepath = str(OUT / f"ft{int(ft)}.png"); bpy.ops.render.render(write_still=True)

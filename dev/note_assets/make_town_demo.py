@@ -292,13 +292,13 @@ def main():
     say(f"モデル {len(meshes)} 個、通りの長さ {length:.1f}")
     cam = stage(meshes, length)
     sc = bpy.context.scene
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
-    sc.fp_auto_style = STYLE
+    sc.fp3_color_seed = 42
+    sc.fp3_auto_style = STYLE
     if SOFTEN is not None:
-        sc.fp_lw_soften = float(SOFTEN)
+        sc.fp3_lw_soften = float(SOFTEN)
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 24
     sc.render.resolution_x = RES_W
@@ -312,26 +312,26 @@ def main():
     bpy.context.view_layer.objects.active = meshes[0]
     # しきい値の計測は通りの真ん中あたりで
     aim(cam, FRAMES // 2, length)
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     assert sc.render.resolution_percentage == 200
-    say(f"しきい値 {[round(getattr(sc, f'fp_lw_e{i}'), 4) for i in range(1, 5)]}  "
-        f"密度 {getattr(sc, 'fp_lw_density', -1):.3f}")
+    say(f"しきい値 {[round(getattr(sc, f'fp3_lw_e{i}'), 4) for i in range(1, 5)]}  "
+        f"密度 {getattr(sc, 'fp3_lw_density', -1):.3f}")
     if STYLE != 'BACKGROUND':
         # キャラ: 地面も塗られ、深度チャンネルも生きているので手で外す
-        sc.fp_ch_depth = 0.0
+        sc.fp3_ch_depth = 0.0
     # STEP0 の既定を上書きしたいときだけ(STEP3 を組み直す)
     if GAP is not None or INK is not None:
         if GAP is not None:
-            sc.fp_gap_fill = int(GAP)
+            sc.fp3_gap_fill = int(GAP)
         if INK is not None:
-            sc.fp_lw_ink = float(INK)
-        bpy.ops.freepencil2.link_button()
-    say(f"奥の扱い 細く{sc.fp_lw_far:g} 減らす{sc.fp_lw_far_sens:g} "
-        f"薄く{sc.fp_lw_far_fade:g}  距離 {sc.fp_lw_far_start:.1f}..{sc.fp_lw_far_end:.1f}  "
-        f"葉の房 {sc.fp_foliage_clumps}  隙間 {sc.fp_gap_fill}  深度ch {sc.fp_ch_depth:g}")
+            sc.fp3_lw_ink = float(INK)
+        bpy.ops.fp3.generate_node()
+    say(f"奥の扱い 細く{sc.fp3_lw_far:g} 減らす{sc.fp3_lw_far_sens:g} "
+        f"薄く{sc.fp3_lw_far_fade:g}  距離 {sc.fp3_lw_far_start:.1f}..{sc.fp3_lw_far_end:.1f}  "
+        f"葉の房 {sc.fp3_foliage_clumps}  隙間 {sc.fp3_gap_fill}  深度ch {sc.fp3_ch_depth:g}")
     # 薄い陰影: モノ光プレビュー。床を高くして薄く
-    sc.fp_mono_floor = MONO_FLOOR
-    sc.fp_preview_mode = 'MONO_LIGHT'
+    sc.fp3_mono_floor = MONO_FLOOR
+    sc.fp3_preview_mode = 'MONO_LIGHT'
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "town.blend"))
     if ONLY_FRAMES:
         for f in ONLY_FRAMES:

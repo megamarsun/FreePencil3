@@ -45,7 +45,7 @@ def scene_setup():
     sc.collection.objects.link(lt)
     sc.render.resolution_x, sc.render.resolution_y = 480, 270
     sc.eevee.taa_render_samples = 16
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
     bpy.ops.object.select_all(action="DESELECT")
     for o in (monkey, cube, ground):
@@ -56,10 +56,10 @@ def scene_setup():
 
 for style in ("PRECISE", "WEIGHTED", "BACKGROUND"):
     sc = scene_setup()
-    sc.fp_auto_style = style
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    sc.fp3_auto_style = style
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     for mode in ("NONE", "MONO_LIGHT", "WHITE", "CEL", "NONE"):
-        sc.fp_preview_mode = mode
+        sc.fp3_preview_mode = mode
         name = f"{style}_{mode}"
         if (OUT / f"{name}.png").exists():
             name += "_again"
@@ -67,8 +67,8 @@ for style in ("PRECISE", "WEIGHTED", "BACKGROUND"):
         bpy.ops.render.render(write_still=True)
         print("@@@", name, flush=True)
     # STEP3 を押し直してもマテリアルのまま(作り直しの最後で掛け直す)
-    bpy.ops.freepencil2.link_button()
+    bpy.ops.fp3.generate_node()
     sc.render.filepath = str(OUT / f"{style}_NONE_after_step3.png")
     bpy.ops.render.render(write_still=True)
-    print("@@@", style, "after STEP3", sc.fp_preview_mode, flush=True)
+    print("@@@", style, "after STEP3", sc.fp3_preview_mode, flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"{style}.blend"))

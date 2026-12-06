@@ -160,7 +160,7 @@ w = bpy.data.worlds.new("W")
 w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (0.05, 0.05, 0.06, 1)
 sc.world = w
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     if hasattr(sc, p_):
         setattr(sc, p_, False)
 sc.frame_set(START)

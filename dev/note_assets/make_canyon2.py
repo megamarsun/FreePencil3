@@ -294,10 +294,10 @@ def main():
         return
     import fp_batch
     fp_batch.install_addon()
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
+    sc.fp3_color_seed = 42
     sc.render.engine = fp_batch.eevee_engine()
     sc.render.image_settings.color_mode = "RGBA"
     sc.render.film_transparent = True
@@ -317,27 +317,27 @@ def main():
         bpy.ops.render.render(write_still=True)
         say(f"rendered {name}")
 
-    sc.fp_auto_style = "BACKGROUND"
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    say(f"STEP0 奥 {sc.fp_lw_far_start:.1f}..{sc.fp_lw_far_end:.1f} 密度 {sc.fp_lw_density:.3f}")
-    sc.fp_mono_floor = 0.55
-    sc.fp_preview_mode = "MONO_LIGHT"
-    sc.fp_lw_far_amount = 0.0        # 奥の扱いは使わない(つぶれ軽減と重ねると遠景がにじむ)
-    sc.fp_lw_relief = 1.0
+    sc.fp3_auto_style = "BACKGROUND"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    say(f"STEP0 奥 {sc.fp3_lw_far_start:.1f}..{sc.fp3_lw_far_end:.1f} 密度 {sc.fp3_lw_density:.3f}")
+    sc.fp3_mono_floor = 0.55
+    sc.fp3_preview_mode = "MONO_LIGHT"
+    sc.fp3_lw_far_amount = 0.0        # 奥の扱いは使わない(つぶれ軽減と重ねると遠景がにじむ)
+    sc.fp3_lw_relief = 1.0
     shot("bg_on")
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "canyon2_bg.blend"))
-    sc.fp_preview_mode = "WHITE"
+    sc.fp3_preview_mode = "WHITE"
     shot("bg_on_white")
-    sc.fp_preview_mode = "MONO_LIGHT"
-    sc.fp_lw_relief = 0.0
+    sc.fp3_preview_mode = "MONO_LIGHT"
+    sc.fp3_lw_relief = 0.0
     shot("bg_off")
     bpy.ops.wm.open_mainfile(filepath=str(OUT / "canyon2_pre.blend"))
     sc = bpy.context.scene
     sc.eevee.taa_render_samples = SAMPLES
-    sc.fp_auto_style = "PRECISE"
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_mono_floor = 0.55
-    sc.fp_preview_mode = "MONO_LIGHT"
+    sc.fp3_auto_style = "PRECISE"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_mono_floor = 0.55
+    sc.fp3_preview_mode = "MONO_LIGHT"
     shot("precise")
     say("done")
 

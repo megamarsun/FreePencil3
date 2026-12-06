@@ -8,11 +8,11 @@ import bpy
 OUT = Path(sys.argv[sys.argv.index("--") + 1:][0]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 sc = bpy.context.scene
-sc.fp_cel_shadow_line = False
-sc.fp_cel_sky = True
+sc.fp3_cel_shadow_line = False
+sc.fp3_cel_sky = True
 for o in sc.objects:
     if o.type == 'MESH':
-        o.fp_line_scale = 1.0
+        o.fp3_line_scale = 1.0
 state = {"i": -1, "wait": 0, "probes": None}
 
 
@@ -31,7 +31,7 @@ def tick():
     tree = sc.node_tree
     comp = next(n for n in tree.nodes if n.type == 'COMPOSITE')
     if state["probes"] is None:
-        sc.fp_preview_mode = "CEL"
+        sc.fp3_preview_mode = "CEL"
         sc_node = comp.inputs[0].links[0].from_node
         sc_node.inputs["X"].default_value = 1.0
         sc_node.inputs["Y"].default_value = 1.0
@@ -76,8 +76,8 @@ def start():
     win, area = view3d()
     sp = area.spaces[0]
     with bpy.context.temp_override(window=win, area=area, screen=win.screen):
-        sc.fp_enable_compositor_view = False
-        sc.fp_enable_compositor_view = True
+        sc.fp3_enable_compositor_view = False
+        sc.fp3_enable_compositor_view = True
     sp.region_3d.view_perspective = 'CAMERA'
     sp.overlay.show_overlays = False
     bpy.app.timers.register(tick, first_interval=3.0)

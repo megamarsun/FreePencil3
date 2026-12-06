@@ -68,23 +68,23 @@ def say(m: str) -> None:
 def setup(meshes):
     """線を出す。白マテリアルプレビューを入れて、白地に黒線にする。"""
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
     # ここが前の版との違い。白マテリアルにすると、陰影が消えて
     # 線だけが残る。線画として一番よく見える状態
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
     t = time.time()
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     return time.time() - t
 
 
@@ -133,10 +133,10 @@ def shot(tag: str, pattern: str, n: int, modes: list[str],
         # plain は合成を切る = 線が出ない。白プレビューも外して陰影を見せる
         sc = bpy.context.scene
         if mode == "plain":
-            sc.fp_white_preview = False
+            sc.fp3_white_preview = False
         spin(f"{tag}_{mode}", piv, n, turns, use_nodes=(mode == "line"))
         if mode == "plain":
-            sc.fp_white_preview = True
+            sc.fp3_white_preview = True
     return {"tag": tag, "faces": nf, "step0": round(sec, 1), "frames": n}
 
 

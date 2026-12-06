@@ -34,12 +34,12 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.open_mainfile(filepath=str(HERE / "out" / "town_v2" / "town_pre.blend"))
     sc = bpy.context.scene
-    sc.fp_auto_style = STYLE
+    sc.fp3_auto_style = STYLE
     if CAP is not None:
         sc["fp_raise_cap"] = float(CAP)
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_mono_floor = 0.55
-    sc.fp_preview_mode = 'MONO_LIGHT'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_mono_floor = 0.55
+    sc.fp3_preview_mode = 'MONO_LIGHT'
     sc.render.resolution_x, sc.render.resolution_y = 960, 540
     sc.eevee.taa_render_samples = 4
     st.FRAMES = 720

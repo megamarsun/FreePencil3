@@ -46,7 +46,7 @@ def unavailable_reason() -> str:
 
 
 def out_dir(scene) -> Path:
-    s = scene.fp_fpr
+    s = scene.fp3_fpr
     p = bpy.path.abspath(s.out_dir) if s.out_dir else ""
     if not p or (s.out_dir.startswith("//") and not bpy.data.filepath):
         # 保存していない場面は // が決まらないので一時フォルダへ
@@ -65,7 +65,7 @@ def exported(scene) -> bool:
 
 
 def xcloth_path(scene) -> Path | None:
-    s = scene.fp_fpr
+    s = scene.fp3_fpr
     if not s.xcloth:
         return None
     if s.xcloth_file:
@@ -76,7 +76,7 @@ def xcloth_path(scene) -> Path | None:
 # ---------------------------------------------------------------- 引数
 def render_args(scene, extra=()) -> list[str]:
     """fpr_render.exe の引数(<prefix>.fprframe <出力の頭> の後ろ)。"""
-    s = scene.fp_fpr
+    s = scene.fp3_fpr
     pre = prefix(scene)
     a = ["--anim", str(pre.with_suffix(".fpranim"))]
     if s.cel or s.lineart:
@@ -102,7 +102,7 @@ def _fps(scene) -> int:
 
 def mp4_path(scene) -> Path:
     name = bpy.path.basename(bpy.data.filepath).rsplit(".", 1)[0] or "fpr"
-    tag = "_lineart" if scene.fp_fpr.lineart else ""
+    tag = "_lineart" if scene.fp3_fpr.lineart else ""
     return out_dir(scene) / f"{name}{tag}.mp4"
 
 
@@ -114,7 +114,7 @@ def _no_window():
 def export_jobs(context) -> list[tuple[list[str], dict, Path]]:
     """書き出しの手順(コマンド・環境・ログ)。写しの .blend を保存してから返す。"""
     sc = context.scene
-    s = sc.fp_fpr
+    s = sc.fp3_fpr
     od = out_dir(sc)
     od.mkdir(parents=True, exist_ok=True)
     src = od / "_fpr_source.blend"
@@ -139,7 +139,7 @@ def export_jobs(context) -> list[tuple[list[str], dict, Path]]:
 
 def mp4_job(context) -> tuple[list[str], dict, Path]:
     sc = context.scene
-    s = sc.fp_fpr
+    s = sc.fp3_fpr
     od = out_dir(sc)
     cmd = [str(EXE), str(prefix(sc).with_suffix(".fprframe")), str(od / "png" / "f")] + render_args(
         sc, ["--mp4", str(mp4_path(sc)), "--mp4-fps", str(_fps(sc)), "--mp4-kbps", str(s.mp4_kbps)])
@@ -174,7 +174,7 @@ def run_blocking(jobs) -> tuple[bool, str]:
 
 
 # ---------------------------------------------------------------- 設定
-class FP_FPRSettings(bpy.types.PropertyGroup):
+class FP3_FPRSettings(bpy.types.PropertyGroup):
     out_dir: StringProperty(
         name="FPR output folder", subtype="DIR_PATH", default="//fpr/",
         description="Folder for the FPR export, the MP4 and the check images")
@@ -230,12 +230,12 @@ class FP_FPRSettings(bpy.types.PropertyGroup):
 
     @classmethod
     def register(cls):
-        bpy.types.Scene.fp_fpr = PointerProperty(type=cls)
+        bpy.types.Scene.fp3_fpr = PointerProperty(type=cls)
 
     @classmethod
     def unregister(cls):
-        if hasattr(bpy.types.Scene, "fp_fpr"):
-            del bpy.types.Scene.fp_fpr
+        if hasattr(bpy.types.Scene, "fp3_fpr"):
+            del bpy.types.Scene.fp3_fpr
 
 
 # ---------------------------------------------------------------- ボタン
@@ -326,7 +326,7 @@ class _FPRJob:
 
 class FP_OT_FPR_EXPORT(_FPRJob, bpy.types.Operator):
     """Export this scene (all frames) for FPR"""
-    bl_idname = "freepencil.fpr_export"
+    bl_idname = "fp3.fpr_export"
     bl_label = "Export for FPR"
     bl_description = ("Save a copy of this file and export it for FPR in a background Blender: shapes, "
                       "FreePencil colors, line settings and the motion of every frame (and the cloth table)")
@@ -345,7 +345,7 @@ class FP_OT_FPR_EXPORT(_FPRJob, bpy.types.Operator):
 
 class FP_OT_FPR_MP4(_FPRJob, bpy.types.Operator):
     """Render all frames with FPR to an MP4"""
-    bl_idname = "freepencil.fpr_mp4"
+    bl_idname = "fp3.fpr_mp4"
     bl_label = "Render MP4 with FPR"
     bl_description = "Render every exported frame with FPR into an H.264 MP4 (no ffmpeg needed)"
     bl_options = {"REGISTER"}
@@ -362,7 +362,7 @@ class FP_OT_FPR_MP4(_FPRJob, bpy.types.Operator):
 
 class FP_OT_FPR_STILL(_FPRJob, bpy.types.Operator):
     """Render the first frame with FPR to a PNG"""
-    bl_idname = "freepencil.fpr_still"
+    bl_idname = "fp3.fpr_still"
     bl_label = "FPR check image"
     bl_description = "Render the first exported frame with FPR to a PNG (to check the look)"
     bl_options = {"REGISTER"}
@@ -389,7 +389,7 @@ class FP_OT_FPR_STILL(_FPRJob, bpy.types.Operator):
 
 class FP_OT_FPR_PLAY(bpy.types.Operator):
     """Play the export in the FPR window"""
-    bl_idname = "freepencil.fpr_play"
+    bl_idname = "fp3.fpr_play"
     bl_label = "Play in FPR"
     bl_description = ("Open the FPR window and play the export. Space: play/stop, arrows: step, "
                       "F: as fast as possible, C: free camera, P: save the frame, Esc: close")
@@ -414,7 +414,7 @@ class FP_OT_FPR_PLAY(bpy.types.Operator):
 
 class FP_OT_FPR_OPEN_FOLDER(bpy.types.Operator):
     """Open the FPR output folder"""
-    bl_idname = "freepencil.fpr_open_folder"
+    bl_idname = "fp3.fpr_open_folder"
     bl_label = "Open FPR folder"
     bl_options = {"REGISTER"}
 
@@ -429,11 +429,11 @@ class FP_OT_FPR_OPEN_FOLDER(bpy.types.Operator):
 class FP_PT_FPR(bpy.types.Panel):
     # FreePencil 3: 絵を出すのは FPR。STEP3 のすぐ後(STEP4 の前)に置き、最初から開いておく
     bl_label = "Finish: Export with FPR"
-    bl_idname = "FREEPENCIL_PT_FPR"
+    bl_idname = "FREEPENCIL3_PT_FPR"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "FreePencil"
-    bl_parent_id = "FREEPENCIL_PT_LINE"
+    bl_category = "FreePencil 3"
+    bl_parent_id = "FREEPENCIL3_PT_LINE"
     bl_order = 4
     bl_options = set()
 
@@ -447,7 +447,7 @@ class FP_PT_FPR(bpy.types.Panel):
             col.label(text=_t(why), icon="INFO")
             col.label(text=_t("The rest of FreePencil works as usual"))
             return
-        s = sc.fp_fpr
+        s = sc.fp3_fpr
         layout.label(text=_t("The final picture is drawn by FPR"), icon="INFO")
         # 既定の幅だと欄の名前が切れるので、名前は上の行に出す
         layout.label(text=_t("FPR output folder"))

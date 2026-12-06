@@ -71,7 +71,7 @@ def stage(name, yaw):
     sun.rotation_euler = (math.radians(50), 0, math.radians(yaw + 35))     # カメラの側から斜めに
     sc.collection.objects.link(sun)
     sc.eevee.taa_render_samples = 16
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
     bpy.ops.object.select_all(action="DESELECT")
     for o in vis:
@@ -86,12 +86,12 @@ for name, style, yaw, thick in MODELS:
     try:
         t0 = time.time()
         sc, vis = stage(name, yaw)
-        sc.fp_auto_style = style
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        sc.fp3_auto_style = style
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         t_step0 = time.time() - t0
         times = {}
         for mode in ("WHITE", "NONE", "MONO_LIGHT", "CEL"):
-            sc.fp_preview_mode = mode
+            sc.fp3_preview_mode = mode
             t1 = time.time()
             sc.render.filepath = str(d / f"{mode}.png")
             bpy.ops.render.render(write_still=True)
@@ -99,17 +99,17 @@ for name, style, yaw, thick in MODELS:
         # 線の太さ: 一番大きい物を 2、ほかを 0.5
         big = max(vis, key=lambda o: o.dimensions.length * (1 + len(o.data.polygons)) ** 0.1)
         for o in vis:
-            o.fp_line_scale = 0.5
-        big.fp_line_scale = 2.0
+            o.fp3_line_scale = 0.5
+        big.fp3_line_scale = 2.0
         sc.render.filepath = str(d / "CEL_scale.png")
         bpy.ops.render.render(write_still=True)
         for o in vis:
-            o.fp_line_scale = 1.0
-        sc.fp_file_output = True
-        for k in ("fp_fo_line", "fp_fo_cel_color", "fp_fo_cel_shadow"):
+            o.fp3_line_scale = 1.0
+        sc.fp3_file_output = True
+        for k in ("fp3_fo_line", "fp3_fo_cel_color", "fp3_fo_cel_shadow"):
             setattr(sc, k, True)
-        sc.fp_file_output_path = str(d / "fo") + "/"
-        bpy.ops.freepencil2.link_button()
+        sc.fp3_file_output_path = str(d / "fo") + "/"
+        bpy.ops.fp3.generate_node()
         sc.render.filepath = str(d / "CEL_fo.png")
         bpy.ops.render.render(write_still=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(d / f"{name}.blend"))

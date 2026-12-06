@@ -253,7 +253,7 @@ def aim_sun(kind):
 
 cur_rot = None
 hook_materials()
-sc.fp_preview_mode = "CEL"
+sc.fp3_preview_mode = "CEL"
 for mix in MIXES:
     write(mix)
     for li in LIGHTS:

@@ -27,7 +27,7 @@ def export(src: Path, work: Path):
     bpy.ops.wm.open_mainfile(filepath=str(src))
     sc = bpy.context.scene
     vl = bpy.context.view_layer
-    sc.fp_preview_mode = "WHITE"
+    sc.fp3_preview_mode = "WHITE"
     vl.use_pass_normal = True
     tmp = Path(tempfile.mkdtemp())
     tree = compat.get_compositor_tree(sc)

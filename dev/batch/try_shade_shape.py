@@ -21,7 +21,7 @@ fp_batch.install_addon()
 bpy.ops.wm.open_mainfile(filepath=str(SRC))
 sc = bpy.context.scene
 OUT.mkdir(parents=True, exist_ok=True)
-sc.fp_preview_mode = "CEL"
+sc.fp3_preview_mode = "CEL"
 
 
 def shot(name):
@@ -72,7 +72,7 @@ def arm_down():
 shot("before")
 import time
 t0 = time.time()
-r = bpy.ops.freepencil.shade_shape()
+r = bpy.ops.fp3.shade_shape()
 print("@@ bake seconds", round(time.time() - t0, 1), flush=True)
 mod = next(m for k, m in sys.modules.items() if k.endswith(".shade_normal"))
 print("@@ bake", r, sum("fp_shade_o" in o.data.color_attributes for o in sc.objects if o.type == "MESH"),
@@ -82,9 +82,9 @@ shot_normal()
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "after.blend"))
 if POSE and arm_down():
     shot("posed_keep")
-    bpy.ops.freepencil.shade_shape()
+    bpy.ops.fp3.shade_shape()
     shot("posed_rebake")
-    sc.fp_cel_shape = 0.0
+    sc.fp3_cel_shape = 0.0
     shot("posed_off")
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "posed.blend"))
 print("@@ done", flush=True)

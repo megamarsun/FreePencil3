@@ -438,7 +438,7 @@ def smooth_light(tree, add, light, present, scene, dx, dy):
                 tree.links.new(v, n.inputs[i])
         return n.outputs[0]
 
-    small = blur(light, max(0, int(round(getattr(scene, "fp_cel_softness", 3.0) * ss))), 0, 0)
+    small = blur(light, max(0, int(round(getattr(scene, "fp3_cel_softness", 3.0) * ss))), 0, 0)
     inner = add("CompositorNodeDilateErode", dx, dy - 60)       # 縁の段差は揺れに数えない
     line_weight._set_dilate(inner, -max(1, int(round(2 * ss))))
     tree.links.new(present, inner.inputs[0])
@@ -466,7 +466,7 @@ def pale_color(tree, add, base, scene, dx, dy):
     明るさ 0.3 の灰色になり、橙などはほとんど動かない(2 乗では車の橙が少しサーモン寄りに
     戻った)。薄め 0 なら何もしない。
     """
-    p = float(getattr(scene, "fp_cel_pale", 0.15))
+    p = float(getattr(scene, "fp3_cel_pale", 0.15))
 
     def mixw(fac, col, x):
         n = add("CompositorNodeMixRGB", dx + x, dy)
@@ -545,9 +545,9 @@ def shadow2_mask(tree, add, rl, scene, dx, dy):
     src = compat.render_layer_socket(rl, ("AO", "Ambient Occlusion"))
     if src is None:
         return None
-    amount = float(getattr(scene, "fp_cel_shadow2_threshold", 0.5))
+    amount = float(getattr(scene, "fp3_cel_shadow2_threshold", 0.5))
     ss = 2.0 if scene.render.resolution_percentage == 200 else 1.0
-    px = max(1, int(round(getattr(scene, "fp_cel_softness", 3.0) * ss * 2)))
+    px = max(1, int(round(getattr(scene, "fp3_cel_softness", 3.0) * ss * 2)))
     bw = add("CompositorNodeRGBToBW", dx, dy)
     tree.links.new(src, bw.inputs[0])
     # 手元は少し強めにぼかす(瓦や板の溝の AO をまだらにしないため)
@@ -679,12 +679,12 @@ def light_socket_inner(tree, rl, scene, new_node, x0, y0, label, extra=None):
                 tree.links.new(v, n.inputs[i])
         return n
     chans = list(ns.outputs[:3])
-    # 影の形(shade_normal): 頂点カラーに書いた「体の大きな形」の向きを fp_cel_shape の割合で混ぜる。
+    # 影の形(shade_normal): 頂点カラーに書いた「体の大きな形」の向きを fp3_cel_shape の割合で混ぜる。
     # 書いていない所(fp_shade_k = 0)と物の外は法線のパスのまま
     from . import shade_normal
     sn = compat.render_layer_socket(rl, (shade_normal.AOV_N,))
     sk = compat.render_layer_socket(rl, (shade_normal.AOV_K,))
-    amount = float(getattr(scene, "fp_cel_shape", 1.0))
+    amount = float(getattr(scene, "fp3_cel_shape", 1.0))
     if sn is not None and sk is not None and amount > 0.0:
         ss = new_node("CompositorNodeSeparateColor", x0, y0 - 360)
         tree.links.new(sn, ss.inputs[0])
@@ -713,9 +713,9 @@ def light_socket_inner(tree, rl, scene, new_node, x0, y0, label, extra=None):
     sbw = new_node("CompositorNodeRGBToBW", x0 + 300, y0 - 150)
     tree.links.new(shd, sbw.inputs[0])
     cast = sbw.outputs[0]
-    # 落ちる影は大きくぼかしてから半分で切る(fp_cel_cast_smooth)。髪の毛先の影が胸や首にギザギザ・
+    # 落ちる影は大きくぼかしてから半分で切る(fp3_cel_cast_smooth)。髪の毛先の影が胸や首にギザギザ・
     # 点々で出た(ミク)。光をまとめてぼかすと面の向きの影まで丸くなるので、影のパスだけ
-    cast_px = float(getattr(scene, "fp_cel_cast_smooth", 60.0))
+    cast_px = float(getattr(scene, "fp3_cel_cast_smooth", 60.0))
     if cast_px > 0.0:
         ss = 2.0 if scene.render.resolution_percentage == 200 else 1.0
         cb = new_node("CompositorNodeBlur", x0 + 375, y0 - 150)
@@ -742,7 +742,7 @@ def light_socket_inner(tree, rl, scene, new_node, x0, y0, label, extra=None):
     light = m("ADD", norm.outputs[0], m("MULTIPLY", d.outputs[0], has.outputs[0], 750, -100).outputs[0], 900, -60)
     # 顔(AOV の B = 1)だけ光の取り方を変える。髪や帽子の落とす影が顔にまだらに落ち、
     # 面の向きだけでも頬や鼻に崩れた形の影が出た(v3.0 の作例調査)
-    face_mode = getattr(scene, "fp_cel_face", 'SHADOW')
+    face_mode = getattr(scene, "fp3_cel_face", 'SHADOW')
     if face_mode == 'SHADOW':
         return light.outputs[0], present
     face_light = dot.outputs[0] if face_mode == 'NO_CAST' else 1.0
@@ -835,9 +835,9 @@ def set_cel(scene, enable: bool) -> int:
     vl = bpy.context.view_layer
     ensure_shade_aov(scene, vl)
     ensure_light_passes(vl)
-    if getattr(scene, "fp_cel_rim", False) and not vl.use_pass_z:
+    if getattr(scene, "fp3_cel_rim", False) and not vl.use_pass_z:
         vl.use_pass_z = True                # リムは奥行きのパスで縁を見る
-    shadow2 = getattr(scene, "fp_cel_shadow2", 'NONE') == 'AO'
+    shadow2 = getattr(scene, "fp3_cel_shadow2", 'NONE') == 'AO'
     if shadow2 and not vl.use_pass_ambient_occlusion:
         vl.use_pass_ambient_occlusion = True
     # キャラと背景を分ける(キャラの日・光のリンク・キャラのマスク)。切ってあれば片付ける。
@@ -907,7 +907,7 @@ def set_cel(scene, enable: bool) -> int:
         if n.label == CEL_LABEL and n not in nodes:
             nodes.append(n)
     soft = smooth_light(tree, add, light, present, scene, 150, -300)
-    lit = math("GREATER_THAN", soft, float(getattr(scene, "fp_cel_threshold", 0.55)), 300, 0)
+    lit = math("GREATER_THAN", soft, float(getattr(scene, "fp3_cel_threshold", 0.55)), 300, 0)
 
     white = (1.0, 1.0, 1.0)
 
@@ -928,15 +928,15 @@ def set_cel(scene, enable: bool) -> int:
         base = mix(1.0, base, opaque(metal, 75, 240), "ADD", 190, 160)
         base.node.use_clamp = True
     pale = pale_color(tree, add, base, scene, 225, 140)
-    tint = tuple(getattr(scene, "fp_cel_shadow_color", (0.62, 0.62, 0.80)))
-    if getattr(scene, "fp_cel_shadow_style", 'ANIME') == 'ANIME':
+    tint = tuple(getattr(scene, "fp3_cel_shadow_color", (0.62, 0.62, 0.80)))
+    if getattr(scene, "fp3_cel_shadow_style", 'ANIME') == 'ANIME':
         # アニメの影色: 材質の色をその色自身(明るさを 1 にそろえたもの)の k 乗で掛けてから影の色を掛ける。
         # 鮮やかになり、色相は強い成分の側へ寄る(黄 -> 橙、肌 -> 赤み、緑 -> 青み)。灰色は動かない。
         # 掛け算と 1 にそろえる割り算はガンマに関係しないので、リニアのまま組める。
         # 影の色は暖色ほど「暖色の影」(赤紫)へ寄せる。赤紫 1 色では肌や金髪はアニメらしくなったが、
         # 灰色の壁が藤色、ザクのベージュが桃色がかった茶になった。青紫 1 色では肌がくすんだ
-        rich, warm = rich_color(tree, add, pale, float(getattr(scene, "fp_cel_shadow_rich", 0.5)), 375, 180)
-        warm_tint = tuple(getattr(scene, "fp_cel_shadow_warm", (0.72, 0.56, 0.82)))
+        rich, warm = rich_color(tree, add, pale, float(getattr(scene, "fp3_cel_shadow_rich", 0.5)), 375, 180)
+        warm_tint = tuple(getattr(scene, "fp3_cel_shadow_warm", (0.72, 0.56, 0.82)))
         tint = mix(1.0, rich, mix(warm, tint, warm_tint, "MIX", 410, 150), "MULTIPLY", 450, 120)
     cel = mix(lit, tint, white, "MIX", 450, 60)
     if shadow2:
@@ -944,36 +944,36 @@ def set_cel(scene, enable: bool) -> int:
         deep = shadow2_mask(tree, add, rl, scene, 150, -1100)
         if deep is not None:
             deep = math("MULTIPLY", deep, math("SUBTRACT", 1.0, lit, 450, -1100), 600, -1100)
-            tint2 = mix(1.0, tint, tuple(getattr(scene, "fp_cel_shadow2_color", (0.62, 0.58, 0.78))),
+            tint2 = mix(1.0, tint, tuple(getattr(scene, "fp3_cel_shadow2_color", (0.62, 0.58, 0.78))),
                         "MULTIPLY", 500, 40)
             cel = mix(deep, cel, tint2, "MIX", 550, 60)
     colored = mix(1.0, pale, cel, "MULTIPLY", 600, 100)
 
     sil = present
 
-    if getattr(scene, "fp_cel_rim", False):
+    if getattr(scene, "fp3_cel_rim", False):
         # 縁の帯(cel_light.rim_socket)を日なたの色 x リムの色で塗る
         from . import cel_light
         rim = cel_light.rim_socket(tree, rl, scene, add, extra.get("normal"), 300, -700)
         if rim is not None:
             # 光る: 日なたの色にリムの色をスクリーンで重ねる(白なら白く光る。日なたの側でも見える)
-            look = "SCREEN" if getattr(scene, "fp_cel_rim_style", 'LIT') == 'GLOW' else "MULTIPLY"
-            rim_col = mix(1.0, pale, tuple(getattr(scene, "fp_cel_rim_color", (1.0, 1.0, 1.0))), look, 600, 140)
+            look = "SCREEN" if getattr(scene, "fp3_cel_rim_style", 'LIT') == 'GLOW' else "MULTIPLY"
+            rim_col = mix(1.0, pale, tuple(getattr(scene, "fp3_cel_rim_color", (1.0, 1.0, 1.0))), look, 600, 140)
             fac = math("MULTIPLY", rim, sil, 750, -700)
             if cmask is not None:           # リムはキャラだけ(斜めの平らな壁が丸ごと白く飛んだ)
                 fac = math("MULTIPLY", fac, cmask, 800, -700)
             colored = mix(fac, colored, rim_col, "MIX", 700, 100)
 
-    if getattr(scene, "fp_cel_shadow_line", False):
+    if getattr(scene, "fp3_cel_shadow_line", False):
         # 影の境界: 日なたを広げた所 - 日なた。物の中だけ
         dil = add("CompositorNodeDilateErode", 450, -60)
-        line_weight._set_dilate(dil, max(1, int(round(getattr(scene, "fp_cel_shadow_line_width", 1.0) * ss))))
+        line_weight._set_dilate(dil, max(1, int(round(getattr(scene, "fp3_cel_shadow_line_width", 1.0) * ss))))
         tree.links.new(lit, dil.inputs[0])
         edge = math("SUBTRACT", dil.outputs[0], lit, 600, -60)
         edge = math("MULTIPLY", edge, sil, 750, -60)
         if cmask is not None:
             edge = math("MULTIPLY", edge, cmask, 800, -60)
-        colored = mix(edge, colored, tuple(getattr(scene, "fp_cel_shadow_line_color", (0.05, 0.2, 0.8))),
+        colored = mix(edge, colored, tuple(getattr(scene, "fp3_cel_shadow_line_color", (0.05, 0.2, 0.8))),
                       "MIX", 750, 100)
 
     # 線の絵は物の外が透過のことがある。白の上に重ねてから掛ける。掛けるときは線の絵を
@@ -984,10 +984,10 @@ def set_cel(scene, enable: bool) -> int:
         # 背景はレンダーの絵(場面の光の通常の陰影)のまま。キャラの所だけセルの色にして、線を掛ける。
         # 透過のフィルムで物の外が抜けている所だけ、空の色を後ろに敷く
         under = beauty
-        if getattr(scene, "fp_cel_sky", True):
+        if getattr(scene, "fp3_cel_sky", True):
             sky_n = add("CompositorNodeAlphaOver", 750, 260)
             st = _color_inputs(sky_n)
-            st[0].default_value = (*tuple(getattr(scene, "fp_cel_sky_color", (0.6, 0.76, 0.93)))[:3], 1.0)
+            st[0].default_value = (*tuple(getattr(scene, "fp3_cel_sky_color", (0.6, 0.76, 0.93)))[:3], 1.0)
             tree.links.new(beauty, st[1])
             under = sky_n.outputs[0]
         body = mix(cmask, opaque(under, 825, 260), colored, "MIX", 900, 60)
@@ -998,9 +998,9 @@ def set_cel(scene, enable: bool) -> int:
         tree.links.new(out, opaque_n.inputs["Image"])
         opaque_n.inputs["Alpha"].default_value = 1.0
         result = opaque_n.outputs[0]
-    elif getattr(scene, "fp_cel_sky", True):
+    elif getattr(scene, "fp3_cel_sky", True):
         # 物の外は空の色。線の絵(物の外にはみ出した輪郭)はその上に掛ける
-        sky = tuple(getattr(scene, "fp_cel_sky_color", (0.6, 0.76, 0.93)))
+        sky = tuple(getattr(scene, "fp3_cel_sky_color", (0.6, 0.76, 0.93)))
         body = mix(sil, sky, colored, "MIX", 900, 60)
         # 葉のかたまりの中に空がまだらに透けないよう、すき間を葉の色で埋める
         body, _gap = leaf_clump.fill_gaps(tree, add, rl, scene, body, 900, -400)
@@ -1050,9 +1050,9 @@ def wants_underlay(scene) -> bool:
     材質を選ぶと、葉のかたまりの中が白く塗られた(european-maple)。
     """
     from . import inner_line, leaf_clump, line_scale
-    return ((bool(getattr(scene, "fp_line_weight", False)) or line_scale.needed(scene)
+    return ((bool(getattr(scene, "fp3_line_weight", False)) or line_scale.needed(scene)
              or leaf_clump.needed(scene) or inner_line.needed(scene))
-            and getattr(scene, "fp_preview_mode", "NONE") in ("NONE", "MONO_LIGHT"))
+            and getattr(scene, "fp3_preview_mode", "NONE") in ("NONE", "MONO_LIGHT"))
 
 
 def set_underlay(scene, kind) -> int:
@@ -1091,7 +1091,7 @@ def set_underlay(scene, kind) -> int:
         tree.links.new(light, bw.inputs[0])
         lift = add("CompositorNodeMapRange", 150, 0)
         compat.set_node_value(lift, "use_clamp" if hasattr(lift, "use_clamp") else "clamp", True)
-        floor = max(0.0, min(0.9, float(getattr(scene, "fp_mono_floor", 0.25))))
+        floor = max(0.0, min(0.9, float(getattr(scene, "fp3_mono_floor", 0.25))))
         for name, val in (("From Min", 0.0), ("From Max", 1.0), ("To Min", floor), ("To Max", 1.0)):
             sock = lift.inputs.get(name)
             if sock is not None:
@@ -1209,11 +1209,11 @@ def layer_socket(tree, rl, scene, which, line_src=None):
     light, present = light_socket(tree, rl, scene, lambda t, dx, dy: add(t, dx, dy), 150, -200,
                                   LAYER_LABEL)
     soft = smooth_light(tree, add, light, present, scene, 300, -300)
-    dark = line_weight._math(tree, "LESS_THAN", x0 + 450, y0, b=float(getattr(scene, "fp_cel_threshold", 0.55)))
+    dark = line_weight._math(tree, "LESS_THAN", x0 + 450, y0, b=float(getattr(scene, "fp3_cel_threshold", 0.55)))
     dark.label = LAYER_LABEL
     tree.links.new(soft, dark.inputs[0])
     mask = line_weight._math(tree, "MULTIPLY", x0 + 600, y0)
     mask.label = LAYER_LABEL
     tree.links.new(dark.outputs[0], mask.inputs[0])
     tree.links.new(present, mask.inputs[1])
-    return set_alpha(tuple(getattr(scene, "fp_cel_shadow_color", (0.62, 0.62, 0.80))), mask.outputs[0], 750)
+    return set_alpha(tuple(getattr(scene, "fp3_cel_shadow_color", (0.62, 0.62, 0.80))), mask.outputs[0], 750)

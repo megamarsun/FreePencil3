@@ -6,8 +6,8 @@
 最初、線の感度とエッジ角度を振ったが、角度は効果ゼロだった
 (3条件でインク率が完全に一致 0.426%)。稜線量も同じくゼロ。
 理由は auto_setup.py:83-96 で、STEP0 の「おすすめ設定」が
-fp_sharp_auto / fp_min_island_area_pct / fp_ridge_amount を
-上書きしていたため。振るには fp_auto_sharp と fp_auto_merge を
+fp3_sharp_auto / fp3_min_island_area_pct / fp3_ridge_amount を
+上書きしていたため。振るには fp3_auto_sharp と fp3_auto_merge を
 切って自分で入れる必要がある。
 
 そこで振るのはこの2つにした。どちらもSTEP0の焼きに効く。
@@ -146,29 +146,29 @@ def main() -> None:
         dm.grey(meshes)
         stage(meshes)
         sc = bpy.context.scene
-        sc.fp_use_random_seed = False
-        sc.fp_color_seed = 42
-        sc.fp_enable_compositor_view = False
-        sc.fp_auto_detect_aov = False
-        sc.fp_auto_supersample = False
-        sc.fp_supersample = False
-        sc.fp_auto_white_preview = False
-        sc.fp_white_preview = True
+        sc.fp3_use_random_seed = False
+        sc.fp3_color_seed = 42
+        sc.fp3_enable_compositor_view = False
+        sc.fp3_auto_detect_aov = False
+        sc.fp3_auto_supersample = False
+        sc.fp3_supersample = False
+        sc.fp3_auto_white_preview = False
+        sc.fp3_white_preview = True
         # STEP0 のおすすめ設定に上書きさせない
-        sc.fp_auto_merge = False
-        sc.fp_auto_sharp = False
-        sc.fp_sharp_auto = True
-        sc.fp_min_island_area_pct = merge
-        sc.fp_ridge_amount = ridge
-        sc.fp_ridge_radius = RIDGE_RADIUS
+        sc.fp3_auto_merge = False
+        sc.fp3_auto_sharp = False
+        sc.fp3_sharp_auto = True
+        sc.fp3_min_island_area_pct = merge
+        sc.fp3_ridge_amount = ridge
+        sc.fp3_ridge_radius = RIDGE_RADIUS
         sc.fp_curve_blur = blur
         bpy.ops.object.select_all(action="DESELECT")
         for o in meshes:
             o.select_set(True)
         bpy.context.view_layer.objects.active = meshes[0]
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        sc.fp_white_preview = True
-        sc.fp_line_sensitivity = sens
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        sc.fp3_white_preview = True
+        sc.fp3_line_sensitivity = sens
 
         sc.render.engine = fp_batch.eevee_engine()
         sc.eevee.taa_render_samples = 32
@@ -184,7 +184,7 @@ def main() -> None:
         # 陰影は最後の1回だけでよい(条件で変わらない)
         if not (OUT / "shade.png").exists():
             sc.use_nodes = False
-            sc.fp_white_preview = False
+            sc.fp3_white_preview = False
             fp_batch.render_still(sc, OUT / "shade.png", 1)
         rows.append({"tag": tag, "sens": sens, "merge": merge,
                      "ridge": ridge, "blur": blur})

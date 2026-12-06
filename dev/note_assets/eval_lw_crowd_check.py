@@ -53,14 +53,14 @@ def say(m):
 
 
 def common(sc):
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
     # 出荷どおり: 細線化 ON (pct=200)。アドオンが太さを pct/200 で割る
-    sc.fp_auto_supersample = True
-    sc.fp_color_seed = 42
-    sc.fp_white_preview = True
-    sc.fp_auto_style = 'WEIGHTED'    # STEP0 が強弱・14度・稜線0.45・しきい値計測を入れる
+    sc.fp3_auto_supersample = True
+    sc.fp3_color_seed = 42
+    sc.fp3_white_preview = True
+    sc.fp3_auto_style = 'WEIGHTED'    # STEP0 が強弱・14度・稜線0.45・しきい値計測を入れる
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 24
     sc.render.resolution_x = sc.render.resolution_y = RES
@@ -85,9 +85,9 @@ def setup_and_measure(objs):
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
-    bpy.ops.freepencil.measure_line_weight()
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
+    bpy.ops.fp3.measure_line_weight()
 
 
 def shoot_variants(prefix):
@@ -99,9 +99,9 @@ def shoot_variants(prefix):
         sc.fp_lw_tone = tone
         sc.fp_lw_ao_blur = blur
         sc.fp_lw_deep_thick = deep
-        bpy.ops.freepencil.measure_line_weight()
-        bpy.ops.freepencil2.link_button()
-        sc.fp_white_preview = True
+        bpy.ops.fp3.measure_line_weight()
+        bpy.ops.fp3.generate_node()
+        sc.fp3_white_preview = True
         assert sc.render.resolution_percentage == 200
         fp_batch.render_still(sc, OUT / f"{prefix}_{tag}.png", 1)
     line_weight.LEVELS = orig

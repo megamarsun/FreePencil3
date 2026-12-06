@@ -126,11 +126,11 @@ bpy.ops.wm.open_mainfile(filepath=str(PRE))
 sc = bpy.context.scene
 sc.render.resolution_x, sc.render.resolution_y = RES, RES * 9 // 16
 sc.eevee.taa_render_samples = 16
-sc.fp_auto_style = STYLE
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+sc.fp3_auto_style = STYLE
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 print(f"@@@ px {PX}: 島 {STATS['before']} -> {STATS['after']}(のべ {STATS['objs']} 回)", flush=True)
-sc.fp_preview_mode = "WHITE"
-bpy.ops.freepencil2.link_button()
+sc.fp3_preview_mode = "WHITE"
+bpy.ops.fp3.generate_node()
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"lod{int(PX)}.blend"))
 sc.render.filepath = str(OUT / f"lod{int(PX)}.png")
 bpy.ops.render.render(write_still=True)

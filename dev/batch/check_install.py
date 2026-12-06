@@ -31,9 +31,9 @@ MODULE = "bl_ext.user_default.freepencil3"
 import bpy  # noqa: E402
 
 rec = {"phase": PHASE, "blender": bpy.app.version_string}
-PROPS = ("fp_auto_style", "fp_preview_mode", "fp_lw_strength", "fp_lw_far_amount", "fp_lw_relief",
-         "fp_fine_lines", "fp_line_weight", "fp_file_output", "fp_lw_far", "fp_lw_dense",
-         "fp_lw_stripe_fade", "fp_white_preview", "fp_supersample")
+PROPS = ("fp3_auto_style", "fp3_preview_mode", "fp3_lw_strength", "fp3_lw_far_amount", "fp3_lw_relief",
+         "fp3_fine_lines", "fp3_line_weight", "fp3_file_output", "fp3_lw_far", "fp3_lw_dense",
+         "fp3_lw_stripe_fade", "fp3_white_preview", "fp3_supersample")
 
 
 def render(name):
@@ -47,7 +47,7 @@ def props():
     sc = bpy.context.scene
     d = {k: (round(getattr(sc, k), 4) if isinstance(getattr(sc, k, None), float) else getattr(sc, k, None))
          for k in PROPS if hasattr(sc, k)}
-    d["paint_as"] = {o.name: getattr(o, "fp_paint_as", None) for o in sc.objects if o.type == "MESH"}
+    d["paint_as"] = {o.name: getattr(o, "fp3_paint_as", None) for o in sc.objects if o.type == "MESH"}
     return d
 
 
@@ -75,7 +75,7 @@ try:
         rec["loaded"] = mod is not None
         if mod is not None:
             rec["version"] = list(mod.ADDON_VERSION)
-            rec["panel"] = bpy.types.FREEPENCIL_PT_LINE.bl_label
+            rec["panel"] = bpy.types.FREEPENCIL3_PT_LINE.bl_label
     elif PHASE == "make":
         bpy.ops.wm.read_homefile(use_empty=True)
         sc = bpy.context.scene
@@ -93,15 +93,15 @@ try:
         sc.collection.objects.link(lt)
         lt.rotation_euler = (math.radians(45), 0, math.radians(30))
         sc.render.resolution_x, sc.render.resolution_y = 480, 270
-        for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+        for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
             if hasattr(sc, p_):
                 setattr(sc, p_, False)
-        sc.fp_color_seed = 3
+        sc.fp3_color_seed = 3
         select_meshes()
-        if arg("--style") and hasattr(sc, "fp_auto_style"):
-            sc.fp_auto_style = arg("--style")
+        if arg("--style") and hasattr(sc, "fp3_auto_style"):
+            sc.fp3_auto_style = arg("--style")
         bpy.ops.wm.save_as_mainfile(filepath=arg("--blend"))
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         render(arg("--name", "made"))
         bpy.ops.wm.save_mainfile()
         rec["props"] = props()
@@ -109,23 +109,23 @@ try:
         bpy.ops.wm.open_mainfile(filepath=arg("--blend"))
         rec["props_open"] = props()
         render("opened_untouched")
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_node()
         render("after_step3")
         select_meshes()
-        bpy.context.scene.fp_auto_style = "PRECISE"
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        bpy.context.scene.fp3_auto_style = "PRECISE"
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         render("after_step0_precise")
         rec["props_after"] = props()
     elif PHASE == "tweak":
         bpy.ops.wm.open_mainfile(filepath=arg("--blend"))
         sc = bpy.context.scene
-        sc.fp_preview_mode = "MONO_LIGHT"
-        sc.fp_lw_strength = 0.8
-        sc.fp_lw_far_amount = 0.5
-        sc.fp_lw_relief = 0.7
-        sc.fp_file_output = True
-        bpy.data.objects["Cube"].fp_paint_as = "CHARA"
-        bpy.ops.freepencil2.link_button()
+        sc.fp3_preview_mode = "MONO_LIGHT"
+        sc.fp3_lw_strength = 0.8
+        sc.fp3_lw_far_amount = 0.5
+        sc.fp3_lw_relief = 0.7
+        sc.fp3_file_output = True
+        bpy.data.objects["Cube"].fp3_paint_as = "CHARA"
+        bpy.ops.fp3.generate_node()
         render("before_save")
         rec["props"] = props()
         bpy.ops.wm.save_mainfile()
@@ -133,7 +133,7 @@ try:
         bpy.ops.wm.open_mainfile(filepath=arg("--blend"))
         rec["props"] = props()
         render("reopened_untouched")
-        bpy.context.scene.fp_lw_strength = 0.4
+        bpy.context.scene.fp3_lw_strength = 0.4
         render("reopened_slider")
         rec["props_after_slider"] = props()
 except Exception:             # noqa: BLE001

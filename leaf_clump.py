@@ -1,4 +1,4 @@
-"""木の葉をかたまりで描く(v3.0)。シーンの fp_leaf_clump。STEP0 が葉の材質を見つけたら入れる。
+"""木の葉をかたまりで描く(v3.0)。シーンの fp3_leaf_clump。STEP0 が葉の材質を見つけたら入れる。
 
 葉を透明の模様(葉の形に抜いた絵)で描いた木は、葉が数画素の大きさで何千枚も重なり、
 どのチャンネルでも葉 1 枚ごとに線が出て、木が真っ黒な影絵になった(tree_autumn。チャンネルを
@@ -145,7 +145,7 @@ def leaf_materials(objs) -> list:
 
 
 def needed(scene) -> bool:
-    return bool(getattr(scene, "fp_leaf_clump", False))
+    return bool(getattr(scene, "fp3_leaf_clump", False))
 
 
 def ensure_aov(scene, view_layer) -> int:

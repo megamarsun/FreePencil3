@@ -174,22 +174,22 @@ def main():
     stage(objs)
 
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = False
-    sc.fp_auto_hashed = AUTO_HASHED
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = False
+    sc.fp3_auto_hashed = AUTO_HASHED
 
     before = {o.name: o.data.materials[0].blend_method for o in objs}
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     after = {o.name: o.data.materials[0].blend_method for o in objs}
 
     print(f"@@@ BLEND→HASHED変換 = {'ON' if AUTO_HASHED else 'OFF'}", flush=True)

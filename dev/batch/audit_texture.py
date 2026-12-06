@@ -79,7 +79,7 @@ def scene_setup():
     sc.collection.objects.link(lt)
     sc.render.resolution_x, sc.render.resolution_y = 640, 360
     sc.eevee.taa_render_samples = 8
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view"):
         setattr(sc, p_, False)
     bpy.ops.object.select_all(action="DESELECT")
     plate.select_set(True)
@@ -112,26 +112,26 @@ for style in ("PRECISE", "WEIGHTED", "BACKGROUND"):
         sc, plate, box = scene_setup()
         split_img = make_image("split", split_pattern)
         mask_img = make_image("halfwhite", half_white)
-        sc.fp_auto_style = style
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        sc.fp_preview_mode = "WHITE"
+        sc.fp3_auto_style = style
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        sc.fp3_preview_mode = "WHITE"
         shot(sc, f"{style}_0_step0")
         plug(plate, "line_texture", split_img)
         plug(box, "mask_texture", mask_img)
         shot(sc, f"{style}_1_plugged")
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_node()
         shot(sc, f"{style}_2_step3")
-        bpy.ops.freepencil4.link_button()
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_aov()
+        bpy.ops.fp3.generate_node()
         shot(sc, f"{style}_3_step23")
-        sc.fp_preview_mode = "CEL"
+        sc.fp3_preview_mode = "CEL"
         shot(sc, f"{style}_4_cel")
-        sc.fp_preview_mode = "WHITE"
+        sc.fp3_preview_mode = "WHITE"
         bpy.ops.object.select_all(action="DESELECT")
         plate.select_set(True)
         box.select_set(True)
         bpy.context.view_layer.objects.active = plate
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         shot(sc, f"{style}_5_step0_again")
         bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"{style}.blend"))
     except Exception:                                            # noqa: BLE001

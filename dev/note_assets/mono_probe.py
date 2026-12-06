@@ -41,9 +41,9 @@ lt = bpy.data.objects.new("L", bpy.data.lights.new("L", "SUN"))
 sc.collection.objects.link(lt)
 lt.rotation_euler = (math.radians(40), 0, math.radians(30))
 sc.render.resolution_x, sc.render.resolution_y = 480, 360
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     setattr(sc, p_, False)
-sc.fp_auto_style = 'WEIGHTED'
+sc.fp3_auto_style = 'WEIGHTED'
 bpy.ops.object.select_all(action="DESELECT")
 mk.select_set(True)
 bpy.context.view_layer.objects.active = mk
@@ -54,18 +54,18 @@ log = []
 def shot(tag):
     sc.render.filepath = str(OUT / f"{len(log):02d}_{tag}.png")
     bpy.ops.render.render(write_still=True)
-    log.append(f"{len(log):02d}_{tag}: mode={sc.fp_preview_mode} white_flag={sc.fp_white_preview}")
+    log.append(f"{len(log):02d}_{tag}: mode={sc.fp3_preview_mode} white_flag={sc.fp3_white_preview}")
     print("@@@", log[-1], flush=True)
 
 
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-sc.fp_preview_mode = 'MONO_LIGHT'
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+sc.fp3_preview_mode = 'MONO_LIGHT'
 shot("mono_default")
-sc.fp_mono_floor = 0.55
+sc.fp3_mono_floor = 0.55
 shot("mono_floor055")
-sc.fp_mono_floor = 0.25
-sc.fp_line_weight = False
-bpy.ops.freepencil2.link_button()
+sc.fp3_mono_floor = 0.25
+sc.fp3_line_weight = False
+bpy.ops.fp3.generate_node()
 shot("mono_noweight")
 (OUT / "log.txt").write_text(chr(10).join(log), encoding="utf-8")
 raise SystemExit

@@ -198,13 +198,13 @@ def one(tag, make, dist_frac, w):
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
     o = make()
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_preview_mode = 'NONE'
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_preview_mode = 'NONE'
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.shade_smooth()
     rounds = paint(o, dist_frac, w)

@@ -263,11 +263,11 @@ def main():
     obj, info = build_grid()
     add_camera()
 
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
 
     # STEP1(塗り分け)は通さない。色は自分で置いてある
     fp_core.setup_aov(scene, vl)

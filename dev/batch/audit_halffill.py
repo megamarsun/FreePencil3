@@ -36,14 +36,14 @@ sc.collection.objects.link(cam)
 sc.camera = cam
 sc.render.resolution_x, sc.render.resolution_y = 480, 480
 sc.eevee.taa_render_samples = 8
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view"):
     setattr(sc, p_, False)
-sc.fp_auto_style = "PRECISE"
+sc.fp3_auto_style = "PRECISE"
 bpy.ops.object.select_all(action="DESELECT")
 plate.select_set(True)
 bpy.context.view_layer.objects.active = plate
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-sc.fp_preview_mode = "WHITE"
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+sc.fp3_preview_mode = "WHITE"
 
 # 頂点ペイントのように: x <= 0 の頂点の角を全部赤、他を青(境目の列 x=0 は両側の面で赤)
 me = plate.data
@@ -72,7 +72,7 @@ def colors(name):
     sh.light = "FLAT"
     sh.color_type = "VERTEX"
     me.color_attributes.active_color = me.color_attributes["mecha_color"]
-    keep_mode = sc.fp_preview_mode
+    keep_mode = sc.fp3_preview_mode
     sc.render.use_compositing = False
     shot(name)
     sc.render.use_compositing = True
@@ -87,12 +87,12 @@ bpy.ops.object.mode_set(mode="OBJECT")
 for v in me.vertices:
     v.select = abs(v.co.x) < 1e-4
 bpy.ops.object.mode_set(mode="EDIT")
-sc.fp_color_type = "mecha_color"
+sc.fp3_color_type = "mecha_color"
 import bmesh
 _bm = bmesh.from_edit_mesh(me)
 print("@@@ dbg layers color", list(_bm.loops.layers.color.keys()), "float", list(_bm.loops.layers.float_color.keys()),
       "sel", sum(1 for v in _bm.verts if v.select), flush=True)
-res = bpy.ops.freepencil5.link_button()
+res = bpy.ops.fp3.half_fill()
 bpy.ops.object.mode_set(mode="OBJECT")
 print("@@@ half fill", res, flush=True)
 shot("B_lines_after")

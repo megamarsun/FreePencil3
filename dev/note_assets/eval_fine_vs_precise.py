@@ -46,11 +46,11 @@ def prep(path):
     dm.grey(meshes)
     esa.stage(meshes)
     sc = bpy.context.scene
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
-    sc.fp_white_preview = True
+    sc.fp3_color_seed = 42
+    sc.fp3_white_preview = True
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 16
     sc.render.resolution_x = sc.render.resolution_y = RES
@@ -73,17 +73,17 @@ def main():
         name = Path(m["path"]).stem[:20]
         for style, tag in (('PRECISE', "precise"), ('BACKGROUND', "bg")):
             sc, meshes = prep(m["path"])
-            sc.fp_auto_style = style
-            bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-            sc.fp_white_preview = True
+            sc.fp3_auto_style = style
+            bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+            sc.fp3_white_preview = True
             if style == 'PRECISE':
                 fp_batch.render_still(sc, OUT / f"{name}_precise.png", 1)
                 print(f"@@@ {name} precise", esa.measure(OUT / f'{name}_precise.png'), flush=True)
             else:
                 for k in (0.0, 0.35, 1.0):
-                    sc.fp_fine_lines = k
-                    bpy.ops.freepencil2.link_button()
-                    sc.fp_white_preview = True
+                    sc.fp3_fine_lines = k
+                    bpy.ops.fp3.generate_node()
+                    sc.fp3_white_preview = True
                     p = OUT / f"{name}_bg{k:g}.png"
                     fp_batch.render_still(sc, p, 1)
                     print(f"@@@ {name} bg fine={k:g}", esa.measure(p), flush=True)

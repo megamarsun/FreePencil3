@@ -131,18 +131,18 @@ def one(tag, kind, ref, mode, models):
         if not meshes:
             return None
 
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
-    # STEP0 のおすすめ設定は fp_sharp_auto を True に戻すので切る
-    scene.fp_auto_sharp = False
-    scene.fp_sharp_auto = (deg is None)
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
+    # STEP0 のおすすめ設定は fp3_sharp_auto を True に戻すので切る
+    scene.fp3_auto_sharp = False
+    scene.fp3_sharp_auto = (deg is None)
     if deg is not None:
-        scene.fp_sharp_edges = deg
+        scene.fp3_sharp_edges = deg
     scene.fp_curve_blur = blur
     scene.fp_curve_blur_angle = 25.0
 
@@ -150,7 +150,7 @@ def one(tag, kind, ref, mode, models):
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     fit_camera(meshes)
     scene.render.engine = fp_batch.eevee_engine()

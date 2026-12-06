@@ -31,8 +31,8 @@ def setup():
     sp = area.spaces[0]
     # 利用者と同じ手順: STEP3 の「コンポジタープレビューを有効化」で入れる
     with bpy.context.temp_override(window=win, area=area, screen=win.screen):
-        bpy.context.scene.fp_enable_compositor_view = False
-        bpy.context.scene.fp_enable_compositor_view = True
+        bpy.context.scene.fp3_enable_compositor_view = False
+        bpy.context.scene.fp3_enable_compositor_view = True
     sp.region_3d.view_perspective = 'CAMERA'
     sp.overlay.show_overlays = False
     region = next(r for r in area.regions if r.type == 'WINDOW')
@@ -59,7 +59,7 @@ def tick():
         bpy.ops.wm.quit_blender()
         return None
     mode, scale = STEPS[state["i"]]
-    sc.fp_preview_mode = mode
+    sc.fp3_preview_mode = mode
     if scale == "sun":
         import math
         sun = next(o for o in sc.objects if o.type == 'LIGHT')
@@ -68,17 +68,17 @@ def tick():
         return 0.5
     for o in sc.objects:
         if o.type == 'MESH':
-            o.fp_line_scale = 1.0
+            o.fp3_line_scale = 1.0
     target = sc.objects.get("Monkey") or max((o for o in sc.objects if o.type == 'MESH'),
                                               key=lambda o: o.dimensions.length)
-    target.fp_line_scale = scale
+    target.fp3_line_scale = scale
     state["wait"] = 12                      # 6 秒待つ(シェーダーとコンポジタの更新)
     return 0.5
 
 
 def start():
-    bpy.context.scene.fp_cel_sky = True          # 保存したファイルは「空なし」の手順の後
-    bpy.context.scene.fp_cel_shadow_line = False
+    bpy.context.scene.fp3_cel_sky = True          # 保存したファイルは「空なし」の手順の後
+    bpy.context.scene.fp3_cel_shadow_line = False
     setup()
     bpy.app.timers.register(tick, first_interval=3.0)
     return None

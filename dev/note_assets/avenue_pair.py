@@ -46,11 +46,11 @@ for style, name in (("PRECISE", "precise"), ("BACKGROUND", "background")):
         cam.data.shift_y = 0.0
         cam_path.bake(sc, cam, cam_path.parse(arg("--bake-keys")), int(arg("--frames", "288")))
         print("@@@ baked camera keys", sc.frame_start, sc.frame_end, flush=True)
-    sc.fp_auto_style = style
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")       # STEP0 だけ。そのあと何も変えない
+    sc.fp3_auto_style = style
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")       # STEP0 だけ。そのあと何も変えない
     print("@@@", style, {k: round(float(getattr(sc, k)), 3) for k in
-                         ("fp_lw_far_amount", "fp_lw_relief", "fp_lw_strength", "fp_fine_lines")},
-          "preview", sc.fp_preview_mode, "supersample", sc.fp_supersample, flush=True)
+                         ("fp3_lw_far_amount", "fp3_lw_relief", "fp3_lw_strength", "fp3_fine_lines")},
+          "preview", sc.fp3_preview_mode, "supersample", sc.fp3_supersample, flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"{name}.blend"))
     sc.render.filepath = str(OUT / f"{name}.png")
     bpy.ops.render.render(write_still=True)

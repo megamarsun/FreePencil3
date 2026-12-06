@@ -48,19 +48,19 @@ def run(floor, ridge, radius, tag):
         w=bpy.data.worlds.new("W"); w.use_nodes=True; sc.world=w
         lt=bpy.data.lights.new("K",type="SUN"); lo=bpy.data.objects.new("K",lt)
         sc.collection.objects.link(lo); lo.rotation_euler=(math.radians(62),0,math.radians(40))
-        for p in ("fp_use_random_seed","fp_enable_compositor_view",
-                  "fp_auto_detect_aov","fp_auto_white_preview","fp_auto_supersample"):
+        for p in ("fp3_use_random_seed","fp3_enable_compositor_view",
+                  "fp3_auto_detect_aov","fp3_auto_white_preview","fp3_auto_supersample"):
             setattr(sc,p,False)
-        sc.fp_white_preview=True; sc.fp_supersample=False
-        sc.fp_auto_split_floor=floor
-        sc.fp_auto_merge=False
-        sc.fp_min_island_area_pct=1.0
-        sc.fp_ridge_amount=ridge
-        sc.fp_ridge_radius=radius
+        sc.fp3_white_preview=True; sc.fp3_supersample=False
+        sc.fp3_auto_split_floor=floor
+        sc.fp3_auto_merge=False
+        sc.fp3_min_island_area_pct=1.0
+        sc.fp3_ridge_amount=ridge
+        sc.fp3_ridge_radius=radius
         bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
         bpy.context.view_layer.objects.active=o
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        sc.fp_white_preview=True
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        sc.fp3_white_preview=True
         sc.render.engine=fp_batch.eevee_engine(); sc.eevee.taa_render_samples=16
         sc.render.resolution_percentage=100
         sc.render.resolution_x=2400; sc.render.resolution_y=2400

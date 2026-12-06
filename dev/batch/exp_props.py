@@ -30,7 +30,7 @@ for case in args[2:]:
     props._write_quiet(sc, vals)
     modes = os.environ.get("FP_MODES", "WHITE").split(",")
     for mode in modes:
-        sc.fp_preview_mode = mode
+        sc.fp3_preview_mode = mode
         props._rebuild_step3(bpy.context)
         sc.render.filepath = str(out / (f"{name}.png" if len(modes) == 1 else f"{name}_{mode}.png"))
         bpy.ops.render.render(write_still=True)

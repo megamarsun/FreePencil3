@@ -45,26 +45,26 @@ for style in ("PRECISE", "WEIGHTED", "BACKGROUND"):
     sc.collection.objects.link(lt)
     lt.rotation_euler = (math.radians(45), 0, math.radians(30))
     sc.render.resolution_x, sc.render.resolution_y = 480, 270
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 3
+    sc.fp3_color_seed = 3
     bpy.ops.object.select_all(action="DESELECT")
     for o in (mk, cb):
         o.select_set(True)
     bpy.context.view_layer.objects.active = mk
-    sc.fp_auto_style = style
+    sc.fp3_auto_style = style
     blend = OUT / f"{style}.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(blend))
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_file_output = True
-    for k in ("fp_fo_line", "fp_fo_color", "fp_fo_light", "fp_fo_shadow"):
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_file_output = True
+    for k in ("fp3_fo_line", "fp3_fo_color", "fp3_fo_light", "fp3_fo_shadow"):
         setattr(sc, k, True)
-    bpy.ops.freepencil2.link_button()
+    bpy.ops.fp3.generate_node()
     bpy.ops.wm.save_mainfile()
-    rec = {"style": style, "supersample": sc.fp_supersample,
+    rec = {"style": style, "supersample": sc.fp3_supersample,
            "res": [sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage]}
     try:
-        rec["result"] = sorted(bpy.ops.freepencil.render_cameras())
+        rec["result"] = sorted(bpy.ops.fp3.render_cameras())
     except Exception as e:      # noqa: BLE001
         rec["error"] = str(e)[:400]
     files = sorted(p.relative_to(OUT) for p in (OUT / "camera_renders").rglob("*") if p.is_file())

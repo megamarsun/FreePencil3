@@ -198,7 +198,7 @@ tree.links.new(final, opaque.inputs["Image"])
 opaque.inputs["Alpha"].default_value = 1.0
 final = opaque.outputs[0]
 tree.links.new(final, target)
-sc.fp_preview_mode = "WHITE"
+sc.fp3_preview_mode = "WHITE"
 sc.render.resolution_x = RES
 sc.render.resolution_y = RES * 9 // 16
 if arg("--save"):

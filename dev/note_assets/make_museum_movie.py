@@ -276,25 +276,25 @@ def main():
     cam = make_camera(depth, end_y)
     say(f"面 合計 {sum(len(o.data.polygons) for o in meshes):,}")
 
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
     # 白飛ばしではなく陰影のみ。ディフューズ直接光をグレースケール化
     # して PRO ノードの下地にする(fp_core.set_mono_light_preview)
-    sc.fp_preview_mode = 'MONO_LIGHT'
-    sc.fp_mono_floor = 0.30
+    sc.fp3_preview_mode = 'MONO_LIGHT'
+    sc.fp3_mono_floor = 0.30
     # 2倍レンダは render_still 側で行う。両方でやると絵が半分の大きさで
     # 焼かれる(過去に踏んだ)
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
     fp_batch.select_meshes()
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     # STEP0 がプレビュー種別を戻すことがあるので後から立て直す
-    sc.fp_auto_white_preview = False
-    sc.fp_preview_mode = 'MONO_LIGHT'
-    sc.fp_mono_floor = 0.30
-    say(f"STEP0 完了 / プレビュー={sc.fp_preview_mode}")
+    sc.fp3_auto_white_preview = False
+    sc.fp3_preview_mode = 'MONO_LIGHT'
+    sc.fp3_mono_floor = 0.30
+    say(f"STEP0 完了 / プレビュー={sc.fp3_preview_mode}")
 
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 32

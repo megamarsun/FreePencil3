@@ -43,9 +43,9 @@ MODELS_JSON = Path(arg("--models", str(HERE.parent / "batch" / "out" /
 T0 = time.time()
 
 CONDS = [
-    ("before", {"fp_min_island_area_pct": 0.02, "fp_ridge_amount": 0.0}),
-    ("after", {"fp_min_island_area_pct": 1.0, "fp_ridge_amount": 0.25,
-               "fp_ridge_radius": 0.08}),
+    ("before", {"fp3_min_island_area_pct": 0.02, "fp3_ridge_amount": 0.0}),
+    ("after", {"fp3_min_island_area_pct": 1.0, "fp3_ridge_amount": 0.25,
+               "fp3_ridge_radius": 0.08}),
 ]
 
 
@@ -97,18 +97,18 @@ def one(name, blend, cond, overrides):
     fp_batch.apply_white_material(meshes)
     fp_batch.setup_camera_and_light()
 
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_preview_mode = 'NONE'
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_preview_mode = 'NONE'
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
     # STEP0 のおすすめが上書きしないよう、比較する項目だけ手で持つ
-    sc.fp_auto_merge = False
+    sc.fp3_auto_merge = False
 
     sel = fp_batch.select_meshes()
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     # STEP0 のあとに置く。STEP1 はもう走っているので塗り直す
     for k, v in overrides.items():
         setattr(sc, k, v)
@@ -116,7 +116,7 @@ def one(name, blend, cond, overrides):
     for o in sel:
         o.select_set(True)
     bpy.context.view_layer.objects.active = sel[0]
-    bpy.ops.freepencil.auto_vertex_color("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_vertex_color("EXEC_DEFAULT")
 
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 24

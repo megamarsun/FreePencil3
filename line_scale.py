@@ -1,4 +1,4 @@
-"""物ごとの線の太さ(v2.9)。オブジェクトの「線の太さ(倍)」fp_line_scale。
+"""物ごとの線の太さ(v2.9)。オブジェクトの「線の太さ(倍)」fp3_line_scale。
 
   0    その物の線を出さない
   0..1 薄くする(細く見える)
@@ -40,7 +40,7 @@ def _objects(scene):
 
 def needed(scene) -> bool:
     """1 以外の物があるときだけ挿す(全部 1 なら今までと同じ絵のまま)。"""
-    return any(abs(float(getattr(o, "fp_line_scale", 1.0)) - 1.0) > 1e-4
+    return any(abs(float(getattr(o, "fp3_line_scale", 1.0)) - 1.0) > 1e-4
                for o in _objects(scene) if o.type == 'MESH')
 
 
@@ -63,7 +63,7 @@ def ensure_aov(scene, view_layer) -> int:
                 continue
             attr = nodes.new("ShaderNodeAttribute")
             attr.attribute_type = 'OBJECT'
-            attr.attribute_name = "fp_line_scale"
+            attr.attribute_name = "fp3_line_scale"
             div = nodes.new("ShaderNodeMath")
             div.operation = 'DIVIDE'
             div.inputs[1].default_value = 4.0

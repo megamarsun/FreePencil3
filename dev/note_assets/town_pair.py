@@ -64,13 +64,13 @@ for style in STYLES:
                 sc.camera.keyframe_insert("location", frame=f)
                 sc.camera.keyframe_insert("rotation_euler", frame=f)
             sc.frame_set(1)
-        sc.fp_auto_style = style
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")          # STEP0 だけ
+        sc.fp3_auto_style = style
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")          # STEP0 だけ
         print("@@@", style, "STEP0", {k: round(float(getattr(sc, k)), 3) for k in
-                                       ("fp_lw_far_amount", "fp_lw_relief", "fp_lw_strength", "fp_fine_lines")},
+                                       ("fp3_lw_far_amount", "fp3_lw_relief", "fp3_lw_strength", "fp3_fine_lines")},
               flush=True)
-        sc.fp_mono_floor = 0.55
-        sc.fp_preview_mode = "MONO_LIGHT"
+        sc.fp3_mono_floor = 0.55
+        sc.fp3_preview_mode = "MONO_LIGHT"
         bpy.ops.wm.save_as_mainfile(filepath=str(src))
     st.FRAMES = 720
     st.moving_cars(sc)

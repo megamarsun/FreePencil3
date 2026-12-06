@@ -1,4 +1,4 @@
-"""奥の扱い(fp_lw_far / far_sens / far_fade)の実装を町の .blend で撮って確かめる。
+"""奥の扱い(fp3_lw_far / far_sens / far_fade)の実装を町の .blend で撮って確かめる。
 
 eval_far_ideas.py の合成(width_sens3 / width_sens3_fade)と同じ絵に
 なるかを、実装したノードで撮って並べる。
@@ -57,16 +57,16 @@ def main():
     length = bpy.data.objects["FP_ground"].location.y * 2.0
     # 距離はしきい値と一緒に測る(通りの真ん中で)
     aim(cam, FRAMES_TOTAL // 2, length)
-    bpy.ops.freepencil.measure_line_weight()
-    say(f"奥の距離 {sc.fp_lw_far_start:.1f} .. {sc.fp_lw_far_end:.1f}  "
-        f"しきい値 {[round(getattr(sc, f'fp_lw_e{i}'), 4) for i in range(1, 5)]}")
+    bpy.ops.fp3.measure_line_weight()
+    say(f"奥の距離 {sc.fp3_lw_far_start:.1f} .. {sc.fp3_lw_far_end:.1f}  "
+        f"しきい値 {[round(getattr(sc, f'fp3_lw_e{i}'), 4) for i in range(1, 5)]}")
     from freepencil3 import compat, line_weight
     for far, sens, fade in SETS:
-        sc.fp_lw_far = far
-        sc.fp_lw_far_sens = sens
-        sc.fp_lw_far_fade = fade
-        bpy.ops.freepencil2.link_button()
-        sc.fp_preview_mode = 'MONO_LIGHT'
+        sc.fp3_lw_far = far
+        sc.fp3_lw_far_sens = sens
+        sc.fp3_lw_far_fade = fade
+        bpy.ops.fp3.generate_node()
+        sc.fp3_preview_mode = 'MONO_LIGHT'
         tree = compat.get_compositor_tree(sc)
         taps = sorted({n.get("fp_tap") for n in tree.nodes if n.get("fp_tap")})
         gnode = next(n for n in tree.nodes if n.type == "GROUP")

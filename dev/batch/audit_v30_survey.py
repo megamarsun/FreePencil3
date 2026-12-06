@@ -1,7 +1,7 @@
 """v3.0 の出発点: いろんな作例に今の STEP0 をそのままかけて、欠点を探す。
 
   blender -b --factory-startup --python audit_v30_survey.py -- [--out out/v30_survey] [--res 1280]
-      [--only tank,bridge] [--blends a_clean.blend,b_clean.blend] [--props fp_auto_shells=0]
+      [--only tank,bridge] [--blends a_clean.blend,b_clean.blend] [--props fp3_auto_shells=0]
 
 --blends を付けると、BlenderKit の代わりにカメラと日が置いてある場面(MMD の *_clean.blend など)を開く。
 
@@ -116,7 +116,7 @@ def stage(name, yaw, pitch):
         sc = bpy.context.scene
         sc.render.resolution_x, sc.render.resolution_y = RES, RES * 9 // 16
         sc.render.resolution_percentage = 100
-        for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+        for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
             setattr(sc, p_, False)
         return sc, [o for o in sc.objects if o.type == "MESH" and not o.hide_render and len(o.data.polygons)]
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -162,7 +162,7 @@ def stage(name, yaw, pitch):
     sun.rotation_euler = (math.radians(50), 0, math.radians(yaw + 35))
     sc.collection.objects.link(sun)
     sc.eevee.taa_render_samples = 16
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
     return sc, vis
 
@@ -184,15 +184,15 @@ for name, yaw, pitch in MODELS:
         rec["objects"], rec["faces"] = len(vis), sum(len(o.data.polygons) for o in vis)
         rec["t_3d"] = shot(sc, d / "0_3d.png")
         t0 = time.time()
-        for kv in filter(None, (arg("--props") or "").split(",")):   # 例 fp_auto_shells=0
+        for kv in filter(None, (arg("--props") or "").split(",")):   # 例 fp3_auto_shells=0
             k_, v_ = kv.split("=")
             setattr(sc, k_, type(getattr(sc, k_))(float(v_)) if not isinstance(getattr(sc, k_), str) else v_)
         r = ai.auto(None, [o.name for o in vis])
         rec["t_step0"] = round(time.time() - t0, 1)
-        rec["style"] = sc.fp_auto_style
+        rec["style"] = sc.fp3_auto_style
         rec["warnings"] = r.get("warnings", [])
         for i, mode in enumerate(("WHITE", "NONE", "CEL"), 1):
-            sc.fp_preview_mode = mode
+            sc.fp3_preview_mode = mode
             rec[f"t_{mode}"] = shot(sc, d / f"{i}_{mode}.png")
         bpy.ops.wm.save_as_mainfile(filepath=str(d / f"{d.name}.blend"))
     except Exception:                                            # noqa: BLE001

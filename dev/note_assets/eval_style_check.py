@@ -43,11 +43,11 @@ def say(m):
 
 
 def common(sc):
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
-    sc.fp_white_preview = True
+    sc.fp3_color_seed = 42
+    sc.fp3_white_preview = True
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 24
     sc.render.resolution_x = sc.render.resolution_y = RES
@@ -69,17 +69,17 @@ def light(sc, az_off=0.0):
 def shoot(objs, prefix):
     sc = bpy.context.scene
     for tag, style in STYLES:
-        sc.fp_auto_style = style
+        sc.fp3_auto_style = style
         bpy.ops.object.select_all(action="DESELECT")
         for o in objs:
             o.select_set(True)
         bpy.context.view_layer.objects.active = objs[0]
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        sc.fp_white_preview = True
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        sc.fp3_white_preview = True
         assert sc.render.resolution_percentage == 200
         fp_batch.render_still(sc, OUT / f"{prefix}_{tag}.png", 1)
-        say(f"{prefix} {tag}: 下限{sc.fp_auto_split_floor} 稜線{sc.fp_ridge_amount:.2f} "
-            f"強弱{sc.fp_line_weight} しきい値{[round(getattr(sc, f'fp_lw_e{i}'), 3) for i in range(1, 5)]}")
+        say(f"{prefix} {tag}: 下限{sc.fp3_auto_split_floor} 稜線{sc.fp3_ridge_amount:.2f} "
+            f"強弱{sc.fp3_line_weight} しきい値{[round(getattr(sc, f'fp3_lw_e{i}'), 3) for i in range(1, 5)]}")
 
 
 def suzanne(view, prefix):

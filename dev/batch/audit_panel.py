@@ -48,20 +48,20 @@ for k in PANEL:
         _seen.append(k)
 PANEL = _seen
 
-STEP0 = {n for _, n in PANEL if n.startswith("fp_auto_") and n != "fp_auto_style"}
-STEP1 = {"fp_mat_count", "fp_sharp_auto", "fp_sharp_edges", "fp_seam_boundaries",
-         "fp_min_island_area_pct", "fp_foliage_clumps", "fp_ridge_amount",
-         "fp_ridge_radius", "fp_bone_grouping_mode", "fp_bone_hard_names",
-         "fp_part_tint", "fp_use_random_seed", "fp_color_seed", "fp_paint_as",
-         "fp_far_lod_px"}
-STEP2 = {"fp_bone_color", "fp_gen_color", "fp_mask_color", "fp_line_color", "fp_mat_color"}
+STEP0 = {n for _, n in PANEL if n.startswith("fp3_auto_") and n != "fp3_auto_style"}
+STEP1 = {"fp3_mat_count", "fp3_sharp_auto", "fp3_sharp_edges", "fp3_seam_boundaries",
+         "fp3_min_island_area_pct", "fp3_foliage_clumps", "fp3_ridge_amount",
+         "fp3_ridge_radius", "fp3_bone_grouping_mode", "fp3_bone_hard_names",
+         "fp3_part_tint", "fp3_use_random_seed", "fp3_color_seed", "fp3_paint_as",
+         "fp3_far_lod_px"}
+STEP2 = {"fp3_bone_color", "fp3_gen_color", "fp3_mask_color", "fp3_line_color", "fp3_mat_color"}
 # 絵には出ない項目(別の方法で確かめる)
-NOT_IMAGE = {"fp_file_output", "fp_file_output_path", "fp_fo_line", "fp_fo_color",
-             "fp_fo_light", "fp_fo_shadow", "fp_cam_render", "fp_enable_compositor_view",
-             "fp_color_type", "fp_color_noise_scale", "fp_min_neighbor_color_distance",
-             "fp_max_color_retries", "fp_half_color", "fp_auto_style",
-             "fp_auto_file_output", "fp_auto_detect_aov",
-             "fp_fo_cel_color", "fp_fo_cel_shadow"}
+NOT_IMAGE = {"fp3_file_output", "fp3_file_output_path", "fp3_fo_line", "fp3_fo_color",
+             "fp3_fo_light", "fp3_fo_shadow", "fp3_cam_render", "fp3_enable_compositor_view",
+             "fp3_color_type", "fp3_color_noise_scale", "fp3_min_neighbor_color_distance",
+             "fp3_max_color_retries", "fp3_half_color", "fp3_auto_style",
+             "fp3_auto_file_output", "fp3_auto_detect_aov",
+             "fp3_fo_cel_color", "fp3_fo_cel_shadow"}
 
 
 def build_scene():
@@ -124,9 +124,9 @@ def build_scene():
     sc.eevee.taa_render_samples = 4
     sc.render.resolution_x, sc.render.resolution_y = 320, 240
     sc.render.image_settings.file_format = "PNG"
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 11
+    sc.fp3_color_seed = 11
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)
@@ -168,7 +168,7 @@ def test_value(owner, name):
             hi = max(cur * 3, 8)
         v = lo + 0.85 * (hi - lo) if cur <= lo + 0.5 * (hi - lo) else lo + 0.1 * (hi - lo)
         return int(round(v)) if p.type == "INT" else float(v)
-    if p.type == "STRING" and name == "fp_bone_hard_names":
+    if p.type == "STRING" and name == "fp3_bone_hard_names":
         return "hi"
     return None
 
@@ -181,8 +181,8 @@ def run_props():
         bpy.ops.wm.open_mainfile(filepath=str(OUT / "base.blend"))
         sc = bpy.context.scene
         select_all_meshes(sc)
-        sc.fp_auto_style = style
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        sc.fp3_auto_style = style
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         sb = OUT / f"style_{style}.blend"
         bpy.ops.wm.save_as_mainfile(filepath=str(sb))
         a = render(sc, OUT / f"{style}__A.png")
@@ -207,21 +207,21 @@ def run_props():
                     rec["skip"] = "no test value"
                     records.append(rec)
                     continue
-                if name.startswith("fp_cel_"):       # セルのつまみはセルのプレビューで比べる(v2.9)
-                    sc.fp_preview_mode = "CEL"
-                    if name == "fp_cel_shadow_line_color" or name == "fp_cel_shadow_line_width":
-                        sc.fp_cel_shadow_line = True
-                    if name == "fp_cel_sky_color":
-                        sc.fp_cel_sky = True
+                if name.startswith("fp3_cel_"):       # セルのつまみはセルのプレビューで比べる(v2.9)
+                    sc.fp3_preview_mode = "CEL"
+                    if name == "fp3_cel_shadow_line_color" or name == "fp3_cel_shadow_line_width":
+                        sc.fp3_cel_shadow_line = True
+                    if name == "fp3_cel_sky_color":
+                        sc.fp3_cel_sky = True
                     rec["A"] = render(sc, OUT / f"{style}__{name}__A.png")
                     cur = getattr(owner, name)
                     v = test_value(owner, name)
                     rec["from"], rec["to"] = repr(cur), repr(v)
-                if name in ("fp_ridge_radius",):
-                    sc.fp_ridge_amount = 0.45
-                if name == "fp_color_seed":
-                    sc.fp_use_random_seed = False
-                if kind == "obj" and name == "fp_paint_as":
+                if name in ("fp3_ridge_radius",):
+                    sc.fp3_ridge_amount = 0.45
+                if name == "fp3_color_seed":
+                    sc.fp3_use_random_seed = False
+                if kind == "obj" and name == "fp3_paint_as":
                     for o in ms:
                         setattr(o, name, v)
                 else:
@@ -229,19 +229,19 @@ def run_props():
                 rec["B"] = render(sc, OUT / f"{style}__{name}__B.png")
                 if name in STEP0:
                     select_all_meshes(sc)
-                    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+                    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
                     rec["redo"] = "STEP0"
                 elif name in STEP1 or kind == "obj":
                     select_all_meshes(sc)
-                    bpy.ops.freepencil.auto_vertex_color()
-                    bpy.ops.freepencil2.link_button()
+                    bpy.ops.fp3.auto_vertex_color()
+                    bpy.ops.fp3.generate_node()
                     rec["redo"] = "STEP1+3"
                 elif name in STEP2:
-                    bpy.ops.freepencil4.link_button()
-                    bpy.ops.freepencil2.link_button()
+                    bpy.ops.fp3.generate_aov()
+                    bpy.ops.fp3.generate_node()
                     rec["redo"] = "STEP2+3"
                 else:
-                    bpy.ops.freepencil2.link_button()
+                    bpy.ops.fp3.generate_node()
                     rec["redo"] = "STEP3"
                 rec["after"] = repr(getattr(owner, name))
                 rec["C"] = render(sc, OUT / f"{style}__{name}__C.png")

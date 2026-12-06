@@ -52,18 +52,18 @@ def shot(name):
 
 
 shot("1_before")
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     setattr(sc, p_, False)
-sc.fp_auto_style = "WEIGHTED"
+sc.fp3_auto_style = "WEIGHTED"
 bpy.ops.object.select_all(action="DESELECT")
 for o in (monkey, cube, ground):
     o.select_set(True)
 bpy.context.view_layer.objects.active = monkey
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 shot("2_after_step0")
 blend = OUT / "check.blend"
 bpy.ops.wm.save_as_mainfile(filepath=str(blend))
 bpy.ops.wm.open_mainfile(filepath=str(blend))
-print("@@@ remove", bpy.ops.freepencil.remove(), flush=True)
+print("@@@ remove", bpy.ops.fp3.remove(), flush=True)
 shot("3_after_remove")
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "removed.blend"))

@@ -49,18 +49,18 @@ def repaint_fine_precise(sc, targets):
     for o in targets:
         o.select_set(True)
     bpy.context.view_layer.objects.active = targets[0]
-    sc.fp_auto_split_floor = 5.0
-    sc.fp_ridge_amount = 0.25
-    bpy.ops.freepencil.auto_vertex_color("EXEC_DEFAULT")
+    sc.fp3_auto_split_floor = 5.0
+    sc.fp3_ridge_amount = 0.25
+    bpy.ops.fp3.auto_vertex_color("EXEC_DEFAULT")
     for o in targets:
         utils.copy_vertex_color(o, "mecha_color", "fine_color")
-    sc.fp_auto_split_floor = 14.0
-    sc.fp_ridge_amount = 0.45
-    bpy.ops.freepencil.auto_vertex_color("EXEC_DEFAULT")
+    sc.fp3_auto_split_floor = 14.0
+    sc.fp3_ridge_amount = 0.45
+    bpy.ops.fp3.auto_vertex_color("EXEC_DEFAULT")
 
 
 def relink(sc):
-    bpy.ops.freepencil2.link_button()
+    bpy.ops.fp3.generate_node()
     # STEP3 を作り直すとモノクロプレビューが外れる(白プレビューだけ戻す実装)。
     # 比較が陰影の違いにならないよう、プレビューの種類を掛け直す
     import importlib
@@ -86,10 +86,10 @@ def models():
         dm.grey(meshes)
         esa.stage(meshes)
         sc = bpy.context.scene
-        for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-                   "fp_auto_detect_aov", "fp_auto_white_preview"):
+        for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+                   "fp3_auto_detect_aov", "fp3_auto_white_preview"):
             setattr(sc, p_, False)
-        sc.fp_color_seed = 42
+        sc.fp3_color_seed = 42
         sc.render.engine = fp_batch.eevee_engine()
         sc.eevee.taa_render_samples = 16
         sc.render.resolution_x = sc.render.resolution_y = RES
@@ -108,25 +108,25 @@ def models():
     for m in found:
         name = Path(m["path"]).stem[:16]
         sc, meshes = prep(m["path"])
-        sc.fp_auto_style = 'PRECISE'
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        sc.fp_white_preview = True
+        sc.fp3_auto_style = 'PRECISE'
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        sc.fp3_white_preview = True
         shoot(sc, OUT / f"{name}_precise.png")
 
         sc, meshes = prep(m["path"])
-        sc.fp_auto_style = 'BACKGROUND'
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        sc.fp_white_preview = True
+        sc.fp3_auto_style = 'BACKGROUND'
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        sc.fp3_white_preview = True
         shoot(sc, OUT / f"{name}_cur.png")
         targets = [o for o in meshes if o.data.color_attributes.get("fine_color")]
         repaint_fine_precise(sc, targets)
-        sc.fp_fine_lines = FINE_AB
+        sc.fp3_fine_lines = FINE_AB
         relink(sc)
-        sc.fp_white_preview = True
+        sc.fp3_white_preview = True
         shoot(sc, OUT / f"{name}_ab.png")
-        sc.fp_lw_far_sens = SENS_C
+        sc.fp3_lw_far_sens = SENS_C
         relink(sc)
-        sc.fp_white_preview = True
+        sc.fp3_white_preview = True
         shoot(sc, OUT / f"{name}_abc.png")
 
 
@@ -151,11 +151,11 @@ def town():
                and o.data.color_attributes.get("fine_color")]
     print(f"@@@ 町: fine_color を持つ {len(targets)} 個を塗り直す", flush=True)
     repaint_fine_precise(sc, targets)
-    sc.fp_fine_lines = FINE_AB
+    sc.fp3_fine_lines = FINE_AB
     relink(sc)
     for f in FRAMES:
         shoot(sc, OUT / f"town{f:04d}_ab.png", at(f))
-    sc.fp_lw_far_sens = SENS_C
+    sc.fp3_lw_far_sens = SENS_C
     relink(sc)
     for f in FRAMES:
         shoot(sc, OUT / f"town{f:04d}_abc.png", at(f))

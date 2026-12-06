@@ -108,21 +108,21 @@ def main() -> None:
     sc.render.film_transparent = True
 
     # 出荷時の既定で通す。ここを触ると「実物と違うもの」を渡すことになる
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
     bpy.ops.object.select_all(action="DESELECT")
     for ob in meshes:
         ob.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
 
     dst = OUT / "tryout.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(dst))
     print(f"@@@ 保存 {dst}")
     print(f"@@@ 解像度 {sc.render.resolution_x}x{sc.render.resolution_y} "
-          f"{sc.render.resolution_percentage}%  細線化 {sc.fp_supersample}")
-    print(f"@@@ くぼみの半径 {sc.fp_lw_ao_dist:.3f}  強弱 {sc.fp_line_weight}")
+          f"{sc.render.resolution_percentage}%  細線化 {sc.fp3_supersample}")
+    print(f"@@@ くぼみの半径 {sc.fp_lw_ao_dist:.3f}  強弱 {sc.fp3_line_weight}")
 
 
 if __name__ == "__main__":

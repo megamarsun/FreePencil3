@@ -88,7 +88,7 @@ sun.data.energy = 3.5
 sun.rotation_euler = (math.radians(55), 0, math.radians(YAW + 40))
 sc.collection.objects.link(sun)
 sc.eevee.taa_render_samples = 16
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     if hasattr(sc, p_):
         setattr(sc, p_, False)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "girl_clean.blend"))

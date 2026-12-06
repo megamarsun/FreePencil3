@@ -23,7 +23,7 @@ ADDON_VERSION = bl_info["version"]
 #
 # scripts/stamp_dev.py が YYYYMMDD+通し番号(3桁)を書き込み、
 # scripts/install_all.py --release が空に戻す。
-DEV_BUILD = ""
+DEV_BUILD = "20261206001"
 
 
 def version_label() -> str:
@@ -128,27 +128,13 @@ def init():
     modules = get_all_submodules(Path(__file__).parent)
     ordered_classes = get_ordered_classes_to_register(modules)
 
-# FreePencil2 と並べて入れられるが、有効にできるのはどちらか 1 つ(準備からの案 2.3 の案 1)。
-# 設定 scene.fp_*・ボタン freepencil.*・パネル FREEPENCIL_PT_* の名前が同じなので、両方を有効にすると
-# 片方の登録が「already registered」で黙って飛ばされ、どちらのボタンが動いているか分からなくなる。
-OTHER_ADDONS = ("freepencil2",)
-
-
-def find_other_freepencil(addon_names, me: str = __name__) -> str:
-    """有効なアドオンの名前の並びから、FreePencil2 のモジュール名を返す。無ければ空。"""
-    for name in addon_names:
-        if name != me and name.rsplit(".", 1)[-1].lower() in OTHER_ADDONS:
-            return name
-    return ""
+# FreePencil2 と同時に有効にできる(準備からの案 2.3 の案 2)。そのため、登録する名前はどれも
+# FreePencil 3 だけの物にしてある: 設定 scene.fp3_* / Object.fp3_*、ボタン fp3.*、パネル FREEPENCIL3_PT_*、
+# 設定の型 FP3_FPRSettings、ハンドラの関数名 _fp3*、タブ「FreePencil 3」。
+# FreePencil2 の .blend の値は開いたときに読み替える(props.migrate_from_fp2_on_load)。
 
 
 def register():
-    other = find_other_freepencil(bpy.context.preferences.addons.keys())
-    if other:
-        raise RuntimeError(
-            f"FreePencil 3: FreePencil2 ({other}) is enabled. Disable FreePencil2 first, "
-            "then enable FreePencil 3 (only one of them can be enabled at a time)")
-
     # 初期化を呼び出して ordered_classes などをセット
     init()
     

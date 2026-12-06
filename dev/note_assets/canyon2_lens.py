@@ -28,8 +28,8 @@ cam.location.y = Y
 for lens in LENSES:
     cam.data.lens = lens
     for tag, (far, relief) in (("on", (0.0, 1.0)), ("off", (0.0, 0.0))):
-        sc.fp_lw_far_amount = far
-        sc.fp_lw_relief = relief
+        sc.fp3_lw_far_amount = far
+        sc.fp3_lw_relief = relief
         sc.render.filepath = str(OUT / f"l{int(lens)}_{tag}.png")
         bpy.ops.render.render(write_still=True)
         print(f"@@@ lens {lens} {tag}", flush=True)

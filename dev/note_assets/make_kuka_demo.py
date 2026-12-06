@@ -378,10 +378,10 @@ def build():
     sc.render.film_transparent = True
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGBA"
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
+    sc.fp3_color_seed = 42
     sc.frame_set(1)
     meshes = [o for o in sc.objects if o.type == "MESH" and not o.hide_render
               and len(o.data.polygons) > 0]
@@ -389,12 +389,12 @@ def build():
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    sc.fp_auto_style = 'PRECISE'
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    sc.fp3_auto_style = 'PRECISE'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     paint_logos_flat()
-    sc.fp_white_preview = True
-    sc.fp_mono_floor = 0.55
-    sc.fp_preview_mode = 'MONO_LIGHT'
+    sc.fp3_white_preview = True
+    sc.fp3_mono_floor = 0.55
+    sc.fp3_preview_mode = 'MONO_LIGHT'
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "kuka.blend"))
     print(f"@@@ built {len(meshes)} meshes", flush=True)
 

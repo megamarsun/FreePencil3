@@ -257,24 +257,24 @@ def main():
 
     logo, logo_w = build_room_and_logo()
 
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = PREVIEW
-    scene.fp_mono_floor = FLOOR
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = PREVIEW
+    scene.fp3_mono_floor = FLOOR
     # 細線化は使わない。アドオンの 200%+Scale0.5 に箱縮小を重ねると絵ごと
     # 半分に縮んで線が灰色に潰れる(本番スクリプトと同じ扱い)
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
 
     meshes = [o for o in scene.objects if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    scene.fp_preview_mode = PREVIEW
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    scene.fp3_preview_mode = PREVIEW
 
     # ロゴだけ手動しきい値で塗り直す(自動は85度=42島で線が出ない)。
     #
@@ -283,14 +283,14 @@ def main():
     # オブジェクトは同じパレットになり、実測では壁と F の前面がどちらも
     # 同じ黄緑、r の前面と右の壁がどちらも同じピンクになっていた。
     # 文字と壁の境界に色差が無く、輪郭は深度チャンネルだけが支えていた
-    scene.fp_sharp_auto = False
-    scene.fp_sharp_edges = DEG
+    scene.fp3_sharp_auto = False
+    scene.fp3_sharp_edges = DEG
     if LOGO_SEED >= 0:
-        scene.fp_color_seed = LOGO_SEED
+        scene.fp3_color_seed = LOGO_SEED
     bpy.ops.object.select_all(action="DESELECT")
     logo.select_set(True)
     bpy.context.view_layer.objects.active = logo
-    bpy.ops.freepencil.auto_vertex_color("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_vertex_color("EXEC_DEFAULT")
     say(f"ロゴを {DEG}度 で塗り直した")
 
     add_camera(logo_w, logo)

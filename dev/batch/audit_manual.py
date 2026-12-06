@@ -66,9 +66,9 @@ def shot(name):
     sc = bpy.context.scene
     sc.render.filepath = str(OUT / f"{name}.png")
     bpy.ops.render.render(write_still=True)
-    log.append({"name": name, "mask_aov": sc.fp_mask_color, "line_aov": sc.fp_line_color,
+    log.append({"name": name, "mask_aov": sc.fp3_mask_color, "line_aov": sc.fp3_line_color,
                 "aovs": [a.name for a in bpy.context.view_layer.aovs]})
-    print("@@@", name, "mask", sc.fp_mask_color, "line", sc.fp_line_color, flush=True)
+    print("@@@", name, "mask", sc.fp3_mask_color, "line", sc.fp3_line_color, flush=True)
 
 
 def select_all(objs):
@@ -84,10 +84,10 @@ for style in STYLES:
         try:
             for kind in ("mask", "line", "mecha"):
                 sc, objs = S.scene_setup(False, 480)
-                sc.fp_auto_detect_aov = AUTO_AOV           # 既定は入(STEP2 が塗った色属性を見て AOV を足す)
-                sc.fp_auto_style = style
-                bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-                sc.fp_preview_mode = preview
+                sc.fp3_auto_detect_aov = AUTO_AOV           # 既定は入(STEP2 が塗った色属性を見て AOV を足す)
+                sc.fp3_auto_style = style
+                bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+                sc.fp3_preview_mode = preview
                 if kind == "mask":
                     shot(f"{tag}_base")
                 # 利用者と同じ手順: STEP4 で種類を選んで「頂点カラーを塗る」を押してから塗る
@@ -95,8 +95,8 @@ for style in STYLES:
                 bpy.ops.object.select_all(action="DESELECT")
                 target.select_set(True)
                 bpy.context.view_layer.objects.active = target
-                sc.fp_color_type = f"{kind}_color"
-                bpy.ops.freepencil3.link_button()
+                sc.fp3_color_type = f"{kind}_color"
+                bpy.ops.fp3.paint_vertex_color()
                 if kind == "mask":
                     paint(objs["Box"], "mask_color", (1.0, 1.0, 1.0))
                 elif kind == "line":
@@ -105,11 +105,11 @@ for style in STYLES:
                     paint(objs["Monkey"], "mecha_color", (0.85, 0.2, 0.6), lambda c: c.x < -1.0)
                 shot(f"{tag}_{kind}_paint")
                 bpy.ops.object.mode_set(mode="OBJECT")
-                bpy.ops.freepencil2.link_button()
+                bpy.ops.fp3.generate_node()
                 shot(f"{tag}_{kind}_s3")
                 select_all(objs)
-                bpy.ops.freepencil4.link_button()
-                bpy.ops.freepencil2.link_button()
+                bpy.ops.fp3.generate_aov()
+                bpy.ops.fp3.generate_node()
                 shot(f"{tag}_{kind}_s23")
                 if kind == "mecha":
                     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"{tag}_mecha.blend"))
@@ -119,14 +119,14 @@ for style in STYLES:
 
 # STEP4 の「頂点カラーを塗る」: 種類ごとに頂点ペイントへ入り、その色属性が選ばれるか
 sc, objs = S.scene_setup(False, 320)
-sc.fp_auto_style = "PRECISE"
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-for ct in [i.identifier for i in sc.bl_rna.properties["fp_color_type"].enum_items]:
+sc.fp3_auto_style = "PRECISE"
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+for ct in [i.identifier for i in sc.bl_rna.properties["fp3_color_type"].enum_items]:
     bpy.ops.object.mode_set(mode="OBJECT")
     select_all(objs)
-    sc.fp_color_type = ct
+    sc.fp3_color_type = ct
     try:
-        res = bpy.ops.freepencil3.link_button()
+        res = bpy.ops.fp3.paint_vertex_color()
         o = bpy.context.active_object
         ca = o.data.color_attributes
         rec = {"type": ct, "result": sorted(res), "mode": o.mode,

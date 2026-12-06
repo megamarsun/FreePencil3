@@ -92,18 +92,18 @@ def one(key, label, cut, blur):
     scene = bpy.context.scene
     meshes = [o for o in scene.objects if o.type == 'MESH']
 
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
-    # STEP0 のおすすめ設定が fp_sharp_auto を True に戻すので切る
-    scene.fp_auto_sharp = False
-    scene.fp_sharp_auto = (cut is None)
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
+    # STEP0 のおすすめ設定が fp3_sharp_auto を True に戻すので切る
+    scene.fp3_auto_sharp = False
+    scene.fp3_sharp_auto = (cut is None)
     if cut is not None:
-        scene.fp_sharp_edges = cut
+        scene.fp3_sharp_edges = cut
     scene.fp_curve_blur = blur
     scene.fp_curve_blur_angle = KEEP
     # auto 行だけ「自動が決める回数」を見たいので、それ以外は明示した回数を使う
@@ -113,7 +113,7 @@ def one(key, label, cut, blur):
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     scene.render.engine = fp_batch.eevee_engine()
     scene.eevee.taa_render_samples = 32

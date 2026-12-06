@@ -14,13 +14,13 @@ fp_batch.install_addon()
 src, out = sys.argv[sys.argv.index("--") + 1:][:2]
 out = Path(out)
 out.mkdir(parents=True, exist_ok=True)
-CASES = [("all", {}), ("no_depth", {"fp_ch_depth": 0.0}), ("no_bone", {"fp_ch_bone": 0.0}),
-         ("no_mecha", {"fp_ch_mecha": 0.0}), ("no_mat", {"fp_ch_mat": 0.0}),
-         ("no_weight", {"fp_line_weight": False})]
+CASES = [("all", {}), ("no_depth", {"fp3_ch_depth": 0.0}), ("no_bone", {"fp3_ch_bone": 0.0}),
+         ("no_mecha", {"fp3_ch_mecha": 0.0}), ("no_mat", {"fp3_ch_mat": 0.0}),
+         ("no_weight", {"fp3_line_weight": False})]
 for name, props in CASES:
     bpy.ops.wm.open_mainfile(filepath=src)
     sc = bpy.context.scene
-    sc.fp_preview_mode = "WHITE"
+    sc.fp3_preview_mode = "WHITE"
     for k, v in props.items():
         setattr(sc, k, v)
     sc.render.filepath = str(out / f"{name}.png")

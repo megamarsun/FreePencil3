@@ -116,20 +116,20 @@ def build():
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGBA"
     sc.render.fps = 24
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
+    sc.fp3_color_seed = 42
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs + [ground]:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    sc.fp_auto_style = 'BACKGROUND'
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_mono_floor = 0.55
-    sc.fp_preview_mode = 'MONO_LIGHT'
+    sc.fp3_auto_style = 'BACKGROUND'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_mono_floor = 0.55
+    sc.fp3_preview_mode = 'MONO_LIGHT'
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "grazing.blend"))
-    print(f"@@@ built far {sc.fp_lw_far_start:.1f}..{sc.fp_lw_far_end:.1f}", flush=True)
+    print(f"@@@ built far {sc.fp3_lw_far_start:.1f}..{sc.fp3_lw_far_end:.1f}", flush=True)
 
 
 def cam_at(h):
@@ -153,7 +153,7 @@ def apply_variant(sc, name):
     vs = json.loads((HERE / "grazing_variants.json").read_text(encoding="utf-8"))
     base = vs["_base"]
     for k, v in base.items():
-        if k.startswith("fp_"):
+        if k.startswith("fp3_"):
             if hasattr(sc, k):
                 setattr(sc, k, v)
             else:
@@ -163,11 +163,11 @@ def apply_variant(sc, name):
             setattr(sc, k, v)
         else:
             sc[k] = v
-    bpy.ops.freepencil2.link_button()
+    bpy.ops.fp3.generate_node()
     # STEP3 を作り直すとプレビューの種類を掛け直す必要がある(白/モノクロ)
-    mode = vs[name].get("fp_preview_mode", base.get("fp_preview_mode", "MONO_LIGHT"))
-    sc.fp_preview_mode = "NONE"
-    sc.fp_preview_mode = mode
+    mode = vs[name].get("fp3_preview_mode", base.get("fp3_preview_mode", "MONO_LIGHT"))
+    sc.fp3_preview_mode = "NONE"
+    sc.fp3_preview_mode = mode
 
 
 def stills():

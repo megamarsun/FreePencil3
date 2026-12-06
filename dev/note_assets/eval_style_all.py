@@ -138,12 +138,12 @@ def run_one(path, style, png):
     dm.grey(meshes)
     stage(meshes)
     sc = bpy.context.scene
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
-    sc.fp_white_preview = True
-    sc.fp_auto_style = style
+    sc.fp3_color_seed = 42
+    sc.fp3_white_preview = True
+    sc.fp3_auto_style = style
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 16
     sc.render.resolution_x = sc.render.resolution_y = RES
@@ -154,16 +154,16 @@ def run_one(path, style, png):
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     assert sc.render.resolution_percentage == 200
     fp_batch.render_still(sc, png, 1)
     m = measure(png)
-    m["edges"] = [round(getattr(sc, f"fp_lw_e{i}"), 4) for i in range(1, 5)]
+    m["edges"] = [round(getattr(sc, f"fp3_lw_e{i}"), 4) for i in range(1, 5)]
     m["lw_nodes"] = lw_nodes(sc)
-    m["floor"] = sc.fp_auto_split_floor
-    m["density"] = round(float(getattr(sc, "fp_lw_density", -1.0)), 4)
-    m["ridge"] = round(sc.fp_ridge_amount, 2)
+    m["floor"] = sc.fp3_auto_split_floor
+    m["density"] = round(float(getattr(sc, "fp3_lw_density", -1.0)), 4)
+    m["ridge"] = round(sc.fp3_ridge_amount, 2)
     return m
 
 

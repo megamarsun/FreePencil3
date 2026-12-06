@@ -119,12 +119,12 @@ def _migrate_preview_mode(_dummy=None):
     """
     from .props import _write_quiet
     for scene in bpy.data.scenes:
-        if not hasattr(scene, "fp_preview_mode"):
+        if not hasattr(scene, "fp3_preview_mode"):
             return
-        if scene.is_property_set("fp_preview_mode"):
+        if scene.is_property_set("fp3_preview_mode"):
             continue
-        if getattr(scene, "fp_white_preview", False):
-            _write_quiet(scene, {"fp_preview_mode": "WHITE"})
+        if getattr(scene, "fp3_white_preview", False):
+            _write_quiet(scene, {"fp3_preview_mode": "WHITE"})
 
 
 @persistent
@@ -166,24 +166,24 @@ def _retire_v4_on_load(_dummy=None):
     セルを組んであるシーンは、今のシーンならその場で組み直す(リム・2 つ目の影・影の線・影の形)。
     葉の隙間埋め・ファイル出力・細かすぎる縞を薄くは線のノードの中にあるので、次に STEP0 か STEP3 を押したときに外れる。"""
     from .props import _write_quiet, _apply_preview_mode
-    retire = {"fp_cel_rim": False, "fp_cel_shadow2": 'NONE', "fp_cel_shadow_line": False,
-              "fp_cel_shape": 0.0, "fp_gap_fill": 0, "fp_file_output": False,
-              "fp_lw_stripe_fade": 0.0}   # 細かすぎる縞を薄く(FreePencil 3 で外した)
+    retire = {"fp3_cel_rim": False, "fp3_cel_shadow2": 'NONE', "fp3_cel_shadow_line": False,
+              "fp3_cel_shape": 0.0, "fp3_gap_fill": 0, "fp3_file_output": False,
+              "fp3_lw_stripe_fade": 0.0}   # 細かすぎる縞を薄く(FreePencil 3 で外した)
     for scene in bpy.data.scenes:
         try:
-            if not hasattr(scene, "fp_preview_mode"):
+            if not hasattr(scene, "fp3_preview_mode"):
                 return
             changed = {k: v for k, v in retire.items()
                        if scene.is_property_set(k) and getattr(scene, k) != v}
-            if scene.fp_preview_mode == 'MONO_LIGHT':
-                changed["fp_preview_mode"] = 'CEL'
+            if scene.fp3_preview_mode == 'MONO_LIGHT':
+                changed["fp3_preview_mode"] = 'CEL'
             if not changed:
                 continue
             _write_quiet(scene, changed)
             import logging
             logging.getLogger(__name__).info("v4.0: retired settings turned off in %s: %s",
                                              scene.name, sorted(changed))
-            if scene == bpy.context.scene and (set(changed) - {"fp_gap_fill", "fp_file_output", "fp_lw_stripe_fade"}):
+            if scene == bpy.context.scene and (set(changed) - {"fp3_gap_fill", "fp3_file_output", "fp3_lw_stripe_fade"}):
                 _apply_preview_mode(scene)
         except Exception:                               # noqa: BLE001  開くのを止めない
             import logging
@@ -191,8 +191,10 @@ def _retire_v4_on_load(_dummy=None):
 
 
 from . import undo_setup as _undo_setup   # noqa: E402  外した後の Ctrl+Z で表示を合わせる(v2.9.2)
+from . import props as _props   # noqa: E402  FreePencil2 の .blend の設定を読み替える
 
 _HANDLERS = (
+    ("load_post", _props.migrate_from_fp2_on_load),
     ("undo_post", _undo_setup._sync_view),
     ("redo_post", _undo_setup._sync_view),
     ("load_post", _undo_setup._forget_view),
@@ -208,15 +210,28 @@ _HANDLERS = (
 )
 
 
+def _ours(h, fn) -> bool:
+    """h が自分の(このモジュールの)fn か。FreePencil2 の同じ名前の関数は外さない。"""
+    return getattr(h, "__name__", "") == fn.__name__ and getattr(h, "__module__", "") == fn.__module__
+
+
 def register_handlers() -> None:
+    from . import props
     for name, fn in _HANDLERS:
         lst = getattr(bpy.app.handlers, name, None)
         if lst is None:
             continue
-        # 再読み込みで二重に入らないよう、同名のものを外してから足す
-        for old in [h for h in lst if getattr(h, "__name__", "") == fn.__name__]:
+        # FreePencil2 も同じ名前の関数を使い、名前だけを見て外す。同時に有効にしたとき
+        # こちらのが外されないよう、名前に fp3 を付けておく(FreePencil 3 だけの名前)
+        if not fn.__name__.startswith("_fp3"):
+            fn.__name__ = "_fp3" + fn.__name__
+        # 再読み込みで二重に入らないよう、同じものを外してから足す
+        for old in [h for h in lst if _ours(h, fn)]:
             lst.remove(old)
-        lst.append(fn)
+        if fn is props.migrate_from_fp2_on_load:
+            lst.insert(0, fn)       # 読み替えは、ほかの load_post(v4 の設定を切る など)より先に
+        else:
+            lst.append(fn)
 
 
 def unregister_handlers() -> None:
@@ -224,5 +239,5 @@ def unregister_handlers() -> None:
         lst = getattr(bpy.app.handlers, name, None)
         if lst is None:
             continue
-        for old in [h for h in lst if getattr(h, "__name__", "") == fn.__name__]:
+        for old in [h for h in lst if _ours(h, fn)]:
             lst.remove(old)

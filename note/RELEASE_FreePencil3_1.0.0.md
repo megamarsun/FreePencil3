@@ -96,7 +96,8 @@ Blender のレンダーの重さを我慢するための機能と、FPR が読�
 
 ### FreePencil2 との違い
 
-- 別のアドオンです（id は `freepencil3`）。並べて入れられますが、有効にするのはどちらか 1 つです（★ 準備からの案 2.3 の案 1 のとき。未決）
+- 別のアドオンです（id は `freepencil3`）。**FreePencil2 と同時に入れて、同時に有効にできます**（設定・ボタン・パネルの名前を分けました。タブは「FreePencil 3」）
+- FreePencil2 で保存した .blend を開くと、設定の値を FreePencil 3 へ写します（元の値は残します）
 - FreePencil2 は v3.0.x のまま、バグ対応だけを続けます。新しい機能は FreePencil 3 に入ります
 
 ### 直したもの

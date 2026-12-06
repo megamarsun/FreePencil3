@@ -16,14 +16,14 @@ lt = bpy.data.objects.new("L", bpy.data.lights.new("L", "SUN")); sc.collection.o
 lt.rotation_euler = (math.radians(40), 0, math.radians(30))
 sc.render.resolution_x, sc.render.resolution_y = 480, 270
 sc.render.film_transparent = True
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     setattr(sc, p_, False)
-sc.fp_color_seed = 5
+sc.fp3_color_seed = 5
 ms = [o for o in sc.objects if o.type == "MESH"]
 for o in ms: o.select_set(True)
 bpy.context.view_layer.objects.active = ms[0]
-sc.fp_auto_style = "BACKGROUND"
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+sc.fp3_auto_style = "BACKGROUND"
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 sc.render.film_transparent = True
 tree = sc.node_tree if hasattr(sc, "node_tree") and sc.node_tree else sc.compositing_node_group
 comp = next(n for n in tree.nodes if n.type == "COMPOSITE")

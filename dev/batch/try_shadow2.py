@@ -30,8 +30,8 @@ bpy.ops.wm.open_mainfile(filepath=str(SRC))
 sc = bpy.context.scene
 OUT.mkdir(parents=True, exist_ok=True)
 # 保存したときの木を使わず、今のコードで組み直す
-sc.fp_preview_mode = "NONE"
-sc.fp_preview_mode = "CEL"
+sc.fp3_preview_mode = "NONE"
+sc.fp3_preview_mode = "CEL"
 
 
 def shot(name):
@@ -40,8 +40,8 @@ def shot(name):
     bpy.context.view_layer.update()
     sc.render.filepath = str(OUT / f"{name}.png")
     bpy.ops.render.render(write_still=True)
-    print("@@ shot", name, sc.fp_light_mode, sc.fp_cel_shadow_style, sc.fp_cel_shadow2,
-          "rim" if sc.fp_cel_rim else "", flush=True)
+    print("@@ shot", name, sc.fp3_light_mode, sc.fp3_cel_shadow_style, sc.fp3_cel_shadow2,
+          "rim" if sc.fp3_cel_rim else "", flush=True)
 
 
 def setv(**kw):
@@ -50,22 +50,22 @@ def setv(**kw):
 
 
 shot("default")
-setv(fp_cel_shadow_style="FLAT")
+setv(fp3_cel_shadow_style="FLAT")
 shot("flat")
-setv(fp_cel_shadow_style="ANIME", fp_cel_shadow_warm=(0.62, 0.62, 0.80))
+setv(fp3_cel_shadow_style="ANIME", fp3_cel_shadow_warm=(0.62, 0.62, 0.80))
 shot("anime_cool")
-setv(fp_cel_shadow_warm=(0.72, 0.56, 0.82), fp_cel_shadow_color=(0.72, 0.56, 0.82))
+setv(fp3_cel_shadow_warm=(0.72, 0.56, 0.82), fp3_cel_shadow_color=(0.72, 0.56, 0.82))
 shot("anime_pink")
-setv(fp_cel_shadow_color=(0.62, 0.62, 0.80))
-setv(fp_cel_shadow2="AO")
+setv(fp3_cel_shadow_color=(0.62, 0.62, 0.80))
+setv(fp3_cel_shadow2="AO")
 for name, amount in (("s2_ao_lo", 0.2), ("s2_ao_hi", 0.8), ("s2_ao", 0.5)):
-    setv(fp_cel_shadow2_threshold=amount)
+    setv(fp3_cel_shadow2_threshold=amount)
     shot(name)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "shadow2.blend"), copy=True)
-setv(fp_cel_shadow2="NONE", fp_cel_rim=True, fp_cel_rim_side="AUTO", fp_cel_rim_style="GLOW",
-     fp_cel_rim_color=(1.0, 1.0, 1.0), fp_cel_rim_width=6.0)
+setv(fp3_cel_shadow2="NONE", fp3_cel_rim=True, fp3_cel_rim_side="AUTO", fp3_cel_rim_style="GLOW",
+     fp3_cel_rim_color=(1.0, 1.0, 1.0), fp3_cel_rim_width=6.0)
 shot("glow_key")
-setv(fp_light_amount=0.8, fp_cel_rim_side="ALL", fp_cel_rim_color=(0.75, 1.0, 0.95))
+setv(fp3_light_amount=0.8, fp3_cel_rim_side="ALL", fp3_cel_rim_color=(0.75, 1.0, 0.95))
 shot("glow_back")
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "glow.blend"), copy=True)
 print("@@ done", flush=True)

@@ -135,7 +135,7 @@ for o in sc.objects:                        # 剛体・ジョイントなどの�
         o.hide_render = True
     if o.type == "EMPTY" and o is not root:
         o.hide_render = True
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     if hasattr(sc, p_):
         setattr(sc, p_, False)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"{NAME}_clean.blend"))

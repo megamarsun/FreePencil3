@@ -162,21 +162,21 @@ def main() -> None:
     piv = dm.stage(meshes)
 
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
     t = time.time()
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     say(f"STEP0 {time.time() - t:.1f}秒")
 
     stats = []
@@ -201,7 +201,7 @@ def main() -> None:
     sc.use_nodes = True
     fp_batch.render_still(sc, OUT / "line.png", SS)
     sc.use_nodes = False
-    sc.fp_white_preview = False
+    sc.fp3_white_preview = False
     fp_batch.render_still(sc, OUT / "plain.png", SS)
 
     # マスクは合成を切って、素の発光で撮る。線画と画角が同じになる

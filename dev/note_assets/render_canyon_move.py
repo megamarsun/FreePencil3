@@ -53,8 +53,8 @@ def main():
     if LENS:
         cam.data.lens = float(LENS)
     for tag, (far, relief) in (("r1", (FAR_ON, 1.0)), ("r0", (0.0, 0.0))):
-        sc.fp_lw_far_amount = far
-        sc.fp_lw_relief = relief
+        sc.fp3_lw_far_amount = far
+        sc.fp3_lw_relief = relief
         d = OUT / tag
         d.mkdir(parents=True, exist_ok=True)
         for i in range(N):

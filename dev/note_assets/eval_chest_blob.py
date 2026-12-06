@@ -66,20 +66,20 @@ def main():
         fp_batch.render_still(sc, OUT / f"{tag}.png", 1)
         print(f"@@@ {tag}", flush=True)
 
-    base = {"fp_ch_bone": sc.fp_ch_bone, "fp_ch_mecha": sc.fp_ch_mecha,
-            "fp_fine_lines": sc.fp_fine_lines}
+    base = {"fp3_ch_bone": sc.fp3_ch_bone, "fp3_ch_mecha": sc.fp3_ch_mecha,
+            "fp3_fine_lines": sc.fp3_fine_lines}
     shot("all")
-    sc.fp_ch_bone = 0.0
+    sc.fp3_ch_bone = 0.0
     shot("no_bone")
-    sc.fp_ch_bone = base["fp_ch_bone"]
-    sc.fp_ch_mecha = 0.0
+    sc.fp3_ch_bone = base["fp3_ch_bone"]
+    sc.fp3_ch_mecha = 0.0
     shot("no_mecha")
-    sc.fp_ch_mecha = base["fp_ch_mecha"]
-    sc.fp_fine_lines = 0.0
+    sc.fp3_ch_mecha = base["fp3_ch_mecha"]
+    sc.fp3_fine_lines = 0.0
     shot("no_fine")
-    sc.fp_fine_lines = base["fp_fine_lines"]
-    sc.fp_line_weight = False
-    bpy.ops.freepencil2.link_button()
+    sc.fp3_fine_lines = base["fp3_fine_lines"]
+    sc.fp3_line_weight = False
+    bpy.ops.fp3.generate_node()
     shot("no_weight")
     # 塗り分けの素通し
     body = [o for o in grp.children_recursive if o.type == "MESH"]

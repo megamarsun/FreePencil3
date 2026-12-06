@@ -18,17 +18,17 @@ lt = bpy.data.objects.new("L", bpy.data.lights.new("L", "SUN")); sc.collection.o
 lt.rotation_euler = (math.radians(40), 0, math.radians(30))
 sc.render.resolution_x, sc.render.resolution_y = 480, 270
 sc.render.film_transparent = False
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     setattr(sc, p_, False)
-sc.fp_color_seed = 5
+sc.fp3_color_seed = 5
 for o in sc.objects:
     if o.type == "MESH": o.select_set(True)
 bpy.context.view_layer.objects.active = sc.objects["Suzanne"]
-sc.fp_auto_style = ARGV[1] if len(ARGV) > 1 else "BACKGROUND"
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+sc.fp3_auto_style = ARGV[1] if len(ARGV) > 1 else "BACKGROUND"
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 if len(ARGV) > 2:
     bpy.ops.wm.save_as_mainfile(filepath=ARGV[2])
-m = {k: round(float(getattr(sc, k)), 5) for k in dir(sc) if k.startswith("fp_lw_e") or k in ("fp_lw_density", "fp_lw_far_start", "fp_lw_far_end")}
+m = {k: round(float(getattr(sc, k)), 5) for k in dir(sc) if k.startswith("fp3_lw_e") or k in ("fp3_lw_density", "fp3_lw_far_start", "fp3_lw_far_end")}
 print("@@", json.dumps(m), flush=True)
 for ft in (True, False):
     sc.render.film_transparent = ft

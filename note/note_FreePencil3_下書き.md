@@ -50,7 +50,7 @@ AI（エージェント）から使うこともできます。流れは `auto()`
 
 ## FreePencil2 との違いとサポートの分け方
 
-- FreePencil 3 は別のアドオンです。FreePencil2 と並べて入れられますが、有効にするのはどちらか 1 つです（★ 未決）
+- FreePencil 3 は別のアドオンです。FreePencil2 と同時に入れて、同時に有効にできます（サイドバーのタブは「FreePencil 3」）
 - **FreePencil2 は v3.0.x のまま、バグ対応だけ**を続けます。新しい機能は FreePencil 3 に入ります
 - FreePencil2 の記事を買った方へのサポートは、これまでどおり FreePencil2 の記事で続けます（★ FreePencil 3 のサポートと価格をどうするか）
 - Blender の F12 で撮ることもできますが、過渡期のおまけです。Blender 側の絵の細かい手当ては減らしています

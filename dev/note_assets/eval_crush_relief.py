@@ -37,20 +37,20 @@ import fp_batch                   # noqa: E402
 import shoot_town_v2 as st        # noqa: E402
 
 VARIANTS = {
-    "none":   dict(fp_lw_far=0.0, fp_lw_far_sens=1.0, fp_lw_far_fade=0.0, fp_far_relief=0.0),
+    "none":   dict(fp3_lw_far=0.0, fp3_lw_far_sens=1.0, fp3_lw_far_fade=0.0, fp3_far_relief=0.0),
     "cur":    dict(),
-    "weak":   dict(fp_lw_far=0.6, fp_lw_far_sens=1.5, fp_lw_far_fade=0.2),
-    "strong": dict(fp_lw_far=1.0, fp_lw_far_sens=3.0, fp_lw_far_fade=0.5),
-    "relief": dict(fp_far_relief=0.6),
-    "fine0":  dict(fp_fine_lines=0.0),
-    "fine1":  dict(fp_fine_lines=1.0),
-    "d0":     dict(fp_lw_dense=0.0),
-    "d04":    dict(fp_lw_dense=0.4),
-    "d06":    dict(fp_lw_dense=0.6),
-    "d08":    dict(fp_lw_dense=0.8),
-    "d10":    dict(fp_lw_dense=1.0),
-    "s0":     dict(fp_lw_stripe_fade=0.0),
-    "s1":     dict(fp_lw_stripe_fade=1.0),
+    "weak":   dict(fp3_lw_far=0.6, fp3_lw_far_sens=1.5, fp3_lw_far_fade=0.2),
+    "strong": dict(fp3_lw_far=1.0, fp3_lw_far_sens=3.0, fp3_lw_far_fade=0.5),
+    "relief": dict(fp3_far_relief=0.6),
+    "fine0":  dict(fp3_fine_lines=0.0),
+    "fine1":  dict(fp3_fine_lines=1.0),
+    "d0":     dict(fp3_lw_dense=0.0),
+    "d04":    dict(fp3_lw_dense=0.4),
+    "d06":    dict(fp3_lw_dense=0.6),
+    "d08":    dict(fp3_lw_dense=0.8),
+    "d10":    dict(fp3_lw_dense=1.0),
+    "s0":     dict(fp3_lw_stripe_fade=0.0),
+    "s1":     dict(fp3_lw_stripe_fade=1.0),
 }
 
 
@@ -72,7 +72,7 @@ def main():
             setattr(sc, k, v)
         for k, v in vals.items():
             setattr(sc, k, v)
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_node()
         for f in FRAMES:
             st.aim(sc.camera, f)
             sc.frame_set(f + 1)

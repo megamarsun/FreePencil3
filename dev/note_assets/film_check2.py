@@ -20,9 +20,9 @@ def no_ground():
     lt.rotation_euler = (math.radians(40), 0, math.radians(30))
     sc.render.resolution_x, sc.render.resolution_y = 480, 270
     sc.render.film_transparent = False
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 5
+    sc.fp3_color_seed = 5
 
 
 for scene_name in ("noground", "ground"):
@@ -37,14 +37,14 @@ for scene_name in ("noground", "ground"):
         bpy.ops.object.select_all(action="DESELECT")
         for o in ms: o.select_set(True)
         bpy.context.view_layer.objects.active = ms[0]
-        sc.fp_auto_style = style
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        sc.fp3_auto_style = style
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         for ft in (False, True):
             sc.render.film_transparent = ft
             sc.render.filepath = str(OUT / f"{scene_name}_{style}_ft{int(ft)}.png")
             bpy.ops.render.render(write_still=True)
         if style == "WEIGHTED":
-            sc.fp_preview_mode = "MONO_LIGHT"
+            sc.fp3_preview_mode = "MONO_LIGHT"
             for ft in (False, True):
                 sc.render.film_transparent = ft
                 sc.render.filepath = str(OUT / f"{scene_name}_{style}_mono_ft{int(ft)}.png")

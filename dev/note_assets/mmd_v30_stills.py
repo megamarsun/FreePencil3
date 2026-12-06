@@ -43,8 +43,8 @@ if CLEAN:
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    sc.fp_auto_style = "WEIGHTED"
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    sc.fp3_auto_style = "WEIGHTED"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 else:
     bpy.ops.wm.open_mainfile(filepath=str(D / "Four_dance_fp.blend"))
     sc = bpy.context.scene
@@ -59,20 +59,20 @@ for name in list(type(sc).bl_rna.properties.keys()):
 for o in sc.objects:
     if o.type == "LIGHT" and o.data.type == "SUN":
         o.data.use_shadow = True
-sc.fp_lw_strength = float(arg("--lw", "0.25"))
+sc.fp3_lw_strength = float(arg("--lw", "0.25"))
 if "--highlights" in ARGV:
     # 目の光を残す(アドオンの auto_setup.keep_highlights。STEP0 も同じものを呼ぶ)。この .blend は
     # v2.9 のデモで目の光を重ね物(BLEND)にしてあり、セルで消えていた
     targets = [o for o in sc.objects if o.type == "MESH" and not o.hide_render]
     names = mods["auto_setup"].keep_highlights(sc, bpy.context.view_layer, targets)
     print("@@ highlights", names, flush=True)
-sc.fp_preview_mode = "NONE"
-sc.fp_preview_mode = "CEL"
+sc.fp3_preview_mode = "NONE"
+sc.fp3_preview_mode = "CEL"
 # --no-shadow2: すき間の 2 影を入れない(重なった髪の束の AO が髪にまだらの濃い影を出した、ミク)
-sc.fp_cel_shadow2 = "NONE" if "--no-shadow2" in ARGV else "AO"
-sc.fp_cel_rim = True
+sc.fp3_cel_shadow2 = "NONE" if "--no-shadow2" in ARGV else "AO"
+sc.fp3_cel_rim = True
 if LOOK == "hybrid":
-    sc.fp_cel_rim_side, sc.fp_cel_rim_color = "ALL", (0.75, 1.0, 0.95)
+    sc.fp3_cel_rim_side, sc.fp3_cel_rim_color = "ALL", (0.75, 1.0, 0.95)
 
 
 def aim():
@@ -85,9 +85,9 @@ def aim():
 def prepare(frame):
     sc.frame_set(frame)
     aim()
-    bpy.ops.freepencil2.link_button()
-    bpy.ops.freepencil.measure_line_weight()
-    bpy.ops.freepencil.shade_shape()               # このコマのポーズで作り直す(セルの木も作り直す)
+    bpy.ops.fp3.generate_node()
+    bpy.ops.fp3.measure_line_weight()
+    bpy.ops.fp3.shade_shape()               # このコマのポーズで作り直す(セルの木も作り直す)
     aim()
 
 

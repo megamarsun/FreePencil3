@@ -26,11 +26,11 @@ SCALE = float(arg("--scale", "0.9"))
 LOG = OUT / "ui_audit.log"
 LOG.write_text("", encoding="utf-8")
 ADDON_MODULE = "bl_ext.user_default.freepencil3"
-PANELS = ["FREEPENCIL_PT_STEP0", "FREEPENCIL_PT_STEP1", "FREEPENCIL_PT_STEP2",
-          "FREEPENCIL_PT_STEP3", "FREEPENCIL_PT_STEP4", "FREEPENCIL_PT_CAMERAS"]
+PANELS = ["FREEPENCIL3_PT_STEP0", "FREEPENCIL3_PT_STEP1", "FREEPENCIL3_PT_STEP2",
+          "FREEPENCIL3_PT_STEP3", "FREEPENCIL3_PT_STEP4", "FREEPENCIL3_PT_CAMERAS"]
 # 子パネル(詳細)。親と一緒に登録し直す
-CHILDREN = {"FREEPENCIL_PT_STEP0_OPTIONS": "FREEPENCIL_PT_STEP0",
-            "FREEPENCIL_PT_STEP3_OPTIONS": "FREEPENCIL_PT_STEP3"}
+CHILDREN = {"FREEPENCIL3_PT_STEP0_OPTIONS": "FREEPENCIL3_PT_STEP0",
+            "FREEPENCIL3_PT_STEP3_OPTIONS": "FREEPENCIL3_PT_STEP3"}
 
 
 def log(m):
@@ -43,12 +43,12 @@ def enable_addon():
     for mod in (ADDON_MODULE, "freepencil3"):
         try:
             addon_utils.enable(mod, default_set=False, persistent=True)
-            if hasattr(bpy.context.scene, "fp_fine_lines"):
+            if hasattr(bpy.context.scene, "fp3_fine_lines"):
                 log(f"addon enabled: {mod}")
                 return True
         except Exception as e:                       # noqa: BLE001
             log(f"enable {mod}: {e}")
-    return hasattr(bpy.context.scene, "fp_fine_lines")
+    return hasattr(bpy.context.scene, "fp3_fine_lines")
 
 
 def win():
