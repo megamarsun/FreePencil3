@@ -1404,18 +1404,32 @@ def _renamed(rna_type) -> set:
             if p.identifier.startswith(NEW_PREFIX)} | _RAW_KEYS
 
 
+def _stores(ids, create=False):
+    """値の置き場。5.x は bpy.props の値が system properties に、scene["..."] で書いた目印は ID 自身に入る。"""
+    out = [ids]
+    get = getattr(ids, "bl_system_properties_get", None)
+    if get is not None:
+        sp = get(do_create=create)
+        if sp is not None:
+            out.append(sp)
+    return out
+
+
 def migrate_from_fp2(ids, names: set) -> list:
-    """ids(場面・物)の fp_* の値を、まだ無い fp3_* へ写す。写した名前を返す。"""
+    """ids(場面・物)の fp_* の値を、まだ無い fp3_* へ写す。写した名前を返す。
+    読んだ置き場と同じ置き場に書く(enum は整数のまま写るので、並びが同じなら合う)。"""
+    stores = _stores(ids)
     done = []
-    for key in list(ids.keys()):
-        if not key.startswith(OLD_PREFIX):
-            continue
-        new = NEW_PREFIX + key[len(OLD_PREFIX):]
-        if new not in names or new in ids.keys():
-            continue
-        v = ids[key]
-        ids[new] = v.to_dict() if hasattr(v, "to_dict") else v
-        done.append(new)
+    for st in stores:
+        for key in list(st.keys()):
+            if not key.startswith(OLD_PREFIX):
+                continue
+            new = NEW_PREFIX + key[len(OLD_PREFIX):]
+            if new not in names or any(new in s.keys() for s in stores):
+                continue
+            v = st[key]
+            st[new] = v.to_dict() if hasattr(v, "to_dict") else v
+            done.append(new)
     return done
 
 

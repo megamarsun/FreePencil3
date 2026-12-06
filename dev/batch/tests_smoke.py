@@ -6380,19 +6380,21 @@ def t132():
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
     props = _fp_mod("props")
-    sc["fp_cel_threshold"] = 0.33
-    sc["fp_line_weight"] = True
-    sc["fp_supersample"] = False
+    # 本物のファイルと同じ形: 5.x では bpy.props の値は system properties に、目印は場面自身に入る
     sc.fp3_supersample = True
-    sc["fp_fpr"] = {"rim": True, "rim_width": 6.0}
+    st = props._stores(sc, create=True)[-1]
+    st["fp_cel_threshold"] = 0.33
+    st["fp_line_weight"] = True
+    st["fp_supersample"] = False
+    st["fp_fpr"] = {"rim": True, "rim_width": 6.0}
+    st["fp_not_a_setting"] = 1
     sc["fp_rig_coarse"] = True
-    sc["fp_not_a_setting"] = 1
     done = props.migrate_from_fp2(sc, props._renamed(bpy.types.Scene))
     assert abs(sc.fp3_cel_threshold - 0.33) < 1e-6 and sc.fp3_line_weight, done
     assert sc.fp3_supersample, "もう有る fp3_* は上書きしない"
     assert sc.fp3_fpr.rim and abs(sc.fp3_fpr.rim_width - 6.0) < 1e-6, done
-    assert "fp3_rig_coarse" in sc and "fp3_not_a_setting" not in sc.keys(), done
-    assert sc["fp_cel_threshold"] == 0.33, "元の値は残す"
+    assert "fp3_rig_coarse" in sc and "fp3_not_a_setting" not in st.keys(), done
+    assert st["fp_cel_threshold"] == 0.33, "元の値は残す"
     bpy.ops.wm.read_homefile(use_empty=True)
 
 def main():
