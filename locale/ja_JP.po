@@ -557,16 +557,16 @@ msgid "Limited support on this Blender"
 msgstr "このBlenderは限定対応です"
 
 msgctxt "*"
-msgid "Render with F12. Live preview needs 4.3+."
-msgstr "F12でレンダリングしてください（プレビューは4.3以降）"
+msgid "Export with FPR. Live preview needs 4.3+."
+msgstr "絵は FPR で書き出してください（ライブプレビューは4.3以降）"
 
 msgctxt "*"
 msgid "Live preview needs Blender 4.3+"
 msgstr "ライブプレビューはBlender 4.3以降が必要"
 
 msgctxt "*"
-msgid "Live preview needs Blender 4.3+. Render with F12 instead."
-msgstr "ライブプレビューはBlender 4.3以降が必要です。F12でレンダリングしてください。"
+msgid "Live preview needs Blender 4.3+. Export with FPR instead."
+msgstr "ライブプレビューはBlender 4.3以降が必要です。絵は FPR で書き出してください。"
 
 msgctxt "*"
 msgid "Passes to write:"
@@ -811,8 +811,8 @@ msgid "Applied by STEP0 (STEP1):"
 msgstr "STEP0(STEP1)で反映:"
 
 msgctxt "*"
-msgid "F12 renders at 2x."
-msgstr "F12 は2倍の大きさで出ます。"
+msgid "F12 (extra) renders at 2x."
+msgstr "F12（おまけ）は2倍で出ます。"
 
 msgctxt "*"
 msgid "STEP5 writes the final size."
@@ -1155,12 +1155,12 @@ msgid "Step boundary on 1 - AO. Measure it per cut"
 msgstr "1 − AO の段の境目。カットごとに測ります"
 
 msgctxt "*"
-msgid "Render at 200% resolution and scale the compositor output back to 50%, turning 2px lines into crisp 1px lines. Applies to the Composite output and File Output slots"
-msgstr "200%の解像度でレンダし、コンポジットの出力を50%に戻して、2pxの線をくっきりした1pxにします。コンポジット出力とファイル出力に効きます"
+msgid "Render at 200% resolution and scale the compositor output back to 50%, turning 2px lines into crisp 1px lines. Applies to the Composite output and File Output slots. FPR does not render at 2x; it reads this only to match line widths"
+msgstr "200%の解像度でレンダし、コンポジットの出力を50%に戻して、2pxの線をくっきりした1pxにします。コンポジット出力とファイル出力に効きます。FPR は2倍では描かず、線の太さを合わせるためだけにこの値を読みます"
 
 msgctxt "*"
-msgid "What to show under the lines. Both work the same way: they change what feeds the node group, so materials are never touched"
-msgstr "線の下に何を敷くか。どれもノードグループに入れる物を変えるだけで、マテリアルには触りません"
+msgid "What to show under the lines. Both work the same way: they change what feeds the node group, so materials are never touched. Only for the Blender viewport and F12: FPR draws its own cel shading (the cel settings are exported)"
+msgstr "線の下に何を敷くか。どれもノードグループに入れる物を変えるだけで、マテリアルには触りません。Blender の画面と F12 だけに効きます。FPR は自分でセルを描きます（セルの設定は書き出されます）"
 
 msgctxt "*"
 msgid "Grey shading from the diffuse light, with lines on top. Texture patterns are not carried over"
@@ -1203,8 +1203,8 @@ msgid "Base path for the File Output node"
 msgstr "ファイル出力ノードの出力先"
 
 msgctxt "*"
-msgid "Insert Anti-Aliasing node before Composite"
-msgstr "コンポジットの前にアンチエイリアスノードを入れます"
+msgid "Insert Anti-Aliasing node before Composite (F12 only; FPR has its own anti-aliasing)"
+msgstr "コンポジットの前にアンチエイリアスノードを入れます（F12 だけ。FPR は自前のアンチエイリアスを使います）"
 
 msgctxt "*"
 msgid "AOV Generator Color"
@@ -1780,8 +1780,12 @@ msgstr "セルはキャラ(骨で動く物)だけに掛け、カメラからの�
 
 # ---- v3.1 FPR (fpr_bridge.py) ----
 msgctxt "*"
-msgid "FPR: Fast Render"
-msgstr "FPR: 速いレンダー"
+msgid "Finish: Export with FPR"
+msgstr "仕上げ: FPR で書き出す"
+
+msgctxt "*"
+msgid "The final picture is drawn by FPR"
+msgstr "絵を出すのは FPR です"
 
 msgctxt "*"
 msgid "Export for FPR"
@@ -2002,3 +2006,19 @@ msgstr "書き出し済み"
 msgctxt "FPR"
 msgid "not exported yet"
 msgstr "まだ書き出していない"
+
+msgctxt "*"
+msgid "Show the lines live in the Blender viewport (4.3+). For checking only: the final picture is exported with FPR"
+msgstr "Blender の画面に線をその場で出します（4.3以降）。確かめるためだけで、絵は FPR で書き出します"
+
+msgctxt "*"
+msgid "Full auto includes the anti-aliasing node (F12 only; FPR has its own)"
+msgstr "全自動でアンチエイリアスノードを入れます（F12 だけ。FPR は自前のものを使います）"
+
+msgctxt "*"
+msgid "Full auto enables 2x render + 50% output scaling. Near-essential for F12: FreePencil lines are too thick without it. FPR reads it only to match line widths"
+msgstr "全自動で2倍レンダと出力50%を入れます。F12 ではほぼ必須（無いと線が太すぎる）。FPR は線の太さを合わせるためだけに読みます"
+
+msgctxt "*"
+msgid "Full auto turns on the white material preview so the line art is visible right after setup. Materials are untouched (the compositor is switched); turn it off to see the original materials. Blender viewport only; FPR is not affected"
+msgstr "全自動で白いマテリアルプレビューを入れ、セットアップ直後から線画が見えるようにします。マテリアルには触りません（コンポジタを切り替えます）。元のマテリアルを見るには切ります。Blender の画面だけに効き、FPR には影響しません"

@@ -1,6 +1,6 @@
 """リンク複製を「オブジェクトごとに違う色」にできるかの試作。
 
-分かったこと: パーツごとの色味(fp_part_tint)はオブジェクト単位で決めた
+分かったこと: パーツごとの色味(fp3_part_tint)はオブジェクト単位で決めた
 明度クラスを、頂点カラーとしてメッシュに書き込んでいる。メッシュを
 共有するリンク複製(卵75個 = 4メッシュ)では、書き込む先が同じなので
 原理的に色を変えられない。近接隣接も同じ理由で効かない。
@@ -65,7 +65,7 @@ def inject(amount: float) -> int:
     グループは全マテリアルで共有だが、Object Info はシェーディング点
     ごとに評価されるので、共有していてもオブジェクトごとに違う値が来る。
     """
-    from freepencil2 import utils_nodegroup
+    from freepencil3 import utils_nodegroup
     ng = utils_nodegroup.ensure_node_group_updated(AOV_GROUP)
     src = ng.nodes.get("Color Attribute")
     dst = ng.nodes.get("Mix.002")
@@ -136,19 +136,19 @@ def run(path, amount, tag):
     dm.grey(meshes)
     stage(meshes)
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_split_floor = FLOOR
-    sc.fp_auto_merge = False
-    sc.fp_min_island_area_pct = 1.0
-    sc.fp_ridge_amount = RIDGE
-    sc.fp_ridge_radius = 0.08
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_split_floor = FLOOR
+    sc.fp3_auto_merge = False
+    sc.fp3_min_island_area_pct = 1.0
+    sc.fp3_ridge_amount = RIDGE
+    sc.fp3_ridge_radius = 0.08
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 16
     sc.render.resolution_percentage = 100
@@ -161,10 +161,10 @@ def run(path, amount, tag):
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     if amount > 0.0:
         say(f"  差し込んだマテリアル {inject(amount)}")
-    sc.fp_white_preview = True
+    sc.fp3_white_preview = True
     fp_batch.render_still(sc, OUT / f"{tag}.png", 2)
     say(f"{tag} (ずらし{amount}) 完了")
 

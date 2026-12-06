@@ -21,8 +21,8 @@ sys.path.insert(0, str(HERE))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.mesh_islands"))
-ut = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.utils"))
+mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.mesh_islands"))
+ut = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.utils"))
 
 
 def ridge_residual(mesh, radius_frac: float):

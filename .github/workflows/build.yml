@@ -2,6 +2,7 @@ name: Build check
 
 # 配布物はここから出さない。GitHub は開発リポジトリで、すぐ使える zip は
 # note で配る方針(README 参照)。ここでやるのは「壊れていないこと」の確認だけ。
+# 作った zip は Release にも artifact にも上げない(FPR の exe も入っていない)。
 #
 # 第三者の action は使わない。以前 nutti/blender-action@v1 を参照していたが
 # その action は存在せず、「Set up job」の段階で毎回落ちていた(v2.7.0 の

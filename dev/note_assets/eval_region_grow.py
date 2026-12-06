@@ -108,12 +108,12 @@ def grow_by_normal(topo, normals, tol_rad):
 
 def paint(obj, islands, label, seed_int=42):
     """島ごとに色を置く。既存のパレット生成をそのまま使う。"""
-    from freepencil2 import utils
+    from freepencil3 import utils
     me = obj.data
     nf = len(me.polygons)
     # 隣接グラフ(島境界の辺を共有する島同士)
     nbrs = [set() for _ in islands]
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
     topo = mesh_islands.MeshTopology(me)
     ok = topo.two_face
     la = label[topo.face_a[ok].astype(np.int64)]
@@ -175,7 +175,7 @@ def fit(o):
 
 
 def one(tag, make, applied, tol, key):
-    from freepencil2 import mesh_islands, fp_core
+    from freepencil3 import mesh_islands, fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     o = make()
@@ -202,11 +202,11 @@ def one(tag, make, applied, tol, key):
             s.material = bpy.data.materials.new("FP_Mat")
         s.material.use_nodes = True
 
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
     # STEP1 は通さない(自前で塗ったので上書きさせない)
     fp_core.setup_aov(scene, bpy.context.view_layer)
     fp_core.setup_compositor(scene, bpy.context.view_layer)

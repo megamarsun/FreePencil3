@@ -22,12 +22,12 @@ from pathlib import Path
 import markdown
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "MANUAL_ja.md"
+SRC = ROOT / "manual" / "MANUAL_ja.md"   # FreePencil 3: マニュアルの元は manual/ に置く
 import re as _re
 _ver = _re.search(r'"version":\s*\((\d+),\s*(\d+),\s*(\d+)\)',
                   (ROOT / "__init__.py").read_text(encoding="utf-8"))
 VERSION = ".".join(_ver.groups()) if _ver else "0.0.0"
-OUT = ROOT / "dist" / f"FreePencil2_マニュアル_v{VERSION}.pdf"
+OUT = ROOT / "dist" / f"FreePencil3_マニュアル_v{VERSION}.pdf"
 
 CHROME_CANDIDATES = [
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -83,10 +83,15 @@ figure img {
 /* サイドバーの切り出しは細長い。幅いっぱいに伸ばすと巨大になるうえ、
    独立した図として置くとページ下部に大きな空きが出る。実物と同じくらいの
    幅に留めて本文を回り込ませる */
-figure:has(img[src*="02_step0"]), figure:has(img[src*="03_step3"]) {
+figure:has(img[src*="03_step3"]) {
   float: right; width: 62mm; margin: 1mm 0 4mm 6mm; text-align: left;
 }
-figure img[src*="02_step0"], figure img[src*="03_step3"] { max-width: 100%; }
+/* STEP0 のオプションは章の終わり(表の後)に置くので、回り込ませる本文が無い。
+   右に寄せると左が空くだけなので、真ん中に置く */
+figure:has(img[src*="02_step0"]) { width: 80mm; margin: 5mm auto; }
+/* 本文側の style="width:40%" は回り込みの枠(62mm)に対する割合になって
+   小さくなりすぎるので、枠いっぱいに広げる */
+figure img[src*="02_step0"], figure img[src*="03_step3"] { width: 100% !important; max-width: 100%; }
 /* 章が変わるところで回り込みを断ち切る。切らないと次の章の見出しが
    図の横に潜り込む */
 h2 { clear: both; }
@@ -149,7 +154,7 @@ def main() -> None:
     # HTML は一時ディレクトリに置くので、図版の相対パスは解決できない。
     # リポジトリ内の実ファイルを指す file:// に書き換える
     def to_file_uri(m: re.Match) -> str:
-        path = (ROOT / m.group(1)).resolve()
+        path = (SRC.parent / m.group(1)).resolve()
         if not path.exists():
             sys.exit(f"図版が無い: {path}")
         return f'src="{path.as_uri()}"'

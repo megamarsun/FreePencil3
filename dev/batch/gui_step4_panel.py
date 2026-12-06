@@ -31,9 +31,9 @@ def tick():
             bpy.context.view_layer.objects.active = obj
             obj.select_set(True)
             if mode == "VERTEX_PAINT":
-                bpy.context.scene.fp_color_type = "mecha_color"
-                bpy.ops.freepencil3.link_button()
-            bpy.ops.wm.call_panel(name="FREEPENCIL_PT_STEP4", keep_open=True)
+                bpy.context.scene.fp3_color_type = "mecha_color"
+                bpy.ops.fp3.paint_vertex_color()
+            bpy.ops.wm.call_panel(name="FREEPENCIL3_PT_STEP4", keep_open=True)
         state["phase"] = 1
         return 1.5
     with bpy.context.temp_override(window=win):

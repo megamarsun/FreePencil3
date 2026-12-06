@@ -30,18 +30,18 @@ NODE_GROUP_PREFIX = "FreePencil_v1_1_0_"
 # 影は EEVEE だとノイズが多く実用に耐えないことが多いので既定 OFF。
 # 代わりにディフューズの直接光を既定 ON にしている。
 FILE_OUTPUT_PASSES = (
-    ("fp_fo_line", "line", ("group", "line")),
+    ("fp3_fo_line", "line", ("group", "line")),
     # 色はレンダーそのもの(材質の色)から取る。グループの color 出力は
     # Image 入力の素通しで、白/モノクロのプレビュー中はそれが白や灰色に
     # なり、color.png が真っ白で書き出されていた(v2.7 から。v2.8.1 の点検で発見)
-    ("fp_fo_color", "color", ("pass", None, ("Image",))),
-    ("fp_fo_light", "light",
+    ("fp3_fo_color", "color", ("pass", None, ("Image",))),
+    ("fp3_fo_light", "light",
      ("pass", "use_pass_diffuse_direct", compat.DIFFUSE_DIRECT_SOCKETS)),
-    ("fp_fo_shadow", "shadow", ("pass", "use_pass_shadow", ("Shadow",))),
+    ("fp3_fo_shadow", "shadow", ("pass", "use_pass_shadow", ("Shadow",))),
     # v2.9: セルを別のソフトで重ねるためのレイヤー。影を付けない薄い色と、影の所だけの影の色
     # (乗算で重ねる)。プレビューの種類に関係なく書き出す(cel_shade.layer_socket)
-    ("fp_fo_cel_color", "cel_color", ("layer", "cel_color")),
-    ("fp_fo_cel_shadow", "cel_shadow", ("layer", "cel_shadow")),
+    ("fp3_fo_cel_color", "cel_color", ("layer", "cel_color")),
+    ("fp3_fo_cel_shadow", "cel_shadow", ("layer", "cel_shadow")),
 )
 
 
@@ -272,14 +272,14 @@ def far_relief_from_scene(group: bpy.types.NodeTree,
                           scene: bpy.types.Scene) -> int:
     return apply_far_relief(
         group,
-        strength=getattr(scene, "fp_far_relief", 0.0),
-        radius=getattr(scene, "fp_far_relief_radius", 6.0),
-        threshold=getattr(scene, "fp_far_relief_threshold", 0.35))
+        strength=getattr(scene, "fp3_far_relief", 0.0),
+        radius=getattr(scene, "fp3_far_relief_radius", 6.0),
+        threshold=getattr(scene, "fp3_far_relief_threshold", 0.35))
 
 
 def channel_strengths_from_scene(scene: bpy.types.Scene) -> dict:
     """シーンプロパティ fp_ch_* からチャンネル別強さの辞書を作る。"""
-    return {ch: getattr(scene, f"fp_ch_{ch}", 1.0)
+    return {ch: getattr(scene, f"fp3_ch_{ch}", 1.0)
             for ch in CHANNEL_RAMP_NODES}
 
 
@@ -569,7 +569,7 @@ def passthrough_aov_color(group: bpy.types.NodeTree) -> int:
       変換の量が変わるため、島ごとに色を変えても位置によって寄ってしまう。
 
     実測(ロゴ): 頂点カラーに対する AOV の比が場所ごとに 0.54〜1.99 とばらつき、
-    単なる減衰ですらなかった。fp_min_neighbor_color_distance は頂点カラーに
+    単なる減衰ですらなかった。fp3_min_neighbor_color_distance は頂点カラーに
     対して保証している(ロゴの隣接397組で最小0.714・違反0)のに、線を検出する
     側にはその色が届いていなかった。
 
@@ -642,7 +642,7 @@ def setup_aov(scene: bpy.types.Scene,
               "materials": 0, "aovs": []}
 
     mat_total = 0
-    if scene.fp_mat_count:
+    if scene.fp3_mat_count:
         for m in bpy.data.materials:
             if not m.grease_pencil or m.use_nodes:
                 m.pass_index = mat_total
@@ -667,7 +667,7 @@ def setup_aov(scene: bpy.types.Scene,
         # 「色属性 -> AOV 出力」の2ノードだけ足す(既定OFFでは何も足さない)
         for nd in [n for n in nodes if n.label == FINE_AOV_LABEL]:
             nodes.remove(nd)
-        if getattr(scene, "fp_fine_lines", 0.0) > 0.0:
+        if getattr(scene, "fp3_fine_lines", 0.0) > 0.0:
             attr = nodes.new("ShaderNodeVertexColor")
             attr.label = FINE_AOV_LABEL
             attr.layer_name = "fine_color"
@@ -686,7 +686,7 @@ def setup_aov(scene: bpy.types.Scene,
             g.location = (10, 400)
             g.width = 240
             result["materials"] += 1
-            if scene.fp_mat_count:
+            if scene.fp3_mat_count:
                 g.node_tree.nodes["Map Range"].inputs[2].default_value = mat_total
 
     def ensure_aov(name, enable):
@@ -701,12 +701,12 @@ def setup_aov(scene: bpy.types.Scene,
             result["aovs"].append(name)
 
     ensure_aov("mecha_color", True)
-    ensure_aov("gen_color", scene.fp_gen_color)
-    ensure_aov("mask_color", scene.fp_mask_color)
-    ensure_aov("line_color", scene.fp_line_color)
-    ensure_aov("mat_color", scene.fp_mat_color)
-    ensure_aov("bone_color", scene.fp_bone_color)
-    ensure_aov("fine_color", getattr(scene, "fp_fine_lines", 0.0) > 0.0)
+    ensure_aov("gen_color", scene.fp3_gen_color)
+    ensure_aov("mask_color", scene.fp3_mask_color)
+    ensure_aov("line_color", scene.fp3_line_color)
+    ensure_aov("mat_color", scene.fp3_mat_color)
+    ensure_aov("bone_color", scene.fp3_bone_color)
+    ensure_aov("fine_color", getattr(scene, "fp3_fine_lines", 0.0) > 0.0)
 
     # 背景の透過は触らない(v2.9)。STEP0 は元の値に戻していたが、STEP2 を手で押すと透過に
     # なり、背景を残しているシーンの見た目が変わった(手作業の道具の点検で発見)。v2.8.2 から
@@ -722,7 +722,7 @@ def _apply_fine_lines(tree, scene, rl, group_node, comp):
         if n.type == "GROUP" and n.node_tree and n.node_tree.users == 1:
             bpy.data.node_groups.remove(n.node_tree)
         tree.nodes.remove(n)
-    k = float(getattr(scene, "fp_fine_lines", 0.0))
+    k = float(getattr(scene, "fp3_fine_lines", 0.0))
     src = next((o for o in rl.outputs if o.name == "fine_color"), None)
     if k <= 0.0 or src is None or group_node.node_tree is None:
         return 0
@@ -801,11 +801,11 @@ def _apply_fine_lines(tree, scene, rl, group_node, comp):
 def setup_compositor(scene: bpy.types.Scene,
                      view_layer: bpy.types.ViewLayer) -> str:
     """STEP3 core: build the RenderLayers -> FreePencil group -> Composite
-    tree for the node type selected in scene.fp_node_type.
+    tree for the node type selected in scene.fp3_node_type.
 
     Returns the node group name that was wired in.
     """
-    node_ver_name = f"{NODE_GROUP_PREFIX}{scene.fp_node_type}"
+    node_ver_name = f"{NODE_GROUP_PREFIX}{scene.fp3_node_type}"
 
     utils_nodegroup.ensure_node_group_updated(node_ver_name)
 
@@ -845,7 +845,7 @@ def setup_compositor(scene: bpy.types.Scene,
 
     # 必要なレンダーパスは RenderLayers ノードを作る前に有効化しておく。
     # 後から有効化するとソケットがまだ生えていない
-    if getattr(scene, "fp_file_output", False):
+    if getattr(scene, "fp3_file_output", False):
         for _prop, _slot, source in selected_file_output_passes(scene):
             if source[0] == "pass" and source[1] is not None:
                 setattr(view_layer, source[1], True)
@@ -888,7 +888,7 @@ def setup_compositor(scene: bpy.types.Scene,
     # 手で塗ったマスク/ライン(STEP4)を、物の外へ少し広げてから線の検出に渡す(v2.9)。
     # 輪郭の線は物の外側の画素にもかかり、そこはマスクが塗られていない(背景)。精密では細い
     # 輪郭が薄く残り、強弱のある線では外へ太らせた輪郭がはっきり残った(手作業の道具の点検で発見)
-    ss_ = 2 if getattr(scene, "fp_supersample", False) else 1
+    ss_ = 2 if getattr(scene, "fp3_supersample", False) else 1
     for name in ("mask_color", "line_color"):
         dst = group_node.inputs.get(name)
         if dst is None or not dst.is_linked:
@@ -916,7 +916,7 @@ def setup_compositor(scene: bpy.types.Scene,
             tree,
             group_node.outputs[0],
             comp.inputs[0],
-            scene.fp_include_antialiasing,
+            scene.fp3_include_antialiasing,
             threshold=0.1,
             contrast_limit=0.2,
         )
@@ -960,12 +960,12 @@ def setup_compositor(scene: bpy.types.Scene,
 
     # ファイル出力: チェックの入ったパスを個別PNGで書き出す
     selected = selected_file_output_passes(scene)
-    if getattr(scene, "fp_file_output", False) and selected:
+    if getattr(scene, "fp3_file_output", False) and selected:
         fo = tree.nodes.new("CompositorNodeOutputFile")
         fo.label = node_ver_name  # 再生成時のクリーンアップ対象
         fo.location = (640, 150)
         compat.file_output_set_dir(
-            fo, getattr(scene, "fp_file_output_path", "//render/"))
+            fo, getattr(scene, "fp3_file_output_path", "//render/"))
         compat.file_output_clear_slots(fo)
         for _prop, slot_name, _source in selected:
             compat.file_output_add_slot(fo, slot_name, 'PNG', 'RGBA')
@@ -974,7 +974,7 @@ def setup_compositor(scene: bpy.types.Scene,
         # 強弱の前の細い線で、絵と違っていた(v2.9)。強弱のある線は白地に描くので、合成に入る
         # 絵がそのまま線だけの絵になる
         final_line = None
-        if (getattr(scene, "fp_line_weight", False) or line_scale.needed(scene)) and comp.inputs[0].is_linked:
+        if (getattr(scene, "fp3_line_weight", False) or line_scale.needed(scene)) and comp.inputs[0].is_linked:
             final_line = comp.inputs[0].links[0].from_socket
         for _prop, slot_name, source in selected:
             if source[0] == "layer":
@@ -1003,7 +1003,7 @@ def setup_compositor(scene: bpy.types.Scene,
     # レンダリング中だけ 0.5 にする案を試したが、それだとプレビューの線が
     # 細線化されなくなる。細さの確認こそがプレビューの目的なので、
     # 表示が小さくなる方を受け入れる(常時 0.5 のまま)。
-    if getattr(scene, "fp_supersample", False):
+    if getattr(scene, "fp3_supersample", False):
         scene.render.resolution_percentage = 200
 
         def _insert_half_scale(to_socket):
@@ -1039,9 +1039,9 @@ def setup_compositor(scene: bpy.types.Scene,
 
     # プレビュー中に STEP3 を再生成した場合は掛け直す。白だけ戻していて、
     # モノクロは外れたまま(表示はモノクロなのに材質の色で出た)だった
-    # 見るのはプレビューの種類だけ。旧トグル(fp_white_preview)は種類を
+    # 見るのはプレビューの種類だけ。旧トグル(fp3_white_preview)は種類を
     # 切り替えても残っていて、それを見て白を掛け直していた(v2.8.0)
-    mode = getattr(scene, "fp_preview_mode", "NONE")
+    mode = getattr(scene, "fp3_preview_mode", "NONE")
     from . import cel_shade
     # 前の作りの残り(作り直しで外れなかったもの)を外す
     if not cel_shade.wants_underlay(scene):
@@ -1055,7 +1055,7 @@ def setup_compositor(scene: bpy.types.Scene,
         set_white_preview(scene, True)
     elif mode == "MONO_LIGHT":
         set_mono_light_preview(scene, True,
-                               floor=getattr(scene, "fp_mono_floor", 0.25))
+                               floor=getattr(scene, "fp3_mono_floor", 0.25))
     elif mode == "CEL":                     # セル(影と色): 白地の線に色と影を掛ける(v2.9)
         from . import cel_shade
         set_white_preview(scene, True)
@@ -1077,5 +1077,5 @@ def setup_compositor(scene: bpy.types.Scene,
         "passes": [slot for _p, slot, _src in selected_file_output_passes(scene)]
                   if fo is not None else [],
         "file_output_dir": compat.file_output_get_dir(fo) if fo else "",
-        "relief": getattr(scene, "fp_far_relief", 0.0),
+        "relief": getattr(scene, "fp3_far_relief", 0.0),
     }

@@ -107,21 +107,21 @@ def main():
     sc.render.film_transparent = True
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGBA"
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
+    sc.fp3_color_seed = 42
     sc.frame_set(FRAMES[0])
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes + [ground]:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    sc.fp_auto_style = STYLE
+    sc.fp3_auto_style = STYLE
     if arg("--bone-smooth") is not None:   # ボーンの色をなじませる回数(試験)
         sc["fp_bone_smooth"] = int(arg("--bone-smooth"))
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_mono_floor = 0.55
-    sc.fp_preview_mode = 'MONO_LIGHT'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_mono_floor = 0.55
+    sc.fp3_preview_mode = 'MONO_LIGHT'
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "humans.blend"))
     for f in FRAMES:
         sc.frame_set(f)

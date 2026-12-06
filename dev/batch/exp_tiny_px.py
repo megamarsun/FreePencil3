@@ -15,7 +15,7 @@ sys.path.insert(0, str(HERE))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-vc = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.vertex_color"))
+vc = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.vertex_color"))
 vc.PRECISE_TINY_PX = float(os.environ.get("TINY_PX", "40"))
 print("[exp] PRECISE_TINY_PX", vc.PRECISE_TINY_PX)
 sys.argv = [sys.argv[0], "--"] + sys.argv[sys.argv.index("--") + 1:]

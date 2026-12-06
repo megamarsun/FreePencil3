@@ -74,7 +74,7 @@ for style in STYLES:
     sc.render.resolution_y = RES * 9 // 16
     sc.eevee.taa_render_samples = SAMPLES
     if arg("--preview"):                       # プレビューの種類(WHITE / MONO_LIGHT / NONE)
-        sc.fp_preview_mode = arg("--preview")
+        sc.fp3_preview_mode = arg("--preview")
     for kv in [v for v in arg("--set", "").split(",") if v]:   # 確かめ用: プロパティを変える(k=v)
         k, v = kv.split("=")
         setattr(sc, k, type(getattr(sc, k))(float(v)))

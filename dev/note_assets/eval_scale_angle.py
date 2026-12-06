@@ -106,7 +106,7 @@ def rounds_for_radius(me, topo, radius_frac):
 
 
 def paint(o, label, n_islands, seed_int=42):
-    from freepencil2 import utils, mesh_islands
+    from freepencil3 import utils, mesh_islands
     me = o.data
     nf = len(me.polygons)
     topo = mesh_islands.MeshTopology(me)
@@ -170,7 +170,7 @@ def fit(o):
 
 
 def one(tag, make, applied, tol, key):
-    from freepencil2 import mesh_islands, fp_core
+    from freepencil3 import mesh_islands, fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     o = make()
@@ -215,11 +215,11 @@ def one(tag, make, applied, tol, key):
             s.material = bpy.data.materials.new("FP_Mat")
         s.material.use_nodes = True
 
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
     fp_core.setup_aov(scene, bpy.context.view_layer)
     fp_core.setup_compositor(scene, bpy.context.view_layer)
 

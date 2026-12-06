@@ -40,9 +40,9 @@ if SCENE.startswith("model:"):
     fp_batch.setup_camera_and_light()
     if SCENE.endswith("+g"):
         bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, min((o.matrix_world @ __import__("mathutils").Vector(c)).z for o in meshes for c in o.bound_box)))
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 5
+    sc.fp3_color_seed = 5
     SCENE = SCENE[6:].split("_")[0].replace("+g", "") + ("_g" if SCENE.endswith("+g") else "")
 elif SCENE == "ground":
     bpy.ops.wm.open_mainfile(filepath=r"E:\10_cowork\00_code\22_FreePencil\dev\batch\out\audit\f452\base.blend")
@@ -58,17 +58,17 @@ else:
     lt = bpy.data.objects.new("L", bpy.data.lights.new("L", "SUN")); sc.collection.objects.link(lt)
     lt.rotation_euler = (math.radians(40), 0, math.radians(30))
     sc.render.resolution_x, sc.render.resolution_y = 480, 270
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 5
+    sc.fp3_color_seed = 5
 sc = bpy.context.scene
 sc.render.film_transparent = True
 ms = [o for o in sc.objects if o.type == "MESH" and not o.hide_render]
 bpy.ops.object.select_all(action="DESELECT")
 for o in ms: o.select_set(True)
 bpy.context.view_layer.objects.active = ms[0]
-sc.fp_auto_style = STYLE
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+sc.fp3_auto_style = STYLE
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 sc.render.film_transparent = True
 
 

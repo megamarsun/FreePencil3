@@ -20,7 +20,7 @@ from . import utils
 
 class LINK_MAKE_FP_OT_HALF_FILL(bpy.types.Operator):
     """Make the color boundary follow the selected vertices."""
-    bl_idname = "freepencil5.link_button"
+    bl_idname = "fp3.half_fill"
     bl_label = "Half Fill"
     bl_description = (
         "Select a row of vertices along a color boundary. Each face touching "
@@ -49,7 +49,7 @@ class LINK_MAKE_FP_OT_HALF_FILL(bpy.types.Operator):
 
     def execute(self, context):
         obj = context.active_object
-        layer_name = getattr(context.scene, "fp_color_type", "mecha_color")
+        layer_name = getattr(context.scene, "fp3_color_type", "mecha_color")
         if layer_name not in utils.get_vertex_colors(obj):
             utils.show_message_box("Execute from STEP1")
             return {'CANCELLED'}

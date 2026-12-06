@@ -86,7 +86,7 @@ def islands_of(mesh, start_deg=60.0):
     2.8 のぼかし処理で色が面の中でばらついており(実測: 面内の振れ
     中央 0.49)、色からは復元できなかった。島検出を直接呼ぶ。
     """
-    from freepencil2 import mesh_islands as mi
+    from freepencil3 import mesh_islands as mi
     topo = mi.MeshTopology(mesh)
     used, tries, ratio = mi.resolve_threshold(topo, start_deg, True, True)
     lab = topo.labels
@@ -211,21 +211,21 @@ def main() -> None:
     dm.stage(meshes)
 
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
     t = time.time()
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     say(f"STEP0 {time.time() - t:.1f}秒")
 
     stats = []
@@ -259,7 +259,7 @@ def main() -> None:
     sc.use_nodes = True
     fp_batch.render_still(sc, OUT / "line.png", 1)
     sc.use_nodes = False
-    sc.fp_white_preview = False
+    sc.fp3_white_preview = False
     fp_batch.render_still(sc, OUT / "plain.png", 1)
 
     saved = {o.name: [s.material for s in o.material_slots] for o in meshes}

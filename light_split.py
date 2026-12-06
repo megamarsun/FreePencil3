@@ -31,8 +31,8 @@ OLD_BG_SUN = "FP_BgSun"
 
 
 def enabled(scene) -> bool:
-    return bool(getattr(scene, "fp_light_split", False)) and \
-        getattr(scene, "fp_light_mode", 'CAMERA') == 'CAMERA'
+    return bool(getattr(scene, "fp3_light_split", False)) and \
+        getattr(scene, "fp3_light_mode", 'CAMERA') == 'CAMERA'
 
 
 def char_objects(scene) -> list:

@@ -14,7 +14,7 @@ import bpy                        # noqa: E402
 import fp_batch                   # noqa: E402
 
 fp_batch.install_addon()
-props = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.props"))
+props = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.props"))
 args = sys.argv[sys.argv.index("--") + 1:]
 src, out = args[0], Path(args[1])
 out.mkdir(parents=True, exist_ok=True)
@@ -30,7 +30,7 @@ for case in args[2:]:
     props._write_quiet(sc, vals)
     modes = os.environ.get("FP_MODES", "WHITE").split(",")
     for mode in modes:
-        sc.fp_preview_mode = mode
+        sc.fp3_preview_mode = mode
         props._rebuild_step3(bpy.context)
         sc.render.filepath = str(out / (f"{name}.png" if len(modes) == 1 else f"{name}_{mode}.png"))
         bpy.ops.render.render(write_still=True)

@@ -193,18 +193,18 @@ def hatch(dark, period, layers, seg=90.0, gap=0.25, duty_lo=0.20,
 
 def main():
     fp_batch.install_addon()
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     path = next(m["path"] for m in scan_models.scan(scan_models.DEFAULT_ROOT)
                 if MODEL in Path(m["path"]).stem)
     meshes, _ = dm.load(path)
     dm.grey(meshes)
     dist, place, ctr, rad = stage(meshes)
     sc = bpy.context.scene
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
-    sc.fp_auto_style = 'WEIGHTED'
+    sc.fp3_color_seed = 42
+    sc.fp3_auto_style = 'WEIGHTED'
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 24
     sc.render.resolution_x = RES_W
@@ -216,7 +216,7 @@ def main():
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     assert sc.render.resolution_percentage == 200
 
     # 白 <-> モノ光を毎フレーム往復すると白に戻らなかった(実測: 2枚目
@@ -225,18 +225,18 @@ def main():
     def angle(f):
         return math.radians(30 + 360.0 * f / FRAMES) if FRAMES > 1 else math.radians(30)
 
-    sc.fp_preview_mode = 'WHITE'
+    sc.fp3_preview_mode = 'WHITE'
     for f in range(FRAMES):
         place(dist, angle(f))
         fp_batch.render_still(sc, OUT / f"f{f:03d}_line.png", 1)
-    sc.fp_preview_mode = 'MONO_LIGHT'
+    sc.fp3_preview_mode = 'MONO_LIGHT'
     for f in range(FRAMES):
         place(dist, angle(f))
         fp_batch.render_still(sc, OUT / f"f{f:03d}_mono.png", 1)
-    sc.fp_preview_mode = 'WHITE'
+    sc.fp3_preview_mode = 'WHITE'
 
     # 表面座標(ワールド位置)と法線を EXR で出す。網を模型に貼り付けるため
-    from freepencil2 import compat
+    from freepencil3 import compat
     vl = bpy.context.view_layer
     vl.use_pass_position = True
     vl.use_pass_normal = True

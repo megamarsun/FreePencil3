@@ -30,21 +30,21 @@ cam.location = (0.0, -2.0, 1.6)
 cam.rotation_euler = (math.radians(88), 0, math.radians(-8))
 scene.collection.objects.link(cam)
 scene.camera = cam
-scene.fp_use_random_seed = False
-scene.fp_color_seed = 7
-scene.fp_enable_compositor_view = False
-scene.fp_auto_detect_aov = False
-scene.fp_auto_style = 'BACKGROUND'
+scene.fp3_use_random_seed = False
+scene.fp3_color_seed = 7
+scene.fp3_enable_compositor_view = False
+scene.fp3_auto_detect_aov = False
+scene.fp3_auto_style = 'BACKGROUND'
 scene.render.resolution_x = W
 scene.render.resolution_y = H
 scene.render.film_transparent = True
 for o in objs:
     o.select_set(True)
 bpy.context.view_layer.objects.active = objs[0]
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-scene.fp_white_preview = True
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+scene.fp3_white_preview = True
 for v in (0.0, 1.0):
-    scene.fp_lw_stripe_fade = v
+    scene.fp3_lw_stripe_fade = v
     scene.render.filepath = str(OUT / f"t63_{W}_{int(v)}.png")
     bpy.ops.render.render(write_still=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"t63_{W}.blend"))

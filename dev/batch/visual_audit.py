@@ -35,9 +35,9 @@ log = {}
 def new_scene():
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 7
+    sc.fp3_color_seed = 7
     sc.render.resolution_x, sc.render.resolution_y = RES
     sc.eevee.taa_render_samples = 8
     lt = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
@@ -78,15 +78,15 @@ def step0(sc, objs, style):
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    sc.fp_auto_style = style
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    sc.fp3_auto_style = style
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
 
 def shot(sc, name):
     sc.render.filepath = str(OUT / f"{name}.png")
     bpy.ops.render.render(write_still=True)
-    log[name] = {"preview": sc.fp_preview_mode, "film_transparent": sc.render.film_transparent,
-                 "style": sc.fp_auto_style}
+    log[name] = {"preview": sc.fp3_preview_mode, "film_transparent": sc.render.film_transparent,
+                 "style": sc.fp3_auto_style}
     print("@@@", name, flush=True)
 
 
@@ -131,14 +131,14 @@ def main():
     camera(sc, (0, -6, 1.6), (82, 0, 0))
     step0(sc, objs, "WEIGHTED")
     for k, mode in enumerate(("WHITE", "MONO_LIGHT", "NONE", "WHITE")):
-        sc.fp_preview_mode = mode
+        sc.fp3_preview_mode = mode
         shot(sc, f"preview_{k}_{mode.lower()}")
     for style in ("PRECISE", "BACKGROUND"):
         sc = new_scene()
         objs = facades()
         camera(sc, (0, 0, 5), (90, 0, 0), lens=24)
         step0(sc, objs, style)
-        sc.fp_preview_mode = "WHITE"
+        sc.fp3_preview_mode = "WHITE"
         shot(sc, f"facades_{style.lower()}")
         # 奥の壁を望遠で(塗りは STEP0 のカメラで決まっているので、撮り方だけ変える)
         cam = sc.camera
@@ -146,7 +146,7 @@ def main():
         cam.rotation_euler = (math.radians(90), 0, math.atan2(-40.0, 300.0))
         shot(sc, f"facades_{style.lower()}_far_zoom")
     import addon_utils  # noqa: F401
-    mod = sys.modules.get(next((m for m in sys.modules if m.endswith("freepencil2")), ""), None)
+    mod = sys.modules.get(next((m for m in sys.modules if m.endswith("freepencil3")), ""), None)
     log["_meta"] = {"blender": bpy.app.version_string,
                     "addon": ".".join(map(str, getattr(mod, "ADDON_VERSION", ()))) if mod else "?"}
     (OUT / "log.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")

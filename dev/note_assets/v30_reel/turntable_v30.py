@@ -46,7 +46,7 @@ import fp_batch                   # noqa: E402
 from mathutils import Vector      # noqa: E402
 
 fp_batch.install_addon()
-mod = lambda s: next(m for n, m in sys.modules.items() if n.endswith("freepencil2." + s))   # noqa: E731
+mod = lambda s: next(m for n, m in sys.modules.items() if n.endswith("freepencil3." + s))   # noqa: E731
 ai, cel_light, cel_shade, shade_normal = (mod(s) for s in ("ai", "cel_light", "cel_shade", "shade_normal"))
 
 BK = Path.home() / "blenderkit_data" / "models"
@@ -150,7 +150,7 @@ def stage(name):
     sun.data.energy = 4
     sc.collection.objects.link(sun)
     sc.eevee.taa_render_samples = 16
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         if hasattr(sc, p_):
             setattr(sc, p_, False)
     sc.frame_set(1)
@@ -170,30 +170,30 @@ for name in arg("--models").split(","):
             t0 = time.time()
             if PAINT:
                 for o in vis:
-                    o.fp_paint_as = PAINT
+                    o.fp3_paint_as = PAINT
             r = ai.auto(STYLE, [o.name for o in vis])
-            print("@@ STEP0", name, round(time.time() - t0, 1), "s", sc.fp_auto_style, r.get("warnings", []), flush=True)
+            print("@@ STEP0", name, round(time.time() - t0, 1), "s", sc.fp3_auto_style, r.get("warnings", []), flush=True)
             if name in TEX_OFF:
                 for m in bpy.data.materials:
                     if m.node_tree:
                         for n_ in [n_ for n_ in m.node_tree.nodes if n_.label == ai.TEX_LABEL]:
                             m.node_tree.nodes.remove(n_)
                 print("@@ tex off", name, flush=True)
-            sc.fp_light_mode = "CAMERA"
-            sc.fp_preview_mode = "CEL"
+            sc.fp3_light_mode = "CAMERA"
+            sc.fp3_preview_mode = "CEL"
             # 影の形は骨の無い物にも入れる(丸い塊は楕円体、ほかは角で切ってならした面の向き)。
             # 骨のある物だけだと、AI 生成のでこぼこの面がそのまま影になり、まだらに割れた(dragon)
             chars = vis if SHAPE_ALL else [o for o in vis if any(m.type == "ARMATURE" for m in o.modifiers)]
             if chars:
                 print("@@ shape", shade_normal.bake(sc, bpy.context.view_layer, chars), flush=True)
-            sc.fp_cel_rim = RIM
-            sc.fp_cel_rim_side = "AUTO"
-            sc.fp_cel_rim_width = 6.0
-            sc.fp_cel_rim_color = (0.4, 0.5, 0.48)
+            sc.fp3_cel_rim = RIM
+            sc.fp3_cel_rim_side = "AUTO"
+            sc.fp3_cel_rim_width = 6.0
+            sc.fp3_cel_rim_color = (0.4, 0.5, 0.48)
             # 回転ではリムを「日なたの色」で塗る。光(GLOW)だと赤や橙の物の縁が白っぽい帯になり、
             # 輪郭の横に白いふちが付いたように見えた(red_mecha・medic。4 案を並べて決めた)
-            sc.fp_cel_rim_style = arg("--rim-style", "LIT")
-            sc.fp_cel_shadow2 = "AO"
+            sc.fp3_cel_rim_style = arg("--rim-style", "LIT")
+            sc.fp3_cel_shadow2 = "AO"
             cel_shade.set_cel(sc, True)
             bpy.ops.wm.save_as_mainfile(filepath=str(blend))
         for f in (ONLY or range(1, N + 1)):

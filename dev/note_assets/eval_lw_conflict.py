@@ -45,13 +45,13 @@ T0 = time.time()
 
 # 確かめる項目。(名前, 既定に戻す値, 効かせる値) を並べる
 CASES = [
-    ("遠景つぶれ軽減", {"fp_far_relief": 0.0},
-     {"fp_far_relief": 0.9, "fp_far_relief_radius": 5.0,
-      "fp_far_relief_threshold": 0.2}),
-    ("チャンネル別の強さ(メカ)", {"fp_ch_mecha": 1.0}, {"fp_ch_mecha": 0.3}),
-    ("チャンネル別の強さ(深度)", {"fp_ch_depth": 1.0}, {"fp_ch_depth": 0.3}),
-    ("アンチエイリアス", {"fp_include_antialiasing": True},
-     {"fp_include_antialiasing": False}),
+    ("遠景つぶれ軽減", {"fp3_far_relief": 0.0},
+     {"fp3_far_relief": 0.9, "fp3_far_relief_radius": 5.0,
+      "fp3_far_relief_threshold": 0.2}),
+    ("チャンネル別の強さ(メカ)", {"fp3_ch_mecha": 1.0}, {"fp3_ch_mecha": 0.3}),
+    ("チャンネル別の強さ(深度)", {"fp3_ch_depth": 1.0}, {"fp3_ch_depth": 0.3}),
+    ("アンチエイリアス", {"fp3_include_antialiasing": True},
+     {"fp3_include_antialiasing": False}),
 ]
 
 
@@ -119,21 +119,21 @@ def setup(weight: bool):
     dm.grey(meshes)
     r = stage(meshes)
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
-    sc.fp_auto_supersample = False
-    sc.fp_line_weight = weight
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
+    sc.fp3_auto_supersample = False
+    sc.fp3_line_weight = weight
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
-    sc.fp_supersample = False
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
+    sc.fp3_supersample = False
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 32
     sc.render.resolution_percentage = 100
@@ -143,13 +143,13 @@ def setup(weight: bool):
     sc.render.image_settings.color_mode = "RGBA"
     sc.render.film_transparent = True
     if weight:
-        bpy.ops.freepencil.measure_line_weight()
+        bpy.ops.fp3.measure_line_weight()
     return sc
 
 
 def shot(sc, name):
-    bpy.ops.freepencil2.link_button()      # STEP3 をやり直して反映
-    sc.fp_white_preview = True
+    bpy.ops.fp3.generate_node()      # STEP3 をやり直して反映
+    sc.fp3_white_preview = True
     fp_batch.render_still(sc, OUT / f"{name}.png", 2)
 
 

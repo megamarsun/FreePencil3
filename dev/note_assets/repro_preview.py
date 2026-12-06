@@ -41,9 +41,9 @@ lt = bpy.data.objects.new("L", bpy.data.lights.new("L", "SUN"))
 sc.collection.objects.link(lt)
 lt.rotation_euler = (math.radians(40), 0, math.radians(30))
 sc.render.resolution_x, sc.render.resolution_y = 480, 360
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     setattr(sc, p_, False)
-sc.fp_auto_style = 'WEIGHTED'
+sc.fp3_auto_style = 'WEIGHTED'
 bpy.ops.object.select_all(action="DESELECT")
 mk.select_set(True)
 bpy.context.view_layer.objects.active = mk
@@ -54,26 +54,26 @@ log = []
 def shot(tag):
     sc.render.filepath = str(OUT / f"{len(log):02d}_{tag}.png")
     bpy.ops.render.render(write_still=True)
-    log.append(f"{len(log):02d}_{tag}: mode={sc.fp_preview_mode} white_flag={sc.fp_white_preview}")
+    log.append(f"{len(log):02d}_{tag}: mode={sc.fp3_preview_mode} white_flag={sc.fp3_white_preview}")
     print("@@@", log[-1], flush=True)
 
 
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 shot("step0")
-sc.fp_preview_mode = 'NONE'          # パネルの「マテリアル」
+sc.fp3_preview_mode = 'NONE'          # パネルの「マテリアル」
 shot("material")
-sc.fp_lw_ink = 0.9                   # マテリアルのままスライダー
+sc.fp3_lw_ink = 0.9                   # マテリアルのままスライダー
 shot("material_after_slider")
-sc.fp_preview_mode = 'WHITE'         # パネルの「白」
+sc.fp3_preview_mode = 'WHITE'         # パネルの「白」
 shot("white")
-sc.fp_lw_strength = 0.93             # スライダーを動かす(STEP3 がその場で作り直される)
+sc.fp3_lw_strength = 0.93             # スライダーを動かす(STEP3 がその場で作り直される)
 shot("white_after_slider")
-sc.fp_preview_mode = 'MONO_LIGHT'
+sc.fp3_preview_mode = 'MONO_LIGHT'
 shot("mono")
-sc.fp_lw_soften = 4.0
+sc.fp3_lw_soften = 4.0
 shot("mono_after_slider")
-sc.fp_preview_mode = 'WHITE'
+sc.fp3_preview_mode = 'WHITE'
 shot("white_again")
-bpy.ops.freepencil2.link_button()    # STEP3 を押し直す
+bpy.ops.fp3.generate_node()    # STEP3 を押し直す
 shot("white_after_step3")
 (OUT / "log.txt").write_text("\n".join(log), encoding="utf-8")

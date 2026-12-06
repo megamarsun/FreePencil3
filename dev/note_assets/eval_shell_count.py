@@ -35,7 +35,7 @@ def say(m):
 
 def shells(me):
     """面のつながり(辺を共有)で塊を数える。"""
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
     nl = len(me.loops)
     if not nl:
         return 0, []

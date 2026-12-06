@@ -170,28 +170,28 @@ def main() -> None:
 
     sc = bpy.context.scene
     vl = bpy.context.view_layer
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
-    sc.fp_auto_merge = False
-    sc.fp_auto_sharp = False
-    sc.fp_sharp_auto = True
-    sc.fp_min_island_area_pct = MERGE
-    sc.fp_ridge_amount = RIDGE
-    sc.fp_ridge_radius = 0.08
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
+    sc.fp3_auto_merge = False
+    sc.fp3_auto_sharp = False
+    sc.fp3_sharp_auto = True
+    sc.fp3_min_island_area_pct = MERGE
+    sc.fp3_ridge_amount = RIDGE
+    sc.fp3_ridge_radius = 0.08
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
     t = time.time()
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
-    sc.fp_line_sensitivity = SENS
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
+    sc.fp3_line_sensitivity = SENS
     say(f"STEP0 {time.time() - t:.1f}秒 / メッシュ {len(meshes)}")
 
     sc.render.engine = fp_batch.eevee_engine()

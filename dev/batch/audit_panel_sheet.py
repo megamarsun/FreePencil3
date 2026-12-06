@@ -23,7 +23,7 @@ REPO = Path(__file__).resolve().parents[2]
 recs = json.loads((D / "props.json").read_text(encoding="utf-8"))
 props_src = (REPO / "props.py").read_text(encoding="utf-8")
 LIVE = set(re.findall(r'"(fp_\w+)":\s*\w+Property\((?:(?!\n        \),).)*?update=', props_src, re.S))
-LIVE |= {f"fp_ch_{c}" for c in ("mecha", "depth", "bone", "gen", "mat")}
+LIVE |= {f"fp3_ch_{c}" for c in ("mecha", "depth", "bone", "gen", "mat")}
 
 
 def load(name):

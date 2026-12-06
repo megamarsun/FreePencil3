@@ -47,7 +47,7 @@ MSGS: list[str] = []
 
 
 def _hook_messages():
-    root = next(n for n in sys.modules if n.endswith("freepencil2")
+    root = next(n for n in sys.modules if n.endswith("freepencil3")
                 and hasattr(sys.modules[n], "bl_info"))
     ut = sys.modules[root + ".utils"]
     orig = ut.show_message_box
@@ -161,9 +161,9 @@ def build_scene():
     sc.eevee.taa_render_samples = 4
     sc.render.resolution_x, sc.render.resolution_y = 320, 240
     sc.render.image_settings.file_format = "PNG"
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 11
+    sc.fp3_color_seed = 11
     select_meshes(sc)
     return sc
 
@@ -244,7 +244,7 @@ def _snap():
     s["selected"] = sorted(o.name for o in sc.objects if o.select_get())
     for o in sorted(sc.objects, key=lambda o: o.name):
         for p in o.bl_rna.properties:
-            if p.identifier.startswith("fp_"):
+            if p.identifier.startswith("fp3_"):
                 s[f"obj/{o.name}/{p.identifier}"] = _val(getattr(o, p.identifier))
         for k in o.keys():
             s[f"obj/{o.name}/[{k}]"] = str(_val(o[k]))[:60]
@@ -299,7 +299,7 @@ def _snap():
         if hasattr(sc.eevee, k):
             s[f"render/eevee.{k}"] = getattr(sc.eevee, k)
     for p in sc.bl_rna.properties:
-        if p.identifier.startswith("fp_"):
+        if p.identifier.startswith("fp3_"):
             s[f"fp/{p.identifier}"] = _val(getattr(sc, p.identifier))
     for k in sc.keys():
         s[f"scene/[{k}]"] = str(_val(sc[k]))[:60]
@@ -379,8 +379,8 @@ def make_bases():
         bpy.ops.wm.open_mainfile(filepath=str(p))
         sc = bpy.context.scene
         select_meshes(sc)
-        sc.fp_auto_style = st
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        sc.fp3_auto_style = st
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         q = OUT / f"base_s_{st}.blend"
         bpy.ops.wm.save_as_mainfile(filepath=str(q))
         BASES[f"s_{st}"] = q
@@ -464,98 +464,98 @@ for st in STYLES:
         @case(f"clean__STEP0_{st}", "clean", vc="mecha_color", ref=f"ref_s_{st}.png",
               note="STEP0 を押す(期待: 基準の STEP0 の絵と同じ)")
         def _(sc, ctx):
-            sc.fp_auto_style = st
-            return press("freepencil.auto_setup")
+            sc.fp3_auto_style = st
+            return press("fp3.auto_setup")
     _mk()
 
 
 @case("clean__Remove", "clean", ref="ref_clean.png", note="何もしていないシーンで外す(期待: 何も変わらない)")
 def _(sc, ctx):
-    return press("freepencil.remove")
+    return press("fp3.remove")
 
 
 @case("clean__STEP1", "clean", vc="mecha_color", note="STEP1 だけ")
 def _(sc, ctx):
-    return press("freepencil.auto_vertex_color")
+    return press("fp3.auto_vertex_color")
 
 
 @case("clean__Seed", "clean", note="種を変える(期待: 種の数だけ変わる)")
 def _(sc, ctx):
-    return press("freepencil.randomize_seed")
+    return press("fp3.randomize_seed")
 
 
 @case("clean__STEP2", "clean", note="STEP1 の前に STEP2")
 def _(sc, ctx):
-    return press("freepencil4.link_button")
+    return press("fp3.generate_aov")
 
 
 @case("clean__STEP3", "clean", note="STEP1/2 の前に STEP3")
 def _(sc, ctx):
-    return press("freepencil2.link_button")
+    return press("fp3.generate_node")
 
 
 @case("clean__STEP1_2_3", "clean", vc="mecha_color", ref="ref_s_PRECISE.png",
       note="STEP1→2→3 を手で(期待: STEP0 精密に近い)")
 def _(sc, ctx):
-    return [press("freepencil.auto_vertex_color"), press("freepencil4.link_button"),
-            press("freepencil2.link_button")]
+    return [press("fp3.auto_vertex_color"), press("fp3.generate_aov"),
+            press("fp3.generate_node")]
 
 
 @case("clean__Measure", "clean", note="STEP0 の前に「しきい値を測る」")
 def _(sc, ctx):
-    return press("freepencil.measure_line_weight")
+    return press("fp3.measure_line_weight")
 
 
 @case("clean__STEP5_unsaved", "clean", note="保存していないファイルで STEP5(期待: 保存してと出る)")
 def _(sc, ctx):
     bpy.ops.wm.read_homefile(use_empty=True)
     build_scene()
-    return press("freepencil.render_cameras")
+    return press("fp3.render_cameras")
 
 
 @case("clean__STEP5", "clean", note="STEP0 の前に STEP5(期待: STEP3 を先にと出る)")
 def _(sc, ctx):
-    return press("freepencil.render_cameras")
+    return press("fp3.render_cameras")
 
 
 @case("clean__STEP4_paint", "clean", note="STEP1 の前に「頂点カラーを塗る」(期待: STEP1 からと出る)")
 def _(sc, ctx):
-    return press("freepencil3.link_button")
+    return press("fp3.paint_vertex_color")
 
 
 @case("clean__HalfFill_object", "clean", note="オブジェクトモードで Half Fill(期待: 押せない)")
 def _(sc, ctx):
-    return press("freepencil5.link_button")
+    return press("fp3.half_fill")
 
 
 @case("nosel__STEP0", "clean", note="何も選ばずに STEP0")
 def _(sc, ctx):
     deselect()
-    return press("freepencil.auto_setup")
+    return press("fp3.auto_setup")
 
 
 @case("nosel__STEP1", "clean", note="何も選ばずに STEP1")
 def _(sc, ctx):
     deselect()
-    return press("freepencil.auto_vertex_color")
+    return press("fp3.auto_vertex_color")
 
 
 @case("nosel__STEP4_paint", "clean", note="何も選ばずに「頂点カラーを塗る」")
 def _(sc, ctx):
     deselect()
-    return press("freepencil3.link_button")
+    return press("fp3.paint_vertex_color")
 
 
 @case("onlyMonkey__STEP0", "clean", vc="mecha_color", note="サルだけ選んで STEP0(ほかの物はどうなるか)")
 def _(sc, ctx):
     select_meshes(sc, names={"Monkey"})
-    return press("freepencil.auto_setup")
+    return press("fp3.auto_setup")
 
 
 @case("edit__STEP0", "clean", vc="mecha_color", note="サルを編集モードにしたまま STEP0")
 def _(sc, ctx):
     bpy.ops.object.mode_set(mode="EDIT")
-    return press("freepencil.auto_setup")
+    return press("fp3.auto_setup")
 
 
 # ---- STEP0 の後
@@ -565,79 +565,79 @@ for st in STYLES:
 
         @case(f"{B}__STEP0_again", B, ref=f"ref_s_{st}.png", note="STEP0 をもう一度(期待: 同じ絵)")
         def _(sc, ctx):
-            return press("freepencil.auto_setup")
+            return press("fp3.auto_setup")
 
         @case(f"{B}__Remove", B, ref="ref_clean.png", note="外す(期待: STEP0 の前と同じ絵・同じ中身)")
         def _(sc, ctx):
-            return press("freepencil.remove")
+            return press("fp3.remove")
 
         @case(f"{B}__Remove_twice", B, ref="ref_clean.png", note="外すを 2 回")
         def _(sc, ctx):
-            return [press("freepencil.remove"), press("freepencil.remove")]
+            return [press("fp3.remove"), press("fp3.remove")]
 
         @case(f"{B}__Remove_STEP0", B, ref=f"ref_s_{st}.png", note="外して、もう一度 STEP0(期待: 最初の STEP0 と同じ)")
         def _(sc, ctx):
-            return [press("freepencil.remove"), press("freepencil.auto_setup")]
+            return [press("fp3.remove"), press("fp3.auto_setup")]
 
         @case(f"{B}__Remove_STEP3", B, note="外した後に STEP3 だけ")
         def _(sc, ctx):
-            return [press("freepencil.remove"), press("freepencil2.link_button")]
+            return [press("fp3.remove"), press("fp3.generate_node")]
 
         @case(f"{B}__Save_reopen_Remove", B, ref="ref_clean.png", note="保存して開き直してから外す")
         def _(sc, ctx):
             p = ctx["dir"] / "saved.blend"
             bpy.ops.wm.save_as_mainfile(filepath=str(p))
             bpy.ops.wm.open_mainfile(filepath=str(p))
-            return press("freepencil.remove")
+            return press("fp3.remove")
 
         @case(f"{B}__STEP1_again", B, vc="mecha_color", ref=f"ref_s_{st}.png", note="STEP1 をもう一度")
         def _(sc, ctx):
-            return press("freepencil.auto_vertex_color")
+            return press("fp3.auto_vertex_color")
 
         @case(f"{B}__Seed_STEP1", B, vc="mecha_color", note="種を変えて STEP1(期待: 色だけ変わり、線の位置は同じ)")
         def _(sc, ctx):
-            return [press("freepencil.randomize_seed"), press("freepencil.auto_vertex_color")]
+            return [press("fp3.randomize_seed"), press("fp3.auto_vertex_color")]
 
         @case(f"{B}__STEP2_again", B, ref=f"ref_s_{st}.png", note="STEP2 をもう一度(期待: 同じ絵)")
         def _(sc, ctx):
-            return press("freepencil4.link_button")
+            return press("fp3.generate_aov")
 
         @case(f"{B}__STEP3_again", B, ref=f"ref_s_{st}.png", note="STEP3 をもう一度(期待: 同じ絵)")
         def _(sc, ctx):
-            return press("freepencil2.link_button")
+            return press("fp3.generate_node")
 
         @case(f"{B}__Measure", B, ref=f"ref_s_{st}.png", note="しきい値を測る(期待: 同じかほぼ同じ)")
         def _(sc, ctx):
-            return press("freepencil.measure_line_weight")
+            return press("fp3.measure_line_weight")
 
         @case(f"{B}__STEP5_noFO", B, note="書き出しを入れずに STEP5(期待: 書き出しを入れてと出る)")
         def _(sc, ctx):
             p = ctx["dir"] / "saved.blend"
             bpy.ops.wm.save_as_mainfile(filepath=str(p))
-            return press("freepencil.render_cameras")
+            return press("fp3.render_cameras")
 
         @case(f"{B}__STEP5", B, note="書き出しを全部入れて STEP3 → STEP5(2 台)")
         def _(sc, ctx):
             p = ctx["dir"] / "saved.blend"
             bpy.ops.wm.save_as_mainfile(filepath=str(p))
-            sc.fp_file_output = True
-            for k in ("fp_fo_line", "fp_fo_color", "fp_fo_light", "fp_fo_shadow",
-                      "fp_fo_cel_color", "fp_fo_cel_shadow"):
+            sc.fp3_file_output = True
+            for k in ("fp3_fo_line", "fp3_fo_color", "fp3_fo_light", "fp3_fo_shadow",
+                      "fp3_fo_cel_color", "fp3_fo_cel_shadow"):
                 setattr(sc, k, True)
-            press("freepencil2.link_button")
+            press("fp3.generate_node")
             for c in ("CamA", "CamB"):
-                bpy.data.objects[c].fp_cam_render = True
-            return press("freepencil.render_cameras")
+                bpy.data.objects[c].fp3_cam_render = True
+            return press("fp3.render_cameras")
 
         @case(f"{B}__STEP5_uncheck", B, note="カメラのチェックを全部外して STEP5")
         def _(sc, ctx):
             p = ctx["dir"] / "saved.blend"
             bpy.ops.wm.save_as_mainfile(filepath=str(p))
-            sc.fp_file_output = True
-            press("freepencil2.link_button")
+            sc.fp3_file_output = True
+            press("fp3.generate_node")
             for c in ("CamA", "CamB"):
-                bpy.data.objects[c].fp_cam_render = False
-            return press("freepencil.render_cameras")
+                bpy.data.objects[c].fp3_cam_render = False
+            return press("fp3.render_cameras")
 
         for layer, col, what in (("mask_color", (1, 1, 1, 1), "白で塗る(期待: 線が消える)"),
                                  ("line_color", (1, 1, 1, 1), "白で塗る(期待: 線が薄くなる・消える)"),
@@ -647,8 +647,8 @@ for st in STYLES:
                       note=f"STEP4 {layer}: サルの右半分を{what}")
                 def _(sc, ctx):
                     select_meshes(sc, names={"Monkey"})
-                    sc.fp_color_type = layer
-                    r = press("freepencil3.link_button")
+                    sc.fp3_color_type = layer
+                    r = press("fp3.paint_vertex_color")
                     ob = bpy.context.object
                     ctx["mode_after_paint"] = ob.mode
                     ctx["active_after_paint"] = (ob.data.color_attributes.active_color.name
@@ -663,21 +663,21 @@ for st in STYLES:
               note="頂点ペイントのまま外す(期待: 塗った分も消え、STEP0 の前に戻る)")
         def _(sc, ctx):
             select_meshes(sc, names={"Monkey"})
-            sc.fp_color_type = "mask_color"
-            press("freepencil3.link_button")
+            sc.fp3_color_type = "mask_color"
+            press("fp3.paint_vertex_color")
             paint_half(bpy.context.object, "mask_color", (1, 1, 1, 1))
-            return press("freepencil.remove")
+            return press("fp3.remove")
 
         @case(f"{B}__STEP4_paint_then_STEP0", B, vc="mask_color",
               note="マスクを塗った後に STEP0 を押し直す(塗った分は残るか)")
         def _(sc, ctx):
             select_meshes(sc, names={"Monkey"})
-            sc.fp_color_type = "mask_color"
-            press("freepencil3.link_button")
+            sc.fp3_color_type = "mask_color"
+            press("fp3.paint_vertex_color")
             paint_half(bpy.context.object, "mask_color", (1, 1, 1, 1))
             bpy.ops.object.mode_set(mode="OBJECT")
             select_meshes(sc)
-            return press("freepencil.auto_setup")
+            return press("fp3.auto_setup")
 
         @case(f"{B}__HalfFill_edit", B, vc="mecha_color",
               note="板の境目をぼかしにして、編集モードで中の列を選んで Half Fill(期待: 境目がくっきり)")
@@ -687,22 +687,22 @@ for st in STYLES:
             ctx["before_override"] = True
             select_mid_column(ob)
             bpy.ops.object.mode_set(mode="EDIT")
-            sc.fp_color_type = "mecha_color"
-            return press("freepencil5.link_button")
+            sc.fp3_color_type = "mecha_color"
+            return press("fp3.half_fill")
 
         @case(f"{B}__HalfFill_vpaint", B, vc="mecha_color",
               note="同じ板を頂点ペイント(頂点の選択マスク)で Half Fill")
         def _(sc, ctx):
             ob = select_meshes(sc, names={"Panel"})[0]
             panel_gradient(ob)
-            sc.fp_color_type = "mecha_color"
-            press("freepencil3.link_button")
+            sc.fp3_color_type = "mecha_color"
+            press("fp3.paint_vertex_color")
             # マニュアルの手順: 頂点の選択マスクに切り替え、全部外してから境目の頂点を選ぶ
             # (「頂点カラーを塗る」は面の選択マスクにして全部を選ぶ)
             ctx["sel_after_paint"] = sum(v.select for v in ob.data.vertices)
             ob.data.use_paint_mask_vertex = True
             select_mid_column(ob)
-            return press("freepencil5.link_button")
+            return press("fp3.half_fill")
 
         @case(f"{B}__HalfFill_allsel", B, vc="mecha_color",
               note="全部選んだまま Half Fill(期待: 境目だけ選んでと出て、何も変わらない)")
@@ -711,17 +711,17 @@ for st in STYLES:
             panel_gradient(ob)
             bpy.ops.object.mode_set(mode="EDIT")
             bpy.ops.mesh.select_all(action="SELECT")
-            return press("freepencil5.link_button")
+            return press("fp3.half_fill")
 
         @case(f"{B}__vpaint_STEP0", B, vc="mecha_color",
               note="頂点ペイントのまま STEP0 を押す")
         def _(sc, ctx):
             select_meshes(sc, names={"Monkey"})
-            sc.fp_color_type = "mecha_color"
-            press("freepencil3.link_button")
+            sc.fp3_color_type = "mecha_color"
+            press("fp3.paint_vertex_color")
             for o in meshes(sc):
                 o.select_set(True)
-            return press("freepencil.auto_setup")
+            return press("fp3.auto_setup")
     _mk()
 
 

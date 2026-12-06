@@ -20,7 +20,7 @@ import numpy as np                                # noqa: E402
 ARGV = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = Path(ARGV[0]).resolve(), Path(ARGV[1]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 
 
 def state():

@@ -1,4 +1,4 @@
-"""滑らかな形の内側の線(v3.0)。チャンネル「内側(丸み)」fp_ch_inner、既定 0(何も挿さない)。
+"""滑らかな形の内側の線(v3.0)。チャンネル「内側(丸み)」fp3_ch_inner、既定 0(何も挿さない)。
 
 折れ目も色の境目も無い所(猫の前足の付け根、あご、皿のくぼみ、鼻の脇)は、どのチャンネルにも
 線が出なかった。面がこちらを向く度合い N·V を材質から AOV(fp_ndv)で書き出し、その「谷」
@@ -25,7 +25,7 @@ INK = 0.8                   # 線の濃さ(試作の見た目に合わせた)
 
 
 def strength(scene) -> float:
-    return float(getattr(scene, "fp_ch_inner", 0.0))
+    return float(getattr(scene, "fp3_ch_inner", 0.0))
 
 
 def needed(scene) -> bool:

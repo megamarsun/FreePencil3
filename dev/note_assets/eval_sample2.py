@@ -47,7 +47,7 @@ def say(m):
 
 def survey():
     """シーンの実態を測る。自動がどの枝で角度を決めたかまで出す。"""
-    from freepencil2 import mesh_islands, utils
+    from freepencil3 import mesh_islands, utils
     rows = []
     for o in [x for x in bpy.context.scene.objects if x.type == 'MESH']:
         me = o.data
@@ -103,23 +103,23 @@ def render(key, deg):
     bpy.ops.wm.open_mainfile(filepath=str(SRC))
     sc = bpy.context.scene
     meshes = [o for o in sc.objects if o.type == 'MESH']
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_preview_mode = 'NONE'
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_sharp = False              # STEP0 に上書きさせない
-    sc.fp_sharp_auto = deg is None
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_preview_mode = 'NONE'
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_sharp = False              # STEP0 に上書きさせない
+    sc.fp3_sharp_auto = deg is None
     if deg is not None:
-        sc.fp_sharp_edges = deg
+        sc.fp3_sharp_edges = deg
 
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 32

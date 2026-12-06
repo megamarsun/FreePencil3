@@ -228,24 +228,24 @@ def one(tag, make, key, amp):
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
     o = make()
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_preview_mode = 'NONE'
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_sharp = False
-    sc.fp_sharp_auto = True
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_preview_mode = 'NONE'
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_sharp = False
+    sc.fp3_sharp_auto = True
     sc.fp_curve_blur = 0
-    sc.fp_auto_merge = False
-    sc.fp_min_island_area_pct = PCT
+    sc.fp3_auto_merge = False
+    sc.fp3_min_island_area_pct = PCT
 
     # 島の塗りは実機の STEP1 をそのまま使う
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     note = "島のみ"
     if amp > 0.0:

@@ -1,4 +1,4 @@
-"""深度チャンネル(fp_ch_depth)を振って、人の重なりの線と町の地平線の帯を見る。
+"""深度チャンネル(fp3_ch_depth)を振って、人の重なりの線と町の地平線の帯を見る。
 
   blender -b --factory-startup --python eval_depth_channel.py -- --blend <file> --tag <name>
       [--frames 1] [--values 0,0.3,0.6,1.0] [--town]
@@ -42,9 +42,9 @@ def main():
         st.FRAMES = 720
         st.moving_cars(sc)
     for v in VALUES:
-        sc.fp_ch_depth = v
+        sc.fp3_ch_depth = v
         if "--relink" in ARGV:             # スライダーの即時反映ではなく STEP3 を作り直す
-            bpy.ops.freepencil2.link_button()
+            bpy.ops.fp3.generate_node()
         for f in FRAMES:
             if TOWN:
                 st.aim(sc.camera, f)

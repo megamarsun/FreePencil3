@@ -52,10 +52,10 @@ def models():
             dm.grey(meshes)
             esa.stage(meshes)
             sc = bpy.context.scene
-            for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-                       "fp_auto_detect_aov", "fp_auto_white_preview"):
+            for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+                       "fp3_auto_detect_aov", "fp3_auto_white_preview"):
                 setattr(sc, p_, False)
-            sc.fp_color_seed = 42
+            sc.fp3_color_seed = 42
             sc.render.engine = fp_batch.eevee_engine()
             sc.eevee.taa_render_samples = 16
             sc.render.resolution_x = sc.render.resolution_y = RES
@@ -66,7 +66,7 @@ def models():
             for o in meshes:
                 o.select_set(True)
             bpy.context.view_layer.objects.active = meshes[0]
-            sc.fp_auto_style = style
+            sc.fp3_auto_style = style
             if "--bone-islands" in ARGV:      # キャラの塗り分けをボーン基準に(実験)
                 sc["fp_bone_islands"] = True
             if "--fine-rig-precise" in ARGV:       # 細い線ではリグ付きも角度で分ける(実験)
@@ -79,19 +79,19 @@ def models():
                 sc["fp_bone_smooth"] = int(arg("--bone-smooth"))
             if arg("--paint-as") is not None:      # オブジェクトの塗り方を全部上書き
                 for o in meshes:
-                    o.fp_paint_as = arg("--paint-as")
-            bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+                    o.fp3_paint_as = arg("--paint-as")
+            bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
             if arg("--dense") is not None:         # 詰まった線を薄く を上書き
-                sc.fp_lw_dense = float(arg("--dense"))
+                sc.fp3_lw_dense = float(arg("--dense"))
             if arg("--strength") is not None:      # 強弱の強さを上書き(その場で作り直す)
-                sc.fp_lw_strength = float(arg("--strength"))
+                sc.fp3_lw_strength = float(arg("--strength"))
             if arg("--stripe") is not None:        # 細かすぎる縞を薄く を上書き(その場で作り直す)
-                sc.fp_lw_stripe_fade = float(arg("--stripe"))
-            sc.fp_white_preview = True
+                sc.fp3_lw_stripe_fade = float(arg("--stripe"))
+            sc.fp3_white_preview = True
             if "--mono" in ARGV:                   # 町と同じモノクロの陰影で見る
-                sc.fp_mono_floor = 0.55
-                sc.fp_preview_mode = 'MONO_LIGHT'
-            print(f"@@@ {name} {style} fine={sc.fp_fine_lines} sens={sc.fp_lw_far_sens}", flush=True)
+                sc.fp3_mono_floor = 0.55
+                sc.fp3_preview_mode = 'MONO_LIGHT'
+            print(f"@@@ {name} {style} fine={sc.fp3_fine_lines} sens={sc.fp3_lw_far_sens}", flush=True)
             fp_batch.render_still(sc, OUT / f"{name}_{key}.png", 1)
             if "--save-blend" in ARGV:
                 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"{name}_{key}.blend"), copy=True)
@@ -139,8 +139,8 @@ def town():
     st.FRAMES = 720
     if bpy.app.version < (5, 0, 0):
         st.moving_cars(sc)         # 5.x はアクションの形が違う(このデモ用の処理だけ)
-    bpy.ops.freepencil2.link_button()          # 作り直してもモノクロのまま
-    print(f"@@@ town preview={sc.fp_preview_mode}", flush=True)
+    bpy.ops.fp3.generate_node()          # 作り直してもモノクロのまま
+    print(f"@@@ town preview={sc.fp3_preview_mode}", flush=True)
     st.aim(sc.camera, 300)
     sc.frame_set(301)
     fp_batch.render_still(sc, OUT / f"town0300_relink_{TAG or bpy.app.version_string}.png", 1)

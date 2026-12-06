@@ -143,44 +143,44 @@ def main() -> None:
     r = stage(meshes)
 
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
     # 細線化は強弱の前提。太らせてから 50% 縮小する。
     # ただしアドオン側の細線化(200%レンダ + Scale 0.5)は、キャンバスは
     # レンダー解像度のままで中身だけが半分になるので、そのまま保存すると
     # 黒い額縁の中に小さい絵が入る。ここでは 2倍でレンダして保存時に
     # 縮小する(render_still の ss)。手順としては同じ
-    sc.fp_auto_supersample = False
+    sc.fp3_auto_supersample = False
     if MODEL == "suzanne":
-        sc.fp_auto_merge = False
-        sc.fp_auto_sharp = False
-        sc.fp_sharp_auto = ANGLE is None
+        sc.fp3_auto_merge = False
+        sc.fp3_auto_sharp = False
+        sc.fp3_sharp_auto = ANGLE is None
         if ANGLE is not None:
-            sc.fp_sharp_edges = float(ANGLE)
-        sc.fp_min_island_area_pct = MERGE
-        sc.fp_ridge_amount = RIDGE
-        sc.fp_ridge_radius = 0.08
+            sc.fp3_sharp_edges = float(ANGLE)
+        sc.fp3_min_island_area_pct = MERGE
+        sc.fp3_ridge_amount = RIDGE
+        sc.fp3_ridge_radius = 0.08
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     if SENS is not None:
-        sc.fp_line_sensitivity = float(SENS)
+        sc.fp3_line_sensitivity = float(SENS)
     elif MODEL == "suzanne":
-        sc.fp_line_sensitivity = 0.25
+        sc.fp3_line_sensitivity = 0.25
 
-    sc.fp_far_relief = RELIEF
-    sc.fp_far_relief_radius = RELIEF_R
-    sc.fp_far_relief_threshold = RELIEF_TH
+    sc.fp3_far_relief = RELIEF
+    sc.fp3_far_relief_radius = RELIEF_R
+    sc.fp3_far_relief_threshold = RELIEF_TH
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 32
-    sc.fp_supersample = False
+    sc.fp3_supersample = False
     sc.render.resolution_percentage = 100
     sc.render.resolution_x = RES_W * 2
     sc.render.resolution_y = RES_H * 2
@@ -193,7 +193,7 @@ def main() -> None:
     fp_batch.render_still(sc, OUT / "off.png", 2)
     say("off.png")
 
-    sc.fp_lw_strength = STRENGTH
+    sc.fp3_lw_strength = STRENGTH
     if CROWD is not None:
         sc.fp_lw_crowd = float(CROWD)
     if CROWD_R is not None:
@@ -204,7 +204,7 @@ def main() -> None:
         sc.fp_lw_island_bias = float(ISLAND)
     if LINEB is not None:
         sc.fp_lw_line_bias = float(LINEB)
-    sc.fp_line_weight = True
+    sc.fp3_line_weight = True
 
     # 島を切る細かさは STEP1 で決まるので、強弱をONにしてから
     # STEP0 をやり直す。STEP3 だけでは反映されない
@@ -212,20 +212,20 @@ def main() -> None:
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     if SENS is not None:
-        sc.fp_line_sensitivity = float(SENS)
+        sc.fp3_line_sensitivity = float(SENS)
     elif MODEL == "suzanne":
-        sc.fp_line_sensitivity = 0.25
+        sc.fp3_line_sensitivity = 0.25
 
     # しきい値を1回測る。ここは使う人がボタンを押すのと同じ
-    res = bpy.ops.freepencil.measure_line_weight()
-    edges = [round(getattr(sc, f"fp_lw_e{i}"), 5) for i in range(1, 5)]
+    res = bpy.ops.fp3.measure_line_weight()
+    edges = [round(getattr(sc, f"fp3_lw_e{i}"), 5) for i in range(1, 5)]
     say(f"計測 {res}  段の境目 {edges}")
 
-    bpy.ops.freepencil2.link_button()   # STEP3
-    sc.fp_white_preview = True
+    bpy.ops.fp3.generate_node()   # STEP3
+    sc.fp3_white_preview = True
     fp_batch.render_still(sc, OUT / "on.png", 2)
     say("on.png")
 
@@ -233,7 +233,7 @@ def main() -> None:
     (OUT / "lw.json").write_text(json.dumps(
         {"model": MODEL, "res": [RES_W, RES_H], "radius": round(r, 4),
          "edges": edges, "strength": STRENGTH, "merge": MERGE,
-         "ridge": RIDGE, "sens": sc.fp_line_sensitivity, "subdiv": SUBDIV, "angle": ANGLE,
+         "ridge": RIDGE, "sens": sc.fp3_line_sensitivity, "subdiv": SUBDIV, "angle": ANGLE,
          "relief": RELIEF, "relief_radius": RELIEF_R, "crowd": sc.fp_lw_crowd,
          "crowd_radius": sc.fp_lw_crowd_radius,
          "crowd_threshold": sc.fp_lw_crowd_threshold,

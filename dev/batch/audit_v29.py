@@ -65,7 +65,7 @@ def scene_setup(transparent):
     sc.render.resolution_x, sc.render.resolution_y = RES, RES * 9 // 16
     sc.eevee.taa_render_samples = 8
     sc.render.film_transparent = transparent
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
     bpy.ops.object.select_all(action="DESELECT")
     for o in (monkey, cube, ground):
@@ -86,22 +86,22 @@ for style in STYLES:
         for ss in (True, False):
             try:
                 sc, objs = scene_setup(transparent)
-                sc.fp_auto_style = style
-                bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+                sc.fp3_auto_style = style
+                bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
                 # STEP0 は背景を透過にする。利用者が後で不透明に戻した場合も見る
                 sc.render.film_transparent = transparent
-                if sc.fp_supersample != ss:
-                    sc.fp_supersample = ss
-                    bpy.ops.freepencil2.link_button()          # 細線化は STEP3 で効く
+                if sc.fp3_supersample != ss:
+                    sc.fp3_supersample = ss
+                    bpy.ops.fp3.generate_node()          # 細線化は STEP3 で効く
                 for scale in ("all1", "mixed"):
                     for o in objs.values():
-                        o.fp_line_scale = 1.0
+                        o.fp3_line_scale = 1.0
                     if scale == "mixed":
-                        objs["Monkey"].fp_line_scale = 2.0
-                        objs["Box"].fp_line_scale = 0.5
-                        objs["Ground"].fp_line_scale = 0.0
+                        objs["Monkey"].fp3_line_scale = 2.0
+                        objs["Box"].fp3_line_scale = 0.5
+                        objs["Ground"].fp3_line_scale = 0.0
                     for mode in MODES:
-                        sc.fp_preview_mode = mode
+                        sc.fp3_preview_mode = mode
                         name = f"{style}_{mode}_{scale}_{'clear' if transparent else 'opaque'}_{'ss' if ss else 'x1'}"
                         sec = shot(sc, name)
                         log.append({"name": name, "ok": True, "sec": sec, "pct": sc.render.resolution_percentage})

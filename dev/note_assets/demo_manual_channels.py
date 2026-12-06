@@ -51,17 +51,17 @@ def build(channel: str | None, value: float, tag: str) -> Path:
     bpy.context.view_layer.objects.active = obj
 
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 1234
-    scene.fp_enable_compositor_view = False
-    scene.fp_supersample = False
-    scene.fp_auto_white_preview = True
-    scene.fp_line_sensitivity = 2.0   # 見本なので線をはっきり出す
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 1234
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_supersample = False
+    scene.fp3_auto_white_preview = True
+    scene.fp3_line_sensitivity = 2.0   # 見本なので線をはっきり出す
     # 塗る前に AOV を用意する必要があるので自動検出は使わない
-    scene.fp_auto_detect_aov = False
-    scene.fp_mask_color = True
-    scene.fp_line_color = True
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_mask_color = True
+    scene.fp3_line_color = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     if channel:
         paint_half(obj, channel, value)

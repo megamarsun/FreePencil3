@@ -26,14 +26,14 @@ if src and src.exists():
 else:
     bpy.ops.wm.open_mainfile(filepath=str(PRE))
     sc = bpy.context.scene
-    sc.fp_auto_style = arg("--style", "BACKGROUND")
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    sc.fp3_auto_style = arg("--style", "BACKGROUND")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     print("@@@ STEP0", {k: round(float(getattr(sc, k)), 3) for k in
-                        ("fp_lw_far_amount", "fp_lw_relief", "fp_lw_strength", "fp_fine_lines", "fp_far_lod_px")},
+                        ("fp3_lw_far_amount", "fp3_lw_relief", "fp3_lw_strength", "fp3_fine_lines", "fp3_far_lod_px")},
           flush=True)
     if arg("--save"):
         bpy.ops.wm.save_as_mainfile(filepath=str(Path(arg("--save")).resolve()))
-sc.fp_preview_mode = arg("--preview", "WHITE")
+sc.fp3_preview_mode = arg("--preview", "WHITE")
 sc.render.resolution_x = RES
 sc.render.resolution_y = RES * 9 // 16
 cam = sc.camera

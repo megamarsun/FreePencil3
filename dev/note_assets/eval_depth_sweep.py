@@ -131,19 +131,19 @@ def run(path, depth, png):
     dm.grey(meshes)
     stage(meshes)
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_split_floor = FLOOR
-    sc.fp_auto_merge = False
-    sc.fp_min_island_area_pct = 1.0
-    sc.fp_ridge_amount = RIDGE
-    sc.fp_ridge_radius = 0.08
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_split_floor = FLOOR
+    sc.fp3_auto_merge = False
+    sc.fp3_min_island_area_pct = 1.0
+    sc.fp3_ridge_amount = RIDGE
+    sc.fp3_ridge_radius = 0.08
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 16
     sc.render.resolution_percentage = 100
@@ -156,10 +156,10 @@ def run(path, depth, png):
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     # STEP0 は線の強さも触るので、その後に入れる
-    sc.fp_ch_depth = depth
-    sc.fp_white_preview = True
+    sc.fp3_ch_depth = depth
+    sc.fp3_white_preview = True
     fp_batch.render_still(sc, png, 2)
     return measure(png)
 

@@ -1,14 +1,14 @@
 bl_info = {
-    "name": "FreePencil",
+    "name": "FreePencil 3",
     "author": "Masamune Sakaki",
-    "version": (4, 0, 0),
+    "version": (1, 0, 0),
     # インストール可能な下限。blender_manifest.toml の blender_version_min と
     # 同じ値にすること(テスト t32 が一致を固定している)。
     # 4.2 は限定対応 = レンダリングは動くがライブプレビューは出ない。
     # プレビューの下限は compat.HAS_AOV_IN_VIEWPORT_COMPOSITOR(4.3)。
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar > FreePencil",
-    "description": "FreePencil: Vertex Colors and Node Generation Tools",
+    "description": "FreePencil 3: vertex colors in Blender, pictures drawn with FPR",
     "warning": "",
     "category": "Object",
 }
@@ -23,7 +23,7 @@ ADDON_VERSION = bl_info["version"]
 #
 # scripts/stamp_dev.py が YYYYMMDD+通し番号(3桁)を書き込み、
 # scripts/install_all.py --release が空に戻す。
-DEV_BUILD = ""
+DEV_BUILD = "20261206001"
 
 
 def version_label() -> str:
@@ -128,6 +128,12 @@ def init():
     modules = get_all_submodules(Path(__file__).parent)
     ordered_classes = get_ordered_classes_to_register(modules)
 
+# FreePencil2 と同時に有効にできる(準備からの案 2.3 の案 2)。そのため、登録する名前はどれも
+# FreePencil 3 だけの物にしてある: 設定 scene.fp3_* / Object.fp3_*、ボタン fp3.*、パネル FREEPENCIL3_PT_*、
+# 設定の型 FP3_FPRSettings、ハンドラの関数名 _fp3*、タブ「FreePencil 3」。
+# FreePencil2 の .blend の値は開いたときに読み替える(props.migrate_from_fp2_on_load)。
+
+
 def register():
     # 初期化を呼び出して ordered_classes などをセット
     init()
@@ -136,7 +142,7 @@ def register():
         logger.error("Failed to initialize modules or ordered_classes")
         return
     
-    logger.info("Registering translations for FreePencil2...")
+    logger.info("Registering translations for FreePencil 3...")
     logger.info(f"Available languages: {bpy.app.translations.locales}")
     logger.info(f"Current language: {bpy.context.preferences.view.language}")
 
@@ -186,7 +192,7 @@ def register():
     #        module.register()
 
 def unregister():
-    logger.info("Unregistering translations for FreePencil2...")
+    logger.info("Unregistering translations for FreePencil 3...")
     try:
         bpy.app.translations.unregister(__name__)
         logger.info("Translation unregistration successful")

@@ -77,8 +77,8 @@ def effective_sensitivity(scene) -> float:
     落ちて、輪郭とパネルの切れ目だけが残る。連結成分も減った
     (スザンヌ 11 -> 8)ので、途切れも減っている。
     """
-    sens = float(getattr(scene, "fp_line_sensitivity", 1.0))
-    if not getattr(scene, "fp_line_weight", False):
+    sens = float(getattr(scene, "fp3_line_sensitivity", 1.0))
+    if not getattr(scene, "fp3_line_weight", False):
         return sens
     return max(0.05, min(4.0, sens))
 
@@ -111,7 +111,7 @@ STRIPE_LIFT = 0.6    # そのぼかした物を白へ寄せる割合
 
 def edges_from_scene(scene) -> list:
     """段の境目を小さい順に返す。"""
-    return sorted(getattr(scene, f"fp_lw_e{i}", 0.0) for i in range(1, 5))
+    return sorted(getattr(scene, f"fp3_lw_e{i}", 0.0) for i in range(1, 5))
 
 
 def levels_from_scene(scene) -> list:
@@ -122,7 +122,7 @@ def levels_from_scene(scene) -> list:
     (実測、同じ最終サイズで インク 0.367% -> 2.892%)。レンダー倍率で
     割って、どちらでも同じ太さになるようにする。
     """
-    mul = getattr(scene, "fp_lw_strength", 1.0)
+    mul = getattr(scene, "fp3_lw_strength", 1.0)
     pct = max(1, getattr(scene.render, "resolution_percentage", 100))
     return [max(1, round(px * mul * pct / 200.0)) for px in LEVELS]
 
@@ -318,15 +318,15 @@ def dep_chain(tree, ao_sock, alpha_sock, scene, x0, y0):
 
 def far_wanted(scene) -> bool:
     """奥の扱い(細く・減らす・薄く)のどれかが入っているか。"""
-    return (float(getattr(scene, "fp_lw_far", 0.0)) > 0.0
-            or float(getattr(scene, "fp_lw_far_sens", 1.0)) > 1.0
-            or float(getattr(scene, "fp_lw_far_fade", 0.0)) > 0.0)
+    return (float(getattr(scene, "fp3_lw_far", 0.0)) > 0.0
+            or float(getattr(scene, "fp3_lw_far_sens", 1.0)) > 1.0
+            or float(getattr(scene, "fp3_lw_far_fade", 0.0)) > 0.0)
 
 
 def far_range(scene):
     """奥の扱いが始まる距離と、全部かかる距離。0 のままなら未計測。"""
-    a = float(getattr(scene, "fp_lw_far_start", 0.0))
-    b = float(getattr(scene, "fp_lw_far_end", 0.0))
+    a = float(getattr(scene, "fp3_lw_far_start", 0.0))
+    b = float(getattr(scene, "fp3_lw_far_end", 0.0))
     if b <= a:
         return None
     return a, b
@@ -471,7 +471,7 @@ def build_weight(tree, line_sock, ao_sock, scene, x0=900, y0=-200,
     #   密度 5% 以下      そのまま
     #   密度 50% 以上     最大幅を 1/4 に
     #   間は直線で補間(カメラ 0.72、メカ 0.40、機関車 0.38)
-    dens = float(getattr(scene, "fp_lw_density", 0.0))
+    dens = float(getattr(scene, "fp3_lw_density", 0.0))
     t = max(0.0, min(1.0, (dens - 0.05) / 0.45))
     hw_max = hw_min + (hw_max - hw_min) * (1.0 - 0.75 * t)
     # Feather は芯で 1、reach 離れると 0 に直線で落ちる。裾(値が 0 に
@@ -598,8 +598,8 @@ def build_weight(tree, line_sock, ao_sock, scene, x0=900, y0=-200,
         hw = hw2
     # 奥ほど広がりを縮める(奥度 1 で芯だけ)。詰まりの守りと同じ場所
     far = None
-    far_w = max(0.0, min(1.0, float(getattr(scene, "fp_lw_far", 0.0))))
-    far_fade = max(0.0, min(1.0, float(getattr(scene, "fp_lw_far_fade", 0.0))))
+    far_w = max(0.0, min(1.0, float(getattr(scene, "fp3_lw_far", 0.0))))
+    far_fade = max(0.0, min(1.0, float(getattr(scene, "fp3_lw_far_fade", 0.0))))
     if depth_sock is not None and (far_w > 0.0 or far_fade > 0.0):
         far = far_chain(tree, depth_sock, alpha_sock, scene, x0 + 400, y0 - 700,
                         spread=reach)
@@ -733,7 +733,7 @@ def build_weight(tree, line_sock, ao_sock, scene, x0=900, y0=-200,
     # 白い筋になった(実測)。線でない画素だけをぼかした平均(正規化ぼかし)を
     # 周りの陰影とみなし、そこへ向けて混ぜる:
     #   out = shade + (ink - shade) * (1 - (w * dense)^2.2)
-    dense = max(0.0, min(1.0, float(getattr(scene, "fp_lw_dense", 0.0))))
+    dense = max(0.0, min(1.0, float(getattr(scene, "fp3_lw_dense", 0.0))))
     if dense > 0.0:
         pct_ = max(1, getattr(scene.render, "resolution_percentage", 100))
         sc_ = pct_ / 200.0
@@ -829,7 +829,7 @@ def build_weight(tree, line_sock, ao_sock, scene, x0=900, y0=-200,
     aa["fp_tap"] = "aa"
     # SMAA だけでは足りなかった(「アンチエイリアス弱くない？」)。縮小前に
     # 1px ぼかすと 1080p では 0.5px の柔らかさになり、段が消える
-    soften = float(getattr(scene, "fp_lw_soften", 0.0))
+    soften = float(getattr(scene, "fp3_lw_soften", 0.0))
     pct = max(1, getattr(scene.render, "resolution_percentage", 100))
     soften_px = soften * pct / 200.0
     if soften_px > 0.05:
@@ -842,7 +842,7 @@ def build_weight(tree, line_sock, ao_sock, scene, x0=900, y0=-200,
         sb["fp_tap"] = "soften"
     # 線の濃さの上限(表示)。1 = 黒。0.75 で濃い灰色。リニアの倍率は
     # 濃さの強弱と同じ換算: 1 - (1 - dark)^2.2
-    ink_dark = max(0.2, min(1.0, float(getattr(scene, "fp_lw_ink", 1.0))))
+    ink_dark = max(0.2, min(1.0, float(getattr(scene, "fp3_lw_ink", 1.0))))
     if ink_dark < 1.0:
         mul = 1.0 - (1.0 - ink_dark) ** 2.2
         inkm = _math(tree, "MULTIPLY", x0 + 1600, y0 - 760, b=mul)
@@ -905,7 +905,7 @@ def apply(scene, view_layer, tree, target_socket):
     target_socket は合成(または Set Alpha)の画像入力。そこに入って
     いる線を取り出し、強弱を通してから同じところへ戻す。
     """
-    if not getattr(scene, "fp_line_weight", False):
+    if not getattr(scene, "fp3_line_weight", False):
         return None
     if not target_socket.is_linked:
         return None
@@ -1072,7 +1072,7 @@ def _stripe_mask(group, gi, far, scene):
     詰まりのしきい値を上げても木は残らなかった。縞の上では向きがほぼ 1、
     葉は 0.5〜0.85 に散る(dev/note_assets/debug_coherence.py の画像)。
     """
-    k_ = float(getattr(scene, "fp_lw_stripe_fade", 0.0))
+    k_ = float(getattr(scene, "fp3_lw_stripe_fade", 0.0))
     if k_ <= 0.0 or far is None or "mecha_color" not in gi.outputs:
         return None
     pct = max(1, getattr(scene.render, "resolution_percentage", 100))
@@ -1153,7 +1153,7 @@ def _stripe_mask(group, gi, far, scene):
 def apply_far_sens(tree, scene, depth_sock):
     """奥ほど線を減らす: 検出グループの ColorRamp の手前で勾配を割る。
 
-    しきい値を奥度で上げるのと同じ。倍率 s(fp_lw_far_sens)で、奥度 1 の
+    しきい値を奥度で上げるのと同じ。倍率 s(fp3_lw_far_sens)で、奥度 1 の
     所は勾配が 1/s になる(= 感度 s と同じ)。fp_core には触らず、
     fp_core.apply_far_relief と同じく「毎回外してから挿す」。
     グループに Depth の入力を1本足す(無いときだけ)。
@@ -1187,7 +1187,7 @@ def apply_far_sens(tree, scene, depth_sock):
     for n in [n for n in group.nodes if n.label == FAR_LABEL]:
         group.nodes.remove(n)
 
-    sens = max(1.0, min(4.0, float(getattr(scene, "fp_lw_far_sens", 1.0))))
+    sens = max(1.0, min(4.0, float(getattr(scene, "fp3_lw_far_sens", 1.0))))
     if depth_sock is None or sens <= 1.0 or far_range(scene) is None:
         return 0
     if "Depth" not in [i.name for i in gnode.inputs]:
@@ -1486,7 +1486,7 @@ def measure_edges(scene, view_layer, percent=100):
     except (AttributeError, TypeError):
         pass
     tree.links.new(dep.outputs[0], fo2.inputs["dep"])
-    # 奥の扱い(fp_lw_far*)の距離も同じレンダで測る。線の画素の深度の
+    # 奥の扱い(fp3_lw_far*)の距離も同じレンダで測る。線の画素の深度の
     # 5% 点から 95% 点。深度は倍率に依らない
     z_sock = compat.render_layer_socket(rl, DEPTH_SOCKETS)
     if z_sock is not None:
@@ -1507,7 +1507,7 @@ def measure_edges(scene, view_layer, percent=100):
     from . import fp_core
     # 今のプレビューは種類で見る(旧トグルは種類とずれることがあった)。
     # モノクロ中なら、いったん外してから白にし、測り終えたら掛け直す
-    mode = getattr(scene, "fp_preview_mode", "NONE")
+    mode = getattr(scene, "fp3_preview_mode", "NONE")
     from . import cel_shade
     under = cel_shade.wants_underlay(scene)
     was_white = mode in ("WHITE", "CEL") or under    # セル・下に掛ける形も白の上に描いている
@@ -1515,7 +1515,7 @@ def measure_edges(scene, view_layer, percent=100):
         fp_core.set_mono_light_preview(scene, False)
     if not was_white:
         fp_core.set_white_preview(
-            scene, True, keep_glass=getattr(scene, "fp_white_keep_glass", True))
+            scene, True, keep_glass=getattr(scene, "fp3_white_keep_glass", True))
     try:
         scene.render.resolution_percentage = percent
         bpy.ops.render.render(write_still=False)
@@ -1532,7 +1532,7 @@ def measure_edges(scene, view_layer, percent=100):
             fp_core.set_white_preview(scene, False)
         if mode == "MONO_LIGHT" and not under:
             fp_core.set_mono_light_preview(
-                scene, True, floor=getattr(scene, "fp_mono_floor", 0.25))
+                scene, True, floor=getattr(scene, "fp3_mono_floor", 0.25))
         scene.render.resolution_percentage = keep_pct
         # 測るたびに temp が残っていた
         shutil.rmtree(tmp, ignore_errors=True)
@@ -1548,7 +1548,7 @@ def measure_edges(scene, view_layer, percent=100):
     # 無いので、build_weight が最大幅を下げるのに使う。実測(精密):
     #   スザンヌ 1.4% / カメラ 8% / メカ 20% / 機関車 23% / 帆船 36%
     try:
-        scene.fp_lw_density = float(on.sum()) / float(max(int(sil.sum()), 1))
+        scene.fp3_lw_density = float(on.sum()) / float(max(int(sil.sum()), 1))
     except (AttributeError, TypeError):
         pass
     if z_all is not None and z_all.shape == ln.shape:
@@ -1568,8 +1568,8 @@ def measure_edges(scene, view_layer, percent=100):
             z = z[np.isfinite(z) & (z < 1e6)]
         if len(z) >= 200:
             try:
-                scene.fp_lw_far_start = float(np.percentile(z, 5))
-                scene.fp_lw_far_end = float(np.percentile(z, 95))
+                scene.fp3_lw_far_start = float(np.percentile(z, 5))
+                scene.fp3_lw_far_end = float(np.percentile(z, 95))
             except (AttributeError, TypeError):
                 pass
     d = d_all[on]
@@ -1577,10 +1577,10 @@ def measure_edges(scene, view_layer, percent=100):
     return [float(np.percentile(d, 100.0 * (k + 1) / n)) for k in range(n - 1)]
 
 
-class FREEPENCIL_OT_measure_line_weight(bpy.types.Operator):
+class FP3_OT_measure_line_weight(bpy.types.Operator):
     """Render once and read the AO thresholds for line weight."""
 
-    bl_idname = "freepencil.measure_line_weight"
+    bl_idname = "fp3.measure_line_weight"
     bl_label = "Measure line weight thresholds"
     bl_description = (
         "Render once at low resolution and read the AO thresholds from this "
@@ -1598,6 +1598,6 @@ class FREEPENCIL_OT_measure_line_weight(bpy.types.Operator):
                             "subject"))
             return {"CANCELLED"}
         for i, v in enumerate(edges, start=1):
-            setattr(scene, f"fp_lw_e{i}", v)
+            setattr(scene, f"fp3_lw_e{i}", v)
         self.report({"INFO"}, "  ".join(f"{v:.4f}" for v in edges))
         return {"FINISHED"}

@@ -1,10 +1,10 @@
 """既定値を変えた効果を、出荷どおりの経路で確かめる。
 
-これまでの評価スクリプトは fp_auto_merge を切って角度と稜線を手で
+これまでの評価スクリプトは fp3_auto_merge を切って角度と稜線を手で
 入れていた。既定値を変えたのだから、今度は何も上書きせず STEP0 に
 任せた状態で撮らないと「既定が本当に効いているか」の確認にならない。
 
-    old  fp_auto_split_floor=5.0 / 稜線0.25 を手で入れる(変更前の挙動)
+    old  fp3_auto_split_floor=5.0 / 稜線0.25 を手で入れる(変更前の挙動)
     new  何も上書きしない(出荷時の既定)
 
 あわせて、new のときに実際に選ばれた角度と稜線の値を印字する。
@@ -56,7 +56,7 @@ def say(m):
 
 def watch():
     """実際に選ばれた角度を記録する。既定が効いたかの証拠になる。"""
-    from freepencil2 import utils
+    from freepencil3 import utils
     real = utils.choose_auto_threshold
 
     def probe(angles, has_armature=False, many_parts=False,
@@ -70,14 +70,14 @@ def watch():
 
 
 def common(sc):
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 16
     sc.render.resolution_percentage = 100
@@ -90,11 +90,11 @@ def common(sc):
 
 def as_old(sc):
     """変更前の挙動を手で作る。STEP0 のおすすめ設定を切って入れ直す。"""
-    sc.fp_auto_split_floor = 5.0
-    sc.fp_auto_merge = False
-    sc.fp_min_island_area_pct = 1.0
-    sc.fp_ridge_amount = 0.25
-    sc.fp_ridge_radius = 0.08
+    sc.fp3_auto_split_floor = 5.0
+    sc.fp3_auto_merge = False
+    sc.fp3_min_island_area_pct = 1.0
+    sc.fp3_ridge_amount = 0.25
+    sc.fp3_ridge_radius = 0.08
 
 
 def light(sc, az_off=0.0):
@@ -156,10 +156,10 @@ def paint_and_render(objs, png):
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     fp_batch.render_still(sc, png, 2)
-    return sc.fp_ridge_amount, sc.fp_auto_split_floor
+    return sc.fp3_ridge_amount, sc.fp3_auto_split_floor
 
 
 def run_model(path, old, tag):

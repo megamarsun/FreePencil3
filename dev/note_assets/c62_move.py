@@ -95,8 +95,8 @@ else:
         cam.keyframe_insert("location", frame=i + 1)
         cam.keyframe_insert("rotation_euler", frame=i + 1)
     sc.frame_set(1)
-    sc.fp_auto_style = "BACKGROUND"
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    sc.fp3_auto_style = "BACKGROUND"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     print("@@@ STEP0 done", flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(BG))
 sc.render.resolution_x = RES
@@ -108,7 +108,7 @@ if MODE == "3d":
     sc.render.resolution_percentage = 200       # セルと同じ大きさ(4K)で出す
     sc.view_settings.view_transform = arg("--view", "Standard")   # AgX は白っぽくかすんだ
 else:
-    sc.fp_preview_mode = {"cel": "CEL", "white": "WHITE", "mat": "NONE", "mono": "MONO_LIGHT"}[MODE]
+    sc.fp3_preview_mode = {"cel": "CEL", "white": "WHITE", "mat": "NONE", "mono": "MONO_LIGHT"}[MODE]
 for kv in [v for v in arg("--set", "").split(",") if v]:      # 確かめ用(k=v)
     k, v = kv.split("=")
     setattr(sc, k, type(getattr(sc, k))(float(v)))

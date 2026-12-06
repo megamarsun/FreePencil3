@@ -24,7 +24,7 @@ dst = out / src.name
 shutil.copy2(src, dst)
 fp_batch.install_addon()
 bpy.ops.wm.open_mainfile(filepath=str(dst))
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 
 
 def shoot(tag):

@@ -137,32 +137,32 @@ def main():
     bpy.ops.render.render(write_still=True)
     for style in STYLES:
         sc, meshes = open_scene()
-        for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-                   "fp_auto_detect_aov", "fp_auto_white_preview"):
+        for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+                   "fp3_auto_detect_aov", "fp3_auto_white_preview"):
             setattr(sc, p_, False)
-        sc.fp_color_seed = 42
+        sc.fp3_color_seed = 42
         bpy.ops.object.select_all(action="DESELECT")
         for o in meshes:
             o.select_set(True)
         bpy.context.view_layer.objects.active = meshes[0]
-        sc.fp_auto_style = style
+        sc.fp3_auto_style = style
         if "--fine-rig-precise" in ARGV:
             sc["fp_fine_rig_precise"] = True
         if "--side-tone" in ARGV:
             sc["fp_bone_side_tone"] = True
         if arg("--bone-smooth") is not None:   # ボーンの色をぼかす回数(実験)
             sc["fp_bone_smooth"] = int(arg("--bone-smooth"))
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-        sc.fp_white_preview = True
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+        sc.fp3_white_preview = True
         if "--mono" in ARGV:
-            sc.fp_mono_floor = 0.55
-            sc.fp_preview_mode = 'MONO_LIGHT'
+            sc.fp3_mono_floor = 0.55
+            sc.fp3_preview_mode = 'MONO_LIGHT'
         k = KEY[style]
         fp_batch.render_still(sc, OUT / f"{k}.png", 1)
         vcol_still(sc, meshes, OUT / f"{k}_mecha.png", "mecha_color")
         vcol_still(sc, meshes, OUT / f"{k}_bone.png", "bone_color")
         bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"dessin170_{k}.blend"))
-        print(f"@@@ {style} done bone_aov={sc.fp_bone_color}", flush=True)
+        print(f"@@@ {style} done bone_aov={sc.fp3_bone_color}", flush=True)
 
 
 if __name__ == "__main__":

@@ -66,7 +66,7 @@ def aim(cam, f, length):
 
 def add_depth_output(sc, folder: Path):
     """コンポジタに深度の File Output を足す(STEP3 を押し直すと消える)"""
-    from freepencil2 import compat
+    from freepencil3 import compat
     tree = compat.get_compositor_tree(sc)
     rl = next(n for n in tree.nodes if n.type == "R_LAYERS")
     vl = sc.view_layers.get(rl.layer) or sc.view_layers[0]
@@ -112,12 +112,12 @@ def main():
     cam = sc.camera
     ground = bpy.data.objects["FP_ground"]
     length = ground.location.y * 2.0
-    say(f"開いた 長さ{length:.1f} 強弱={sc.fp_line_weight} 仕上がり={sc.fp_auto_style} "
-        f"陰影={sc.fp_preview_mode} 床={sc.fp_mono_floor:.2f} 200%={sc.render.resolution_percentage}")
+    say(f"開いた 長さ{length:.1f} 強弱={sc.fp3_line_weight} 仕上がり={sc.fp3_auto_style} "
+        f"陰影={sc.fp3_preview_mode} 床={sc.fp3_mono_floor:.2f} 200%={sc.render.resolution_percentage}")
     assert sc.render.resolution_percentage == 200
     info = {"frames": FRAMES, "sens": SENS, "length": length,
-            "edges": [round(getattr(sc, f"fp_lw_e{i}"), 4) for i in range(1, 5)],
-            "density": round(float(sc.fp_lw_density), 4)}
+            "edges": [round(getattr(sc, f"fp3_lw_e{i}"), 4) for i in range(1, 5)],
+            "density": round(float(sc.fp3_lw_density), 4)}
 
     only = [x for x in arg("--only", "").split(",") if x]
     # --- 今のまま + 深度
@@ -129,7 +129,7 @@ def main():
             z = exr_to_npy(exr, OUT / f"f{f:04d}_depth.npy")
             fin = z[z < 1e6]
             say(f"    深度 近{fin.min():.1f} 中央{np.median(fin):.1f} 遠{np.percentile(fin, 99):.1f}")
-        from freepencil2 import compat
+        from freepencil3 import compat
         compat.get_compositor_tree(sc).nodes.remove(fo)
 
     def want(tag):
@@ -141,28 +141,28 @@ def main():
                          ("relief03_tight", 0.3, 3.0, 0.5)):
         if not want(tag):
             continue
-        sc.fp_far_relief_radius = r
-        sc.fp_far_relief_threshold = t
-        sc.fp_far_relief = s
+        sc.fp3_far_relief_radius = r
+        sc.fp3_far_relief_threshold = t
+        sc.fp3_far_relief = s
         for f in FRAMES:
             shoot(sc, cam, length, f, tag)
-    sc.fp_far_relief = 0.0
+    sc.fp3_far_relief = 0.0
 
     # --- 線の感度(線を減らす)
     if want("sens"):
-        sc.fp_line_sensitivity = SENS
+        sc.fp3_line_sensitivity = SENS
         for f in FRAMES:
             shoot(sc, cam, length, f, "sens")
-        sc.fp_line_sensitivity = 1.0
+        sc.fp3_line_sensitivity = 1.0
 
     # --- 強弱OFF(STEP3 を組み直す)
-    sc.fp_line_weight = False
-    bpy.ops.freepencil2.link_button()
-    sc.fp_preview_mode = 'MONO_LIGHT'
+    sc.fp3_line_weight = False
+    bpy.ops.fp3.generate_node()
+    sc.fp3_preview_mode = 'MONO_LIGHT'
     for tag, sv in (("thin", 1.0), ("thin_sens", SENS), ("thin_sens3", 3.0)):
         if not want(tag):
             continue
-        sc.fp_line_sensitivity = sv
+        sc.fp3_line_sensitivity = sv
         for f in FRAMES:
             shoot(sc, cam, length, f, tag)
 

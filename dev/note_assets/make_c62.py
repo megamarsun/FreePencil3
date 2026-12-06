@@ -412,13 +412,13 @@ def main():
         say("wire done")
         return
     fp_batch.install_addon()
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
+    sc.fp3_color_seed = 42
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = int(arg("--samples", "16"))
     for p_ in loco:
-        p_.fp_paint_as = "MECHA"
+        p_.fp3_paint_as = "MECHA"
     bpy.ops.object.select_all(action="DESELECT")
     for o in objs:
         o.select_set(True)

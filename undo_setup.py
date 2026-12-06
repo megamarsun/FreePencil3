@@ -347,7 +347,7 @@ def remove_freepencil(context) -> list[str]:
         cel_shade.set_underlay(scene, None)
     except Exception:            # noqa: BLE001  コンポジタが無いなど。次で消す
         pass
-    _write_quiet(scene, {"fp_preview_mode": "NONE", "fp_white_preview": False})
+    _write_quiet(scene, {"fp3_preview_mode": "NONE", "fp3_white_preview": False})
     from . import light_split
     light_split.clear(scene)          # キャラと背景を分けた物(キャラの日・光のリンク・マスク)
     _remove_compositor(scene, (data or {}).get("compositor"), notes)
@@ -359,7 +359,7 @@ def remove_freepencil(context) -> list[str]:
         # 控えの無い .blend(v2.8 以前に STEP を押したもの)。足したものは消せたが、
         # 元の値が分からないものは今のまま
         notes.append("view transform, transparent film, EEVEE AO, transparent material blend mode")
-    for k in (UNDO_KEY, "fp_fine_pass", "fp_rig_coarse"):
+    for k in (UNDO_KEY, "fp_fine_pass", "fp3_rig_coarse"):
         if k in scene:
             del scene[k]
     # ビューポートのコンポジタ表示(STEP3 が「常に」にする)を切る。画面の設定は Ctrl+Z の
@@ -421,7 +421,7 @@ def _forget_view(*_args):
 
 class FP_OT_REMOVE_FREEPENCIL(bpy.types.Operator):
     """Remove everything FreePencil added to this scene and restore the settings it changed"""
-    bl_idname = "freepencil.remove"
+    bl_idname = "fp3.remove"
     bl_label = "Remove FreePencil"
     bl_description = ("Remove the vertex colors, AOVs and compositor nodes FreePencil added, and "
                       "restore the render settings and materials it changed (to before the first "

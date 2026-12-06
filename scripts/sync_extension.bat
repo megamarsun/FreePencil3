@@ -18,9 +18,9 @@ if "%VER%"=="" set VER=4.5
 
 set EXT=
 for /d %%D in ("C:\blender\blender-%VER%*-windows-x64") do (
-  if exist "%%D\portable\" set EXT=%%D\portable\extensions\user_default\freepencil2
+  if exist "%%D\portable\" set EXT=%%D\portable\extensions\user_default\freepencil3
 )
-if "%EXT%"=="" set EXT=%APPDATA%\Blender Foundation\Blender\%VER%\extensions\user_default\freepencil2
+if "%EXT%"=="" set EXT=%APPDATA%\Blender Foundation\Blender\%VER%\extensions\user_default\freepencil3
 
 if not exist "%EXT%" (
   echo [sync] extension dir not found: %EXT%

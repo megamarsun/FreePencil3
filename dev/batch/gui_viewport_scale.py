@@ -11,11 +11,11 @@ ARGV = sys.argv[sys.argv.index("--") + 1:]
 OUT = Path(ARGV[0]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 sc = bpy.context.scene
-sc.fp_cel_shadow_line = False
-sc.fp_cel_sky = True
+sc.fp3_cel_shadow_line = False
+sc.fp3_cel_sky = True
 for o in sc.objects:
     if o.type == 'MESH':
-        o.fp_line_scale = 1.0
+        o.fp3_line_scale = 1.0
 STEPS = [("WHITE", 0.5), ("NONE", 0.5), ("MONO_LIGHT", 0.5), ("CEL", 0.5), ("CEL", 1.0)]
 state = {"i": -1, "wait": 0}
 
@@ -48,7 +48,7 @@ def tick():
         bpy.ops.wm.quit_blender()
         return None
     mode, k = STEPS[state["i"]]
-    sc.fp_preview_mode = mode
+    sc.fp3_preview_mode = mode
     n = scale_node()
     n.inputs["X"].default_value = k
     n.inputs["Y"].default_value = k
@@ -60,8 +60,8 @@ def start():
     win, area = view3d()
     sp = area.spaces[0]
     with bpy.context.temp_override(window=win, area=area, screen=win.screen):
-        sc.fp_enable_compositor_view = False
-        sc.fp_enable_compositor_view = True
+        sc.fp3_enable_compositor_view = False
+        sc.fp3_enable_compositor_view = True
     sp.region_3d.view_perspective = 'CAMERA'
     sp.overlay.show_overlays = False
     bpy.app.timers.register(tick, first_interval=3.0)

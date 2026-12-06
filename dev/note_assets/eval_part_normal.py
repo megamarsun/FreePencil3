@@ -110,7 +110,7 @@ SHAPES = [("スザンヌ(適用済み)", lambda: suzanne(True)),
 # -------------------------------------------------------------- パーツ色
 def part_of_face(mesh, topo):
     """面 -> ルースパーツ番号。"""
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
     nv = len(mesh.vertices)
     ev = np.empty(len(mesh.edges) * 2, dtype=np.int32)
     mesh.edges.foreach_get("vertices", ev)
@@ -126,7 +126,7 @@ def part_of_face(mesh, topo):
 
 
 def paint_by_part(obj, seed_int=42, min_dist=0.5):
-    from freepencil2 import mesh_islands, utils
+    from freepencil3 import mesh_islands, utils
     mesh = obj.data
     topo = mesh_islands.MeshTopology(mesh)
     pf = part_of_face(mesh, topo)
@@ -258,7 +258,7 @@ def render_vc(sc, o, png):
 
 
 def one(tag, make, key, amp, r_frac):
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
     o = make()
@@ -275,11 +275,11 @@ def one(tag, make, key, amp, r_frac):
         if s.material is None:
             s.material = bpy.data.materials.new("FP_Mat")
         s.material.use_nodes = True
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_preview_mode = 'NONE'
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_preview_mode = 'NONE'
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
     fp_core.setup_aov(sc, bpy.context.view_layer)
     fp_core.setup_compositor(sc, bpy.context.view_layer)
 

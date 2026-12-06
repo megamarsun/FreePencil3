@@ -7,18 +7,18 @@ Called by run_batch.py (or manually):
 Steps:
   1. Empty scene, append mesh objects from the asset .blend, normalize size.
   2. STEP1 auto vertex color via the real operator (fixed seed).
-  3. STEP2 AOV setup   via the real operator (freepencil4.link_button).
-  4. STEP3 PRO node    via the real operator (freepencil2.link_button).
+  3. STEP2 AOV setup   via the real operator (fp3.generate_aov).
+  4. STEP3 PRO node    via the real operator (fp3.generate_node).
   5. Render line art PNG + compute metrics -> out/metrics/<name>.json
 
 STEP2/3 operators are headless-safe since the fp_core refactor: all core
-logic lives in freepencil2/fp_core.py and the operators skip UI-only work
+logic lives in freepencil3/fp_core.py and the operators skip UI-only work
 in background mode. This file therefore exercises the exact same code
 path a UI user gets.
 
 The repo folder name (22_FreePencil) starts with a digit and cannot be
 imported directly, so install_addon() exposes it through a directory
-junction %TEMP%/fp_addon_pkg/freepencil2 -> repo (created once, no admin
+junction %TEMP%/fp_addon_pkg/freepencil3 -> repo (created once, no admin
 required). The add-on always loads live from the repo - nothing to keep
 in sync. Falls back to a full copy if the junction cannot be created.
 """
@@ -39,7 +39,7 @@ from pathlib import Path
 import bpy
 
 REPO = Path(__file__).resolve().parents[2]  # .../22_FreePencil
-ADDON_NAME = "freepencil2"
+ADDON_NAME = "freepencil3"
 NODE_GROUP_PRO = "FreePencil_v1_1_0_pro"
 EXCLUDE_DIRS = {".git", ".github", "__pycache__", "old_ver", "dev"}
 
@@ -76,7 +76,7 @@ def _points_to_repo(path: Path) -> bool:
 
 
 def install_addon() -> None:
-    """Register the repo as the `freepencil2` add-on package (live, via junction)."""
+    """Register the repo as the `freepencil3` add-on package (live, via junction)."""
     pkg_root = Path(tempfile.gettempdir()) / "fp_addon_pkg"
     staging = pkg_root / ADDON_NAME
     pkg_root.mkdir(parents=True, exist_ok=True)
@@ -689,46 +689,46 @@ def run_pipeline(args: argparse.Namespace, preset: dict, out_dir: Path,
             apply_white_material(objs)
 
         # preset -> scene props
-        scene.fp_use_random_seed = False
-        scene.fp_color_seed = args.seed
-        scene.fp_sharp_auto = preset.get("sharp_auto", False)
-        scene.fp_sharp_edges = preset["sharp_edges"]
-        scene.fp_color_noise_scale = preset["color_noise_scale"]
-        scene.fp_min_neighbor_color_distance = preset["min_neighbor_color_distance"]
-        scene.fp_max_color_retries = preset["max_color_retries"]
-        scene.fp_sharp_clear = preset.get("sharp_clear", False)
-        scene.fp_min_island_area_pct = preset.get("min_island_area_pct", 0.02)
+        scene.fp3_use_random_seed = False
+        scene.fp3_color_seed = args.seed
+        scene.fp3_sharp_auto = preset.get("sharp_auto", False)
+        scene.fp3_sharp_edges = preset["sharp_edges"]
+        scene.fp3_color_noise_scale = preset["color_noise_scale"]
+        scene.fp3_min_neighbor_color_distance = preset["min_neighbor_color_distance"]
+        scene.fp3_max_color_retries = preset["max_color_retries"]
+        scene.fp3_sharp_clear = preset.get("sharp_clear", False)
+        scene.fp3_min_island_area_pct = preset.get("min_island_area_pct", 0.02)
         # リグ付きアセットはボーン境界が線の主役なので bone AOV を自動有効化
         # (プリセットで明示指定があればそちらが勝つ)
-        scene.fp_bone_color = preset.get("bone_color", has_armature)
-        scene.fp_bone_grouping_mode = preset.get("bone_grouping", "basename")
-        scene.fp_bone_hard_names = preset.get("bone_hard_names", "")
-        scene.fp_part_tint = preset.get("part_tint", True)
-        scene.fp_seam_boundaries = preset.get("seam_boundaries", False)
-        scene.fp_line_sensitivity = preset.get("line_sensitivity", 1.0)
-        scene.fp_include_antialiasing = preset.get("antialiasing", True)
-        scene.fp_node_type = "pro"
-        scene.fp_enable_compositor_view = False
+        scene.fp3_bone_color = preset.get("bone_color", has_armature)
+        scene.fp3_bone_grouping_mode = preset.get("bone_grouping", "basename")
+        scene.fp3_bone_hard_names = preset.get("bone_hard_names", "")
+        scene.fp3_part_tint = preset.get("part_tint", True)
+        scene.fp3_seam_boundaries = preset.get("seam_boundaries", False)
+        scene.fp3_line_sensitivity = preset.get("line_sensitivity", 1.0)
+        scene.fp3_include_antialiasing = preset.get("antialiasing", True)
+        scene.fp3_node_type = "pro"
+        scene.fp3_enable_compositor_view = False
         for key, value in (overrides or {}).items():
-            if key.startswith("fp_"):
+            if key.startswith("fp3_"):
                 setattr(scene, key, value)
 
         select_meshes()
 
         # STEP1: auto vertex color (may split objects into islands)
         t1 = time.time()
-        result = bpy.ops.freepencil.auto_vertex_color()
+        result = bpy.ops.fp3.auto_vertex_color()
         record["step1_result"] = list(result)
         record["step1_seconds"] = round(time.time() - t1, 2)
         objs = select_meshes()  # re-collect + re-select after split
 
         # STEP2: AOV setup via the real operator
-        bpy.ops.freepencil4.link_button()
+        bpy.ops.fp3.generate_aov()
         if "mecha_color" not in [a.name for a in bpy.context.view_layer.aovs]:
             raise RuntimeError("STEP2 failed: mecha_color AOV missing")
 
         # STEP3: PRO compositor node via the real operator
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_node()
         _tree = comp_tree(scene)
         if _tree is None or not any(
             n.label == NODE_GROUP_PRO for n in _tree.nodes
@@ -786,21 +786,21 @@ def _band_distance(v: float) -> float:
 def choose_adaptive_overrides(ink_sil: float) -> list[dict]:
     """1回目の線密度から適応リトライの候補列を決める(不要なら空)。
 
-    注意: fp_sharp_auto が ON のままだと角度上書きが無効化されるため、
+    注意: fp3_sharp_auto が ON のままだと角度上書きが無効化されるため、
     リトライでは必ず auto を切って明示角度で振る。
     「線が少ない」は段階制: 20°で拾えないモデル(強ベベルの家具など、
     二面角が全て20°未満)は 8° まで下げて拾う(kallax で実証)。
     """
     if ink_sil < 0.016:
         return [
-            {"fp_sharp_auto": False, "fp_sharp_edges": 20.0,
+            {"fp3_sharp_auto": False, "fp3_sharp_edges": 20.0,
              "tag": "_adj1", "reason": "too few lines (20deg)"},
-            {"fp_sharp_auto": False, "fp_sharp_edges": 8.0,
+            {"fp3_sharp_auto": False, "fp3_sharp_edges": 8.0,
              "tag": "_adj2", "reason": "too few lines (8deg)"},
         ]
     if ink_sil > 0.45:
-        return [{"fp_sharp_auto": False, "fp_sharp_edges": 85.0,
-                 "fp_min_island_area_pct": 0.2,
+        return [{"fp3_sharp_auto": False, "fp3_sharp_edges": 85.0,
+                 "fp3_min_island_area_pct": 0.2,
                  "tag": "_adj1", "reason": "ink saturated"}]
     return []
 
@@ -827,7 +827,7 @@ def main() -> None:
                 break
             retry = run_pipeline(args, preset, out_dir,
                                  {k: v for k, v in override.items()
-                                  if k.startswith("fp_") or k == "tag"})
+                                  if k.startswith("fp3_") or k == "tag"})
             if not retry["ok"]:
                 continue
             ink2 = retry["lineart_metrics"]["ink_silhouette"]

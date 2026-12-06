@@ -20,7 +20,7 @@ def apply(tree, scene, rl, group_node) -> int:
     残った(実測: 深度チャンネルが穴の深度の段差を線にする)。戻り値はノード数。
     """
     from . import line_weight
-    px = int(getattr(scene, "fp_gap_fill", 0))
+    px = int(getattr(scene, "fp3_gap_fill", 0))
     pct = max(1, getattr(scene.render, "resolution_percentage", 100))
     px = max(0, round(px * pct / 200.0))          # 200% 基準の px
     if px <= 0:

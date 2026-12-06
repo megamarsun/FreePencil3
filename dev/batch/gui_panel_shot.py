@@ -21,7 +21,7 @@ def tick():
                     r.active_panel_category = "FreePencil"
                 except Exception:
                     pass
-        for pid in ("FREEPENCIL_PT_STEP4", "FREEPENCIL_PT_CAMERAS"):
+        for pid in ("FREEPENCIL3_PT_STEP4", "FREEPENCIL3_PT_CAMERAS"):
             try:
                 bpy.ops.wm.context_toggle  # noqa: B018
             except Exception:

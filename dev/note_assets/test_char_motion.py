@@ -89,25 +89,25 @@ def setup():
     sc.render.film_transparent = True
     sc.render.image_settings.file_format = "PNG"
     sc.render.image_settings.color_mode = "RGBA"
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
+    sc.fp3_color_seed = 42
     sc.frame_set(sc.frame_start)
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    sc.fp_auto_style = arg("--style", 'WEIGHTED')
+    sc.fp3_auto_style = arg("--style", 'WEIGHTED')
     if "--side-tone" in ARGV:               # ボーンの明るさを左右で分ける(実験)
         sc["fp_bone_side_tone"] = True
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     if "--mono" in ARGV:
-        sc.fp_mono_floor = 0.55
-        sc.fp_preview_mode = 'MONO_LIGHT'
+        sc.fp3_mono_floor = 0.55
+        sc.fp3_preview_mode = 'MONO_LIGHT'
     print(f"@@@ STEP0 done: {len(meshes)} meshes, frames {sc.frame_start}-{sc.frame_end}, "
-          f"bone_aov={sc.fp_bone_color}", flush=True)
+          f"bone_aov={sc.fp3_bone_color}", flush=True)
     return sc, meshes
 
 

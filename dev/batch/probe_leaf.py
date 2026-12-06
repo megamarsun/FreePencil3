@@ -15,9 +15,9 @@ for f in sys.argv[sys.argv.index("--") + 1:]:
     bpy.ops.wm.open_mainfile(filepath=f)
     sc = bpy.context.scene
     tree = sc.compositing_node_group if hasattr(sc, "compositing_node_group") and sc.compositing_node_group else sc.node_tree
-    print("=====", Path(f).name, "leaf_clump", sc.fp_leaf_clump, "film_transparent", sc.render.film_transparent)
+    print("=====", Path(f).name, "leaf_clump", sc.fp3_leaf_clump, "film_transparent", sc.render.film_transparent)
     for mode in ("WHITE", "NONE", "CEL"):
-        sc.fp_preview_mode = mode
+        sc.fp3_preview_mode = mode
         n_leaf = len([n for n in tree.nodes if n.label == "FreePencil_leaf_clump"])
         sa = [n for n in tree.nodes if n.label == "FreePencil_leaf_clump" and n.bl_idname == "CompositorNodeSetAlpha"]
         down = [f"{lk.to_node.name}.{lk.to_socket.name}" for n in sa for lk in n.outputs[0].links]
@@ -39,7 +39,7 @@ for f in sys.argv[sys.argv.index("--") + 1:]:
     bpy.ops.wm.open_mainfile(filepath=f)
     sc = bpy.context.scene
     tree = sc.compositing_node_group if hasattr(sc, "compositing_node_group") and sc.compositing_node_group else sc.node_tree
-    sc.fp_preview_mode = "NONE"
+    sc.fp3_preview_mode = "NONE"
     sa = [n for n in tree.nodes if n.label == "FreePencil_leaf_clump" and n.bl_idname == "CompositorNodeSetAlpha"][0]
     print("##### NONE downstream", Path(f).name)
     chain(tree, sa)

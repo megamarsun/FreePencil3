@@ -136,7 +136,7 @@ USE_BONE = bool(FP_NODE and FP_NODE.inputs.get("bone_color") and FP_NODE.inputs[
 # line_texture で効く。ここで値を計算して書き、FPR が同じ順で線に掛ける(描くときに Blender は要らない)。
 #   消す(mask_color): 角の色の明るさを 3·ss 画素ふくらませ、ColorRamp.005 -> Color Key(黒を抜く)-> 反転 = 線を残す割合
 #   薄く(line_color): 同じくふくらませた明るさ v。線は灰色 v で描かれる(白地で 1 - 濃さ·(1 - v))
-#   太さ(fp_line_scale): 物ごとの倍率。1 以外の物があるときだけ掛ける(Blender と同じ)
+#   太さ(fp3_line_scale): 物ごとの倍率。1 以外の物があるときだけ掛ける(Blender と同じ)
 #   絵の線(line_texture): AOV に出る前に頂点の色へ足す絵(Mix.002 ADD)。材質ごとに絵の座標で焼いて持つ
 
 
@@ -754,7 +754,7 @@ cel_textures = []    # RGBA8(sRGB で詰める。描画側は _SRGB で読んで
 cel_tex_key = {}
 cel_mats = [dict(color=(0.8, 0.8, 0.8), emit=(0.0, 0.0, 0.0), tex=0xFFFF, face=0, name="(none)")]   # 0 = 材質なし(Blender の既定)
 cel_key = {}
-_FP = next((m for n, m in sys.modules.items() if n.endswith("freepencil2.cel_shade")), None)
+_FP = next((m for n, m in sys.modules.items() if n.endswith(("freepencil3.cel_shade", "freepencil2.cel_shade"))), None)
 if _FP is not None:
     try:
         _FP.mark_face_objects(bpy.context.scene)   # 材質の名前で分からない顔の物に fp_face(FreePencil がセルを立てるときと同じ)
@@ -1582,7 +1582,7 @@ for inst in dg.object_instances:
         d["name"] = ob.name
         d["pull"] = PULL.get(ob.original.name, 0.0)
         d["char"] = 1 if _is_char(ob.original) else 0
-        d["lscale"] = float(getattr(ob.original, "fp_line_scale", 1.0))   # 物ごとの線の太さ(line_scale.py)
+        d["lscale"] = float(getattr(ob.original, "fp3_line_scale", 1.0))   # 物ごとの線の太さ(line_scale.py)
         idx = len(meshes)
         meshes.append(d)
         mesh_key[key] = idx
@@ -1970,7 +1970,7 @@ except Exception as e:
 r = sc.render
 W = int(r.resolution_x * r.resolution_percentage / 100)
 H = int(r.resolution_y * r.resolution_percentage / 100)
-ss = bool(getattr(sc, "fp_supersample", False)) and r.resolution_percentage >= 200
+ss = bool(getattr(sc, "fp3_supersample", False)) and r.resolution_percentage >= 200
 cam = sc.camera
 cam_eval = cam.evaluated_get(dg)
 view = np.array(cam_eval.matrix_world.inverted(), dtype=np.float32)
@@ -2035,14 +2035,14 @@ if LINE["thin"] != 1.0:
 # lw[24]: 0 フラグ(1 あり, 2 SMAA あり, 8 対応していない枝あり), 1 芯のしきい値, 2 芯のぼかし後のしきい値, 3 芯のぼかし,
 #   4 AO のぼかし, 5 reach(Feather の距離), 6 Feather 後のぼかし, 7 詰まりのぼかし, 8 hw_min, 9 hw の幅, 10 e1, 11 e4-e1,
 #   12 gain, 13 0.6*tone, 14 仕上げのぼかし, 15 線の濃さの倍率, 16 soft の膨張, 17 孤立点のぼかし, 18 AO の距離(gtao_distance),
-#   19 密度(fp_lw_density), 20 詰まりの重み, 21 e4(FreePencil が測った値), 22 hw_max(密度で下げる前), 23 予備
+#   19 密度(fp3_lw_density), 20 詰まりの重み, 21 e4(FreePencil が測った値), 22 hw_max(密度で下げる前), 23 予備
 LW = [0.0] * 24
 LWINFO = dict(enabled=False)
 
 
 def _read_lw():
     tree = getattr(sc, "compositing_node_group", None) or sc.node_tree
-    if tree is None or not getattr(sc, "fp_line_weight", False):
+    if tree is None or not getattr(sc, "fp3_line_weight", False):
         return
     nodes = [n for n in tree.nodes if n.label == "FreePencil_line_weight"]
     tap = {n.get("fp_tap"): n for n in nodes if n.get("fp_tap")}
@@ -2083,7 +2083,7 @@ def _read_lw():
     flags = 1 | (2 if "aa" in tap else 0)
     if any(k in tap for k in ("far", "far_fade", "dense_fade", "stripe")):
         flags |= 8
-    dens = float(getattr(sc, "fp_lw_density", 0.0))
+    dens = float(getattr(sc, "fp3_lw_density", 0.0))
     t = max(0.0, min(1.0, (dens - 0.05) / 0.45))
     hw_min, hw_span = val(hwma, 2), val(hwma, 1)
     LW[:] = [float(flags), val(hard, 1), val(solid, 1), size(src(solid, 0)),
@@ -2093,8 +2093,8 @@ def _read_lw():
              val(tap["ink_dark"], 1) if "ink_dark" in tap else 1.0,
              float(tap["soft"].distance), size(ib),
              float(getattr(sc.eevee, "gtao_distance", 0.2)), dens, val(crowd, 1) if crowd is not None else 0.0,
-             float(getattr(sc, "fp_lw_e4", 0.0)), hw_min + hw_span / max(1e-6, 1.0 - 0.75 * t), 0.0]
-    LWINFO.update(enabled=True, flags=flags, values=LW[:], style=getattr(sc, "fp_auto_style", ""))
+             float(getattr(sc, "fp3_lw_e4", 0.0)), hw_min + hw_span / max(1e-6, 1.0 - 0.75 * t), 0.0]
+    LWINFO.update(enabled=True, flags=flags, values=LW[:], style=getattr(sc, "fp3_auto_style", ""))
 
 
 try:
@@ -2112,7 +2112,7 @@ CEL_BAND = float(os.environ.get("FPR_CEL_BAND") or 0.0)   # 影の境をなだ�
 def cel_params():
     """セルの設定(FreePencil の fp_cel_* と日の向き)。32 個の float。"""
     g = lambda k, d: getattr(sc, k, d)
-    face = {"SHADOW": 0, "NO_CAST": 1, "LIT": 2}.get(g("fp_cel_face", "SHADOW"), 0)
+    face = {"SHADOW": 0, "NO_CAST": 1, "LIT": 2}.get(g("fp3_cel_face", "SHADOW"), 0)
     sun = None
     if _FP is not None:
         try:
@@ -2123,15 +2123,15 @@ def cel_params():
     if sun is not None:
         v = sun.matrix_world.to_3x3() @ mathutils.Vector((0.0, 0.0, 1.0))
         fixed = tuple(v.normalized())
-    cam_mode = 0 if g("fp_light_mode", "CAMERA") == "CAMERA" else 1
-    v = [g("fp_cel_threshold", 0.55), g("fp_cel_pale", 0.15), g("fp_cel_shadow_rich", 0.5), float(os.environ.get("FPR_CEL_SOFT") or g("fp_cel_softness", 3.0)),   # FPR_CEL_SOFT: モデルごとの影の境のぼかし(書き出しに入れる)
-         g("fp_cel_cast_smooth", 60.0), float(face), float(bool(g("fp_cel_sky", True))), float(cam_mode),
-         g("fp_light_amount", 0.3), g("fp_light_height", 0.6109), 0.0 if g("fp_light_side", "LEFT") == "LEFT" else 1.0,
-         0.0 if g("fp_cel_shadow_style", "ANIME") == "ANIME" else 1.0,
-         *g("fp_cel_shadow_color", (0.62, 0.62, 0.80)), *g("fp_cel_shadow_warm", (0.72, 0.56, 0.82)),
-         *g("fp_cel_sky_color", (0.6, 0.76, 0.93)), *fixed, 2.0 if ss else 1.0, 1.0 if sun is not None else 0.0,
+    cam_mode = 0 if g("fp3_light_mode", "CAMERA") == "CAMERA" else 1
+    v = [g("fp3_cel_threshold", 0.55), g("fp3_cel_pale", 0.15), g("fp3_cel_shadow_rich", 0.5), float(os.environ.get("FPR_CEL_SOFT") or g("fp3_cel_softness", 3.0)),   # FPR_CEL_SOFT: モデルごとの影の境のぼかし(書き出しに入れる)
+         g("fp3_cel_cast_smooth", 60.0), float(face), float(bool(g("fp3_cel_sky", True))), float(cam_mode),
+         g("fp3_light_amount", 0.3), g("fp3_light_height", 0.6109), 0.0 if g("fp3_light_side", "LEFT") == "LEFT" else 1.0,
+         0.0 if g("fp3_cel_shadow_style", "ANIME") == "ANIME" else 1.0,
+         *g("fp3_cel_shadow_color", (0.62, 0.62, 0.80)), *g("fp3_cel_shadow_warm", (0.72, 0.56, 0.82)),
+         *g("fp3_cel_sky_color", (0.6, 0.76, 0.93)), *fixed, 2.0 if ss else 1.0, 1.0 if sun is not None else 0.0,
          # 26.. 背景の美術(art_bg): 入/切, 線の濃さ, 光で白く, 筆の大きさ, 絵の線
-         1.0 if (g("fp_bg_art", False) and g("fp_light_split", False)) else 0.0, g("fp_bg_line", 0.9), g("fp_bg_line_lost", 0.7),
+         1.0 if (g("fp_bg_art", False) and g("fp3_light_split", False)) else 0.0, g("fp_bg_line", 0.9), g("fp_bg_line_lost", 0.7),
          g("fp_bg_paint", 2.5), g("fp_bg_tex_line", 0.0)]
     v = [float(x) for x in v] + [0.0] * (32 - len(v))
     if len(CEL_TINT) == 3:          # 12..14 冷たい影の色, 15..17 暖かい影の色
@@ -2369,7 +2369,7 @@ with open(tmp, "wb") as f:
                      cd.shift_x, cd.shift_y, cd.ortho_scale,
                      cam_type, fit, len(meshes), len(instances), mesh_off, inst_off,
                      LINE["color_thr"], LINE["depth_thr"], LINE["key_h"], LINE["key_s"], LINE["key_v"],
-                     LINE["ramp4"], float(int(LINE.get("flags", 0)) | (64 if (getattr(sc, "fp_leaf_clump", False) or (fpr_prep.HAIR_MATS and set(mat_stats["leaf"]) <= set(fpr_prep.HAIR_MATS))) else 0)), float(bool(sc.render.film_transparent)),
+                     LINE["ramp4"], float(int(LINE.get("flags", 0)) | (64 if (getattr(sc, "fp3_leaf_clump", False) or (fpr_prep.HAIR_MATS and set(mat_stats["leaf"]) <= set(fpr_prep.HAIR_MATS))) else 0)), float(bool(sc.render.film_transparent)),
                      LINE.get("bone_thr", 0.14), *LINE.get("bone_rgb", [0.3, 0.0, 0.0]), mat_off, len(textures), len(mm), *LW))
 os.replace(tmp, OUT)
 t = lap("write_sec", t)

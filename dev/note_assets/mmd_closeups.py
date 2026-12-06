@@ -24,8 +24,8 @@ MODE = arg("--mode", "cel")
 bpy.ops.wm.open_mainfile(filepath=str(D / "Four_dance_fp.blend"))
 sc = bpy.context.scene
 sc.render.resolution_x, sc.render.resolution_y = RES, RES * 9 // 16
-sc.fp_supersample = True                        # 1920 は 2倍レンダで細い線(anime-girl で決めた)
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+sc.fp3_supersample = True                        # 1920 は 2倍レンダで細い線(anime-girl で決めた)
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 sun = next(o for o in sc.objects if o.type == "LIGHT")
 arms = sorted([o for o in sc.objects if o.type == "ARMATURE"], key=lambda o: o.matrix_world.translation.x)
 
@@ -87,8 +87,8 @@ for k, a in enumerate(arms):
                           @ Matrix.Rotation(math.radians(-15), 3, "Y")).to_euler()
     sun.data.use_shadow = False
     bpy.context.view_layer.update()
-    bpy.ops.freepencil2.link_button()
-    bpy.ops.freepencil.measure_line_weight()
+    bpy.ops.fp3.generate_node()
+    bpy.ops.fp3.measure_line_weight()
     if MODE == "cel":
         fp.cel(threshold=0.2, cast_shadows=False)
     else:

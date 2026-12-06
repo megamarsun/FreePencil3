@@ -524,23 +524,23 @@ def add_camera(info):
 
 def main():
     fp_batch.install_addon()
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     models = {m["name"]: m for m in scan_models.scan(scan_models.DEFAULT_ROOT)
               }
     info = build(models)
     add_camera(info)
 
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'MONO_LIGHT'
-    scene.fp_mono_floor = FLOOR
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'MONO_LIGHT'
+    scene.fp3_mono_floor = FLOOR
     # 細線化はここで切っておく。Scale 0.5 は STEP0 がノードに焼き込むので、
     # STEP0 より後に落としてもツリーからは消えない
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
 
     meshes = [o for o in scene.objects if o.type == "MESH"]
     bpy.ops.object.select_all(action="DESELECT")
@@ -548,10 +548,10 @@ def main():
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
     t = time.time()
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     say(f"STEP0 完了 {time.time() - t:.1f}s")
 
-    scene.fp_preview_mode = 'MONO_LIGHT'      # STEP0 後にもう一度立てる
+    scene.fp3_preview_mode = 'MONO_LIGHT'      # STEP0 後にもう一度立てる
 
     # ロゴだけ低い角度で塗り直す。
     #
@@ -562,19 +562,19 @@ def main():
     # ロゴだけ選び直して塗り替える
     logo = bpy.data.objects.get("FP_LOGO")
     if logo is not None:
-        keep_auto = scene.fp_sharp_auto
-        keep_deg = scene.fp_sharp_edges
-        scene.fp_sharp_auto = False
-        scene.fp_sharp_edges = LOGO_DEG
+        keep_auto = scene.fp3_sharp_auto
+        keep_deg = scene.fp3_sharp_edges
+        scene.fp3_sharp_auto = False
+        scene.fp3_sharp_edges = LOGO_DEG
         bpy.ops.object.select_all(action="DESELECT")
         logo.select_set(True)
         bpy.context.view_layer.objects.active = logo
-        bpy.ops.freepencil.auto_vertex_color("EXEC_DEFAULT")
-        scene.fp_sharp_auto = keep_auto
-        scene.fp_sharp_edges = keep_deg
+        bpy.ops.fp3.auto_vertex_color("EXEC_DEFAULT")
+        scene.fp3_sharp_auto = keep_auto
+        scene.fp3_sharp_edges = keep_deg
         say(f"ロゴを {LOGO_DEG}度 で塗り直した")
     if RELIEF > 0:
-        scene.fp_far_relief = RELIEF
+        scene.fp3_far_relief = RELIEF
         for ng in bpy.data.node_groups:
             if ng.name.startswith(fp_core.NODE_GROUP_PREFIX):
                 fp_core.far_relief_from_scene(ng, scene)
@@ -590,7 +590,7 @@ def main():
         scene.eevee.shadow_resolution_scale = 0.5
     # スーパーサンプリングはここで一本化する。
     #
-    # アドオンの fp_supersample は「解像度200% + コンポジタで Scale 0.5」で
+    # アドオンの fp3_supersample は「解像度200% + コンポジタで Scale 0.5」で
     # 既に等倍の絵を作る。そこへ render_still の箱縮小(ss=2)を重ねると
     # 絵そのものが画面の半分に縮み、線が灰色に潰れる(実測: 絵の幅
     # 1564px→782px, ink 0.01522→0.00174, 真っ黒画素 0.01245→0.00001)。

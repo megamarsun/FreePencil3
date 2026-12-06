@@ -80,19 +80,19 @@ def shot(name):
     print("@@@", name, flush=True)
 
 
-for p_ in ("fp_use_random_seed", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_auto_detect_aov"):
     setattr(sc, p_, False)
-sc.fp_auto_style = STYLE
+sc.fp3_auto_style = STYLE
 for o in vis:
     o.select_set(True)
 bpy.context.view_layer.objects.active = vis[0]
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 shot("a_step0")
 print("@@@ dd pass", bpy.context.view_layer.use_pass_diffuse_direct, [ (o.name, o.hide_render) for o in sc.objects if o.type == "LIGHT"], sc.render.engine, flush=True)
 if "--mono" in ARGV:
-    sc.fp_preview_mode = "MONO_LIGHT"
+    sc.fp3_preview_mode = "MONO_LIGHT"
     shot("a2_mono")
-    sc.fp_preview_mode = "WHITE"
+    sc.fp3_preview_mode = "WHITE"
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "a_step0.blend"))
 
 # ---- 試作のノード -------------------------------------------------------

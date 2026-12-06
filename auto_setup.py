@@ -288,7 +288,7 @@ def keep_highlights(scene, view_layer, objs) -> list:
     done = highlight_mask(objs)
     if done:
         # マスクの色を線に届ける(STEP2 の自動判定より後に塗るので、ここで入れて組み直す)
-        scene.fp_mask_color = True
+        scene.fp3_mask_color = True
         fp_core.setup_aov(scene, view_layer)
         from . import compat
         tree = compat.get_compositor_tree(scene)
@@ -620,7 +620,7 @@ def weld_seams(objs, distance: float = 0.0005, max_angle: float = 180.0, bone: b
 
 class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
     """Analyze the scene, apply recommended settings and run STEP1-3."""
-    bl_idname = "freepencil.auto_setup"
+    bl_idname = "fp3.auto_setup"
     bl_label = "Auto Setup"
     bl_description = (
         "Analyze the scene, apply recommended settings and run "
@@ -660,58 +660,58 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
             return None
         # 手描き背景: 地面(視界より大きい平面)は塗らない。塗ると地平線が
         # 太い輪郭になり、黒い帯が出る(実測: 町のデモは手で外していた)
-        if getattr(scene, "fp_auto_style", 'PRECISE') == 'BACKGROUND':
+        if getattr(scene, "fp3_auto_style", 'PRECISE') == 'BACKGROUND':
             ground = [o for o in targets if _looks_like_ground(o, targets)]
             if ground and len(ground) < len(targets):
                 for o in ground:
                     o.select_set(False)
-                    print(f"[freepencil.auto_setup] 地面とみなして塗らない: {o.name}")
+                    print(f"[fp3.auto_setup] 地面とみなして塗らない: {o.name}")
                 targets = [o for o in targets if o not in ground]
         # 同じ場所に重ねた粗い LOD は隠す(重なりが交互に出て一面に線が出た)
         lods = hide_extra_lods(targets)
         if lods:
             targets = [o for o in targets if o not in lods]
-            print(f"[freepencil.auto_setup] 重ねた LOD を隠した: {[o.name for o in lods]}")
+            print(f"[fp3.auto_setup] 重ねた LOD を隠した: {[o.name for o in lods]}")
         view_layer.objects.active = targets[0]
         # VRM の材質(MToon)をセルで描ける形に(vrm.py)。セルの色の元を読むより前に
         vrm_mats = vrm.prepare(targets)
         if vrm_mats:
-            print(f"[freepencil.auto_setup] VRM の材質を直した: {len(vrm_mats)} 個")
+            print(f"[fp3.auto_setup] VRM の材質を直した: {len(vrm_mats)} 個")
         # トゥーン用の殻は線の測り直し(強弱のしきい値)より前に切る
-        shells = shells_off(targets) if getattr(scene, "fp_auto_shells", True) else []
+        shells = shells_off(targets) if getattr(scene, "fp3_auto_shells", True) else []
         if shells:
-            print(f"[freepencil.auto_setup] トゥーン用の殻を切った: {shells}")
+            print(f"[fp3.auto_setup] トゥーン用の殻を切った: {shells}")
 
         # --- 仕上がり。精密 = v2.7 の出力そのまま、キャラ = AO の強弱、
         # 背景 = キャラ + 特殊処理(奥の扱い・葉の房) ---
-        style = getattr(scene, "fp_auto_style", 'PRECISE')
+        style = getattr(scene, "fp3_auto_style", 'PRECISE')
         # キャラを選んでも、写る骨付きの物がメカ(ザク)なら精密にする。キャラの強弱では
         # 細かい部品が黒く詰まった(dev/batch/out/report_lw_strength)
         mecha = False
-        if style == 'WEIGHTED' and getattr(scene, "fp_auto_mecha", True):
+        if style == 'WEIGHTED' and getattr(scene, "fp3_auto_mecha", True):
             from . import figures
             mecha = figures.rigged_mecha(targets)
             if mecha:
-                scene.fp_auto_style = style = 'PRECISE'
-                print("[freepencil.auto_setup] 骨付きのメカ: 仕上がりを精密に")
+                scene.fp3_auto_style = style = 'PRECISE'
+                print("[fp3.auto_setup] 骨付きのメカ: 仕上がりを精密に")
         weighted = style in ('WEIGHTED', 'BACKGROUND')
         background = style == 'BACKGROUND'
         # 人工分割の下限。14 の根拠は utils.ARTIFICIAL_SPLIT_FLOOR
-        scene.fp_auto_split_floor = 14.0 if weighted else 5.0
-        scene.fp_line_weight = weighted
+        scene.fp3_auto_split_floor = 14.0 if weighted else 5.0
+        scene.fp3_line_weight = weighted
         # 奥の扱い(値の根拠は dev/note_assets/eval_far_ideas.py の 24案比較)
-        scene.fp_lw_far = 1.0 if background else 0.0
+        scene.fp3_lw_far = 1.0 if background else 0.0
         # 奥の線減らしは 2.0(3.0 だと町の奥のビルの窓が消えすぎた。
         # dev/note_assets/eval_density_options.py の案 ABC)
-        scene.fp_lw_far_sens = 2.0 if background else 1.0
+        scene.fp3_lw_far_sens = 2.0 if background else 1.0
         # 奥を薄くするのは 0.15(2026-10 に変更)。0.35 では詰まった線を薄くする段と重なって
         # 「色を薄くしただけ」に見えた(並木道で 精密と比べて確認)
-        scene.fp_lw_far_fade = 0.15 if background else 0.0
+        scene.fp3_lw_far_fade = 0.15 if background else 0.0
         # 詰まった線を薄く(つぶれ軽減)。密度の高い町で、手すり・網戸・外階段が
         # 黒い塊になった。0.6 で塊が灰色の調子になり、輪郭は黒のまま(1.0 は薄すぎ)。
         # 2026-10 に 0.3: 0.6 は並木を灰色の面にし、白プレビューで「色を薄くしただけ」
         # に見えた。0.3 で葉の陰に黒が残り、町の手すりも黒い塊にはならない(画像で確認)
-        scene.fp_lw_dense = 0.3 if background else 0.0
+        scene.fp3_lw_dense = 0.3 if background else 0.0
         # 細かすぎる縞を奥ほど薄く。低い視点から水平の線の多い面を見ると、奥が
         # つぶれて動かすとちらついた(試験場 test_grazing で総当り)
         # v2.8.3 で既定を切った(0)。カメラが動くと、遠くの窓の格子が画素とのずれで
@@ -719,27 +719,27 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         # ちらついた。縁石のような近い 2 本の線も細い二重線になった(大通りの飛行で
         # 確認、dev/note_assets/flicker_compare.py)。低い視点の横縞のモアレには効くので、
         # STEP3 の詳細のつまみで入れられる
-        scene.fp_lw_stripe_fade = 0.0
+        scene.fp3_lw_stripe_fade = 0.0
         # パネルのつまみ(上の5つをまとめた2本)。1.0 が上の値と同じ。更新フック
         # を動かすと STEP0 の途中で STEP3 を作り直すので、フックを止めて書く
         from .props import _write_quiet
-        _write_quiet(scene, {"fp_lw_far_amount": 1.0 if background else 0.0,
-                             "fp_lw_relief": 1.0 if background else 0.0})
+        _write_quiet(scene, {"fp3_lw_far_amount": 1.0 if background else 0.0,
+                             "fp3_lw_relief": 1.0 if background else 0.0})
         # 葉を房に(カエデは 4〜8、ヤシは 1 が良い。既定は 4)
-        scene.fp_foliage_clumps = 4 if background else 0
+        scene.fp3_foliage_clumps = 4 if background else 0
         # 遠い区画をまとめる 500px(v2.8.3)。150 ではほとんど効かず、500 で奥の高層が
         # 輪郭と帯になった(dev/note_assets/far_lod_proto.py)。手前は変わらない
-        scene.fp_far_lod_px = 500.0 if background else 0.0
+        scene.fp3_far_lod_px = 500.0 if background else 0.0
         # 細い線(精密の分割)を重ねる。線を太くせず本数で戻す(0.35 ではアパートの
         # 窓枠が精密より明らかに少なかった)。2026-10 に 0.6 -> 1.0: 0.6 は細い線が
         # 灰色になり、精密と並べると「色を薄くしただけ」に見えた。1.0 で並木の陰と
         # 枝が黒く入り、町の手すりも塊にならない(並木道と町で確認)
-        scene.fp_fine_lines = 1.0 if background else 0.0
+        scene.fp3_fine_lines = 1.0 if background else 0.0
         # 細い線を使うときは、STEP1 を 2 回塗る。1 回目はここで精密の値に
         # しておき(この後のモーダルが塗る)、_finish で fine_color へ写して
         # から手描きの値で塗り直す
-        if background and scene.fp_fine_lines > 0.0:
-            scene.fp_auto_split_floor = 5.0
+        if background and scene.fp3_fine_lines > 0.0:
+            scene.fp3_auto_split_floor = 5.0
             # 1 回目はメカの塗り。切れすぎの抑え(島/面の上限)を外して
             # 線を全部出す。_finish で外す
             scene["fp_fine_pass"] = True
@@ -748,16 +748,16 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         # キャラ(リグ付き)は手描き系ではざっくり塗り + ボーンの塗り。
         # 精密は v2.7 のまま(リグ付きでも角度で分ける)
         if weighted:
-            scene["fp_rig_coarse"] = True
-        elif "fp_rig_coarse" in scene:
-            del scene["fp_rig_coarse"]
+            scene["fp3_rig_coarse"] = True
+        elif "fp3_rig_coarse" in scene:
+            del scene["fp3_rig_coarse"]
         # 葉の隙間埋め 6px(200% 基準 = 1080p で 3px)。線の濃さは 1.0(黒)。
         # v2.8.2 までは 0.75(濃い灰色)で、精密と並べると薄く見えた
         # 背景は線を細く(強さ 0.5 = 最大 6px、1080p で 3px)。太いのは
         # 近くに寄ったときだけでよい
         # v4.0: 葉の隙間埋め(gap_fill)は外した。葉は FPR が「かたまり」(leaf_clump)で描く
-        scene.fp_gap_fill = 0
-        scene.fp_lw_ink = 1.0
+        scene.fp3_gap_fill = 0
+        scene.fp3_lw_ink = 1.0
         # キャラは 0.35(ほんのり強弱)。1.0 は輪郭が太すぎ、細かいメカを小さく
         # 写すと黒く詰まった(リグ付きロボット)。2026-10 に 0.6 -> 0.35: 0.6 は
         # デモ向けの強調で、標準には影の側の輪郭が太かった。0.45 / 0.35 を並べて
@@ -765,24 +765,24 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         # 言われた(ユーザー)。0.35 / 0.25 / 0.2 を顔のアップと 4 体の並びで見て、0.2 は並びで
         # 輪郭がかすれたので 0.25(dev/batch/out/v30_demo/lw_check)。
         # 太くしたいときはスライダーで上げればその場で効く
-        scene.fp_lw_strength = 0.5 if background else (0.25 if weighted else 1.0)
+        scene.fp3_lw_strength = 0.5 if background else (0.25 if weighted else 1.0)
         # 深度チャンネルは地面と空の境(深度の段差)を太い帯にする(実測)。
         # 背景では切る。奥の距離の計測もその帯を線に数えて狂っていた
         # (奥の終わり 238 -> 切ると 71)
         if background:
-            scene.fp_ch_depth = 0.0
+            scene.fp3_ch_depth = 0.0
 
         # --- おすすめ設定(STEP0 のチェックが入っている項目のみ適用) ---
-        if scene.fp_auto_sharp:
-            scene.fp_sharp_auto = True
-        if scene.fp_auto_seam:
-            scene.fp_seam_boundaries = True
-        if scene.fp_auto_merge:
+        if scene.fp3_auto_sharp:
+            scene.fp3_sharp_auto = True
+        if scene.fp3_auto_seam:
+            scene.fp3_seam_boundaries = True
+        if scene.fp3_auto_merge:
             # 0.02% は「小島の掃除」の値で、塗りの粒度には効かなかった。
             # 実測(スザンヌ適用済み 7,872面): 0% -> 429色 / 0.5% -> 9色 /
             # 1% -> 6色 / 2% -> 4色。1% で頭が1色にまとまり、目と口だけが
             # 残る。メカも 1% ならパネルの区別を保ったまま粒が落ちる
-            scene.fp_min_island_area_pct = 1.0
+            scene.fp3_min_island_area_pct = 1.0
             # 広くまとめると島の中の線が消えるので、稜線の起伏で補う。
             # 平らな面では残差がほぼゼロなのでメカには足されない。
             #
@@ -793,31 +793,31 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
             # メカと壺は全域で1画素も変わらない(平らな面では残差ゼロ)。
             # スザンヌの口の輪郭は 0.45 でないと戻らない(下限14度と役割が別)。
             # 精密(v2.7)は 0.25 のまま
-            scene.fp_ridge_amount = 0.45 if weighted else 0.25
+            scene.fp3_ridge_amount = 0.45 if weighted else 0.25
             # 細い線の 1 回目は本当の精密(稜線 0.25)で塗る。_finish で
             # fine_color へ写したあと 0.45 に戻して塗り直す
-            if background and scene.fp_fine_lines > 0.0:
-                scene.fp_ridge_amount = 0.25
-            scene.fp_ridge_radius = 0.08
-        if scene.fp_auto_part_tint:
-            scene.fp_part_tint = True
-        scene.fp_bone_grouping_mode = 'basename'
+            if background and scene.fp3_fine_lines > 0.0:
+                scene.fp3_ridge_amount = 0.25
+            scene.fp3_ridge_radius = 0.08
+        if scene.fp3_auto_part_tint:
+            scene.fp3_part_tint = True
+        scene.fp3_bone_grouping_mode = 'basename'
         has_rig = any(
             m.type == 'ARMATURE' and m.show_viewport and m.object
             for o in targets for m in o.modifiers)
-        if scene.fp_auto_bone:
-            scene.fp_bone_color = has_rig
+        if scene.fp3_auto_bone:
+            scene.fp3_bone_color = has_rig
         # 線の強さも自動化に含める。ここを触らないと、古いファイルに
         # 残った 1.0 がそのまま使われて線が弱いままになる
-        scene.fp_line_sensitivity = 0.5
-        scene.fp_node_type = 'pro'
+        scene.fp3_line_sensitivity = 0.5
+        scene.fp3_node_type = 'pro'
         # v4.0: アンチエイリアスとファイル出力のチェックは外した。縁はいつもならし、ファイル出力はしない
         # (書き出しは FPR。FPR は自分の SMAA で縁をならす)
-        scene.fp_include_antialiasing = True
-        if scene.fp_auto_supersample:
+        scene.fp3_include_antialiasing = True
+        if scene.fp3_auto_supersample:
             # 細線化はFreePencilの品質の要(縮小しないと線が太い)
-            scene.fp_supersample = True
-        scene.fp_file_output = False
+            scene.fp3_supersample = True
+        scene.fp3_file_output = False
 
         # AOVの完全自動設定: STEP2 の手動チェックには依存せず、
         # シーンから判定して ON/OFF 両方を決める(自動がAOV構成を所有)。
@@ -825,18 +825,18 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         #   mat          = マテリアルID加算が有効か
         #   (mecha=常時、bone=リグ検出は上で設定済み)
         detected = []
-        if scene.fp_auto_detect_aov:
+        if scene.fp3_auto_detect_aov:
             from .fp_core import texture_plugged
             for ch in ("gen_color", "mask_color", "line_color"):
                 on = _channel_painted(targets, ch)
                 if ch == "mask_color" and not on:
                     # マスクを絵(AOV グループの mask_texture)でつないでいる(v2.9)
                     on = texture_plugged("mask_texture")
-                setattr(scene, f"fp_{ch}", on)
+                setattr(scene, f"fp3_{ch}", on)
                 if on:
                     detected.append(ch)
-            scene.fp_mat_color = bool(scene.fp_mat_count)
-            if scene.fp_mat_color:
+            scene.fp3_mat_color = bool(scene.fp3_mat_count)
+            if scene.fp3_mat_color:
                 detected.append("mat_color")
 
         # STEP2 が film_transparent を True にするが、マテリアル/背景を
@@ -853,21 +853,21 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         # 細い線: 1 回目(精密の分割)の結果を fine_color へ写し、手描きの
         # 値で塗り直す。線の検出はどちらも同じ仕組みなので、塗り分けだけ
         # 2 枚持てば、合成の割合をスライダーで変えられる
-        if getattr(scene, "fp_fine_lines", 0.0) > 0.0 and scene.fp_line_weight:
+        if getattr(scene, "fp3_fine_lines", 0.0) > 0.0 and scene.fp3_line_weight:
             from . import utils as _utils
             n = 0
             for obj in info["targets"]:
                 if _utils.copy_vertex_color(obj, "mecha_color", "fine_color"):
                     n += 1
-            scene.fp_auto_split_floor = 14.0
-            if scene.fp_auto_merge:
-                scene.fp_ridge_amount = 0.45
+            scene.fp3_auto_split_floor = 14.0
+            if scene.fp3_auto_merge:
+                scene.fp3_ridge_amount = 0.45
             if "fp_fine_pass" in scene:
                 del scene["fp_fine_pass"]       # 2 回目(手描き)は抑える
-            bpy.ops.freepencil.auto_vertex_color("EXEC_DEFAULT")
-            print(f"[freepencil.auto_setup] 細い線: fine_color を {n} 個に写して塗り直した")
+            bpy.ops.fp3.auto_vertex_color("EXEC_DEFAULT")
+            print(f"[fp3.auto_setup] 細い線: fine_color を {n} 個に写して塗り直した")
 
-        bpy.ops.freepencil4.link_button()
+        bpy.ops.fp3.generate_aov()
         # STEP0 の中は背景を透過にして進める(線の強弱の計測が透過の前提で合わせてある)。
         # 終わりに元の値へ戻す。v2.9 で STEP2 が透過にしなくなったので、ここで明示する
         scene.render.film_transparent = True
@@ -877,20 +877,20 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         from . import cel_shade
         cel_shade.ensure_shade_aov(scene, context.view_layer)
         cel_shade.ensure_light_passes(context.view_layer)
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_node()
 
         # 強弱: しきい値はカットごとに違う(実モデル11体で15倍ひらく)ので、
         # STEP3 が建った後に1回測って固定し、STEP3 を組み直す。
         # ここで測らないと、使う人が「しきい値を測る」を押すまで既定値の
         # まま動く
         measured = None
-        if scene.fp_line_weight:
+        if scene.fp3_line_weight:
             from . import line_weight
             edges = line_weight.measure_edges(scene, context.view_layer)
             if edges is not None:
                 for i, v in enumerate(edges, start=1):
-                    setattr(scene, f"fp_lw_e{i}", v)
-                bpy.ops.freepencil2.link_button()
+                    setattr(scene, f"fp3_lw_e{i}", v)
+                bpy.ops.fp3.generate_node()
                 measured = edges
         info["measured"] = measured
 
@@ -898,11 +898,11 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         # 卵を盛った鉢は、しまは消えたが卵どうしの境目まで消えて 1 つの塊になった(同じメッシュの
         # 複製は同じ色になる)。奥行き 2 で卵が 1 個ずつ描けた(背景は既定で奥行きを切っている)。
         # 強弱の計測(奥の距離)は奥行きの線を数えて狂うので、計測の後で入れる
-        if scene.get("fp_uniform_smooth") and scene.fp_ch_depth < 2.0:
+        if scene.get("fp_uniform_smooth") and scene.fp3_ch_depth < 2.0:
             from .props import _write_quiet
-            _write_quiet(scene, {"fp_ch_depth": 2.0})
-            bpy.ops.freepencil2.link_button()
-            print(f"[freepencil.auto_setup] 一様に滑らかな物 {scene['fp_uniform_smooth']} 個: "
+            _write_quiet(scene, {"fp3_ch_depth": 2.0})
+            bpy.ops.fp3.generate_node()
+            print(f"[fp3.auto_setup] 一様に滑らかな物 {scene['fp_uniform_smooth']} 個: "
                   "奥行きの線を 2 に")
 
         # 骨の無い人物(AI が作った人)。腕と胴が 1 つの形で同じ色になり、横から見ると腕が胴に
@@ -914,7 +914,7 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         # (medic の腕・girl の前掛け)。0.35 は boy・chef の顔と chef の格子柄・girl の花を残したまま
         # 筆跡が減った。0.25 は girl の花が消えた。暗い所だけ(dark_only)は boy の濃い肌が黒い塊になった
         figs = []
-        if getattr(scene, "fp_auto_figures", True):
+        if getattr(scene, "fp3_auto_figures", True):
             from . import figures
             figs = figures.rigless_figures(info["targets"])
         if figs:
@@ -922,12 +922,12 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
             ai.texture_lines({"objects": [o.name for o in figs]}, strength=0.35, blur=4, undo=False)
             shown = [o for o in scene.objects if o.type == 'MESH' and not o.hide_render
                      and o.visible_get() and len(o.data.polygons)]
-            if len(figs) == len(shown) and scene.fp_ch_depth < 2.0:
+            if len(figs) == len(shown) and scene.fp3_ch_depth < 2.0:
                 from .props import _write_quiet
-                _write_quiet(scene, {"fp_ch_depth": 2.0})
-                bpy.ops.freepencil2.link_button()
-            print(f"[freepencil.auto_setup] 骨の無い人物 {[o.name for o in figs]}: 絵の線"
-                  + (" + 奥行きの線 2" if scene.fp_ch_depth >= 2.0 else ""))
+                _write_quiet(scene, {"fp3_ch_depth": 2.0})
+                bpy.ops.fp3.generate_node()
+            print(f"[fp3.auto_setup] 骨の無い人物 {[o.name for o in figs]}: 絵の線"
+                  + (" + 奥行きの線 2" if scene.fp3_ch_depth >= 2.0 else ""))
         info["figures"] = len(figs)
 
         scene.render.film_transparent = info["film_transparent"]
@@ -937,12 +937,12 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         # コンポジタが建った後に立てること(先に立てても差し込む先が無い)
         # 種類で見る(旧トグルは v2.7 のファイルで立ったまま残っていることがあり、
         # それを見て「もう白だ」と飛ばしていた)
-        if scene.fp_auto_white_preview and scene.fp_preview_mode not in ("WHITE", "CEL"):
-            scene.fp_preview_mode = "WHITE"
+        if scene.fp3_auto_white_preview and scene.fp3_preview_mode not in ("WHITE", "CEL"):
+            scene.fp3_preview_mode = "WHITE"
 
         # BLEND は AOV が書かれない → 本物のガラス以外は HASHED へ
         hashed = 0
-        if scene.fp_auto_hashed:
+        if scene.fp3_auto_hashed:
             for m in bpy.data.materials:
                 if getattr(m, "blend_method", "OPAQUE") != "BLEND":
                     continue
@@ -952,28 +952,28 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
                 hashed += 1
         overlays, clipped = [], []
         highlights = []
-        if getattr(scene, "fp_auto_overlays", True):
+        if getattr(scene, "fp3_auto_overlays", True):
             overlays, clipped = sort_alpha_materials(info["targets"])
             highlights = keep_highlights(scene, context.view_layer, info["targets"])
         eye_whites = []
         vrm_fix = {}
-        if scene.fp_auto_style == 'WEIGHTED':
+        if scene.fp3_auto_style == 'WEIGHTED':
             eye_whites = merge_eye_whites(info["targets"])
         # 葉の材質があれば、葉をかたまりの縁で描く(木が真っ黒な影絵になった。leaf_clump)
         leaves = leaf_clump.leaf_materials(info["targets"])
-        scene.fp_leaf_clump = bool(leaves)
+        scene.fp3_leaf_clump = bool(leaves)
         # 切れ目の線はリグ付きのキャラだけ消す。精密(メカ)は UV の切れ目をわざと線にしている
         welded = 0
-        if getattr(scene, "fp_auto_weld", True) and scene.fp_auto_style == 'WEIGHTED':
-            welded = weld_seams(info["targets"], bone=not scene.fp_bone_hard_names.strip())
+        if getattr(scene, "fp3_auto_weld", True) and scene.fp3_auto_style == 'WEIGHTED':
+            welded = weld_seams(info["targets"], bone=not scene.fp3_bone_hard_names.strip())
         # VRM: 目(物をまたぐ)・手の指の節・口の線(vrm.finish)。切れ目の色合わせ(weld_seams)の後に。
         # 前に置くと、口の中を黒く塗った色が周りの肌の色に合わされて口の線が消えた
-        if scene.fp_auto_style == 'WEIGHTED':
+        if scene.fp3_auto_style == 'WEIGHTED':
             vrm_fix = vrm.finish(info["targets"])
             if vrm_fix:
-                print(f"[freepencil.auto_setup] VRM の目・手・口: {vrm_fix}")
+                print(f"[fp3.auto_setup] VRM の目・手・口: {vrm_fix}")
 
-        style = getattr(scene, "fp_auto_style", 'PRECISE').lower()
+        style = getattr(scene, "fp3_auto_style", 'PRECISE').lower()
         msg = (f"style={style}, meshes={len(info['targets'])}, "
                f"bone_aov={'ON' if info['has_rig'] else 'OFF'}, hashed={hashed}"
                + (f", overlays={len(overlays)}, clipped={len(clipped)}" if overlays or clipped else "")
@@ -988,7 +988,7 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
                   if info.get("measured") else "")
                + (f", detected_aov={'+'.join(info['detected'])}"
                   if info["detected"] else ""))
-        print(f"[freepencil.auto_setup] {msg}")
+        print(f"[fp3.auto_setup] {msg}")
         self.report({'INFO'}, f"Auto setup done ({msg})")
         # ステータスバーだけだと見落とされる。STEP1〜3 を一気に走らせる
         # ボタンなので、終わったことをはっきり出す
@@ -1008,9 +1008,9 @@ class FP_OT_AUTO_SETUP(vertex_color.FPProgressModalMixin, bpy.types.Operator):
         if info is None:
             self._clear_fine_pass(context)
             return {'CANCELLED'}
-        bpy.ops.freepencil.auto_vertex_color()
-        if not (getattr(context.scene, "fp_fine_lines", 0.0) > 0.0
-                and context.scene.fp_line_weight):
+        bpy.ops.fp3.auto_vertex_color()
+        if not (getattr(context.scene, "fp3_fine_lines", 0.0) > 0.0
+                and context.scene.fp3_line_weight):
             self._clear_fine_pass(context)
         return self._finish(context, info)
 

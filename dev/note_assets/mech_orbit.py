@@ -55,7 +55,7 @@ fm.use_nodes = True
 fm.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.82, 0.83, 0.86, 1)
 fm.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.9
 floor.data.materials.append(fm)
-floor.fp_line_scale = 0.0
+floor.fp3_line_scale = 0.0
 w = bpy.data.worlds.new("Studio")
 w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (0.86, 0.87, 0.90, 1)   # 床と同じくらいの明るさ
@@ -101,7 +101,7 @@ for f in range(1, N + 1):
     sun.keyframe_insert("rotation_euler", frame=f)
 sc.view_settings.view_transform = "Standard"
 sc.eevee.taa_render_samples = int(arg("--samples", "16"))
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     setattr(sc, p_, False)
 sc.frame_set(1)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / f"{MODEL}_clean.blend"))
@@ -133,14 +133,14 @@ if "model" in MODES:
     sc.render.use_compositing = False
     shoot("model")
     sc.render.use_compositing = True
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 for o in sc.objects:
     o.select_set(o.type == "MESH" and o is not floor and not o.hide_render)
 bpy.context.view_layer.objects.active = vis[0]
 sc.frame_set(N // 2)
 fp.auto(STYLE, objects=[o.name for o in vis])
-floor.fp_line_scale = 0.0
-bpy.ops.freepencil2.link_button()
+floor.fp3_line_scale = 0.0
+bpy.ops.fp3.generate_node()
 if "line" in MODES:
     fp.preview("WHITE")
     shoot("line")

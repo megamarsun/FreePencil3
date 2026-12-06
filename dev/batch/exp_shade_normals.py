@@ -66,7 +66,7 @@ def smooth(me, iters):
     return v[weld]
 
 
-sc.fp_preview_mode = "CEL"
+sc.fp3_preview_mode = "CEL"
 for it in ITERS:
     for me in meshes:
         if it == 0:                       # そのまま(先頭で撮る)

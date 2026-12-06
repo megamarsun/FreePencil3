@@ -133,7 +133,7 @@ def nms_ridge(mesh, k):
 
 # --------------------------------------------------------------- 塗り
 def paint(obj, topo, seed_int=42):
-    from freepencil2 import utils, mesh_islands
+    from freepencil3 import utils, mesh_islands
     me = obj.data
     nf = len(me.polygons)
     islands = topo.islands
@@ -219,7 +219,7 @@ def render_vc(sc, o, png):
 
 # --------------------------------------------------------------- 本体
 def one(key, mode, thr, applied, close=True):
-    from freepencil2 import mesh_islands, fp_core
+    from freepencil3 import mesh_islands, fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
     bpy.ops.mesh.primitive_monkey_add()
@@ -265,11 +265,11 @@ def one(key, mode, thr, applied, close=True):
         if s.material is None:
             s.material = bpy.data.materials.new("FP_Mat")
         s.material.use_nodes = True
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_preview_mode = 'NONE'
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_preview_mode = 'NONE'
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
     fp_core.setup_aov(sc, bpy.context.view_layer)
     fp_core.setup_compositor(sc, bpy.context.view_layer)
 

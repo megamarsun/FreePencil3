@@ -46,29 +46,29 @@ lt.rotation_euler = (math.radians(50), 0, math.radians(-40))
 sc.collection.objects.link(lt)
 sc.render.resolution_x, sc.render.resolution_y = 640, 360
 sc.eevee.taa_render_samples = 16
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     setattr(sc, p_, False)
-sc.fp_auto_style = arg("--style", "WEIGHTED")
+sc.fp3_auto_style = arg("--style", "WEIGHTED")
 bpy.ops.object.select_all(action="DESELECT")
 for o in (monkey, cube, ground):
     o.select_set(True)
 bpy.context.view_layer.objects.active = monkey
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
 
 def shot(name):
     sc.render.filepath = str(OUT / f"{name}.png")
     bpy.ops.render.render(write_still=True)
-    print("@@@", name, sc.fp_preview_mode, flush=True)
+    print("@@@", name, sc.fp3_preview_mode, flush=True)
 
 
 shot("1_white")
-sc.fp_preview_mode = "CEL"
+sc.fp3_preview_mode = "CEL"
 shot("2_cel")
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "cel.blend"))
-sc.fp_preview_mode = "WHITE"
+sc.fp3_preview_mode = "WHITE"
 shot("3_white_again")
-sc.fp_preview_mode = "CEL"
-sc.fp_cel_shadow_line = True
-sc.fp_cel_sky = False
+sc.fp3_preview_mode = "CEL"
+sc.fp3_cel_shadow_line = True
+sc.fp3_cel_sky = False
 shot("4_cel_line_nosky")

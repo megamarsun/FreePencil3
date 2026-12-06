@@ -41,7 +41,7 @@ MIN_VERSION = (4, 2)
 
 INSTALL_SNIPPET = '''
 import bpy, sys, json
-MODULE = "bl_ext.user_default.freepencil2"
+MODULE = "bl_ext.user_default.freepencil3"
 rec = {"blender": bpy.app.version_string, "ok": False}
 try:
     try:
@@ -71,7 +71,7 @@ try:
             info = ast.literal_eval(node.value)
             rec["file_version"] = list(info["version"])
             break
-    rec["panel"] = bpy.types.FREEPENCIL_PT_LINE.bl_label
+    rec["panel"] = bpy.types.FREEPENCIL3_PT_LINE.bl_label
     rec["path"] = mod.__file__
     bpy.ops.wm.save_userpref()
     rec["ok"] = True
@@ -84,7 +84,7 @@ print("[install] " + json.dumps(rec, ensure_ascii=False))
 
 VERIFY_SNIPPET = '''
 import bpy, sys, json
-MODULE = "bl_ext.user_default.freepencil2"
+MODULE = "bl_ext.user_default.freepencil3"
 rec = {"blender": bpy.app.version_string, "ok": False}
 try:
     mod = sys.modules.get(MODULE)
@@ -92,7 +92,7 @@ try:
         rec["error"] = "アドオンが有効になっていない"
     else:
         rec["version"] = list(mod.ADDON_VERSION)
-        rec["panel"] = bpy.types.FREEPENCIL_PT_LINE.bl_label
+        rec["panel"] = bpy.types.FREEPENCIL3_PT_LINE.bl_label
         rec["path"] = mod.__file__
         rec["ok"] = True
 except Exception:

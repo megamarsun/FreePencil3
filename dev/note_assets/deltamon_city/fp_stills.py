@@ -1,7 +1,7 @@
 """プリビズの .blend に STEP0(全自動)をそのまま押して、要所のコマを EEVEE + FreePencil で撮る(効果が出ているかの確かめ)。
 
   blender -b --factory-startup --python fp_stills.py -- <previz.blend> <出力フォルダ> [--frames 1500,2880,3900,4643]
-      [--res 1280] [--modes WHITE,CEL] [--style ...] [--save <出力.blend>] [--curves-to-mesh] [--sun 3] [--world 0.3] [--props fp_light_amount=0.55]
+      [--res 1280] [--modes WHITE,CEL] [--style ...] [--save <出力.blend>] [--curves-to-mesh] [--sun 3] [--world 0.3] [--props fp3_light_amount=0.55]
       [--gray NONE]
 
 プリビズはワークベンチなので EEVEE に切り替えてから押す(STEP0 は描画方式を変えない)。--curves-to-mesh は背景のパイプ・
@@ -27,8 +27,8 @@ import bpy        # noqa: E402
 import fp_batch   # noqa: E402
 
 fp_batch.install_addon()
-ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
-cel_light = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.cel_light"))
+ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
+cel_light = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.cel_light"))
 SUN = float(arg("--sun", "0"))
 GRAY = [g for g in (arg("--gray") or "").split(",") if g]
 OUT.mkdir(parents=True, exist_ok=True)
@@ -81,15 +81,15 @@ sc.frame_set(FRAMES[0])
 sc.camera = cam_at(FRAMES[0])
 sc.render.resolution_x, sc.render.resolution_y = RES, RES * 9 // 16
 sc.render.resolution_percentage = 100
-for p_ in ("fp_use_random_seed", "fp_enable_compositor_view", "fp_auto_detect_aov"):
+for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view", "fp3_auto_detect_aov"):
     if hasattr(sc, p_):
         setattr(sc, p_, False)
 vis = [o.name for o in sc.objects if o.type == "MESH" and not o.hide_render and o.visible_get() and len(o.data.polygons)]
 t0 = time.time()
 r = ai.auto(arg("--style"), vis)
-print("@@ STEP0", round(time.time() - t0, 1), "s style", sc.fp_auto_style, "engine", sc.render.engine,
+print("@@ STEP0", round(time.time() - t0, 1), "s style", sc.fp3_auto_style, "engine", sc.render.engine,
       "warnings", r.get("warnings", []), flush=True)
-for kv in filter(None, (arg("--props") or "").split(",")):     # STEP0 の後に変える値(例 fp_light_amount=0.55)
+for kv in filter(None, (arg("--props") or "").split(",")):     # STEP0 の後に変える値(例 fp3_light_amount=0.55)
     k_, v_ = kv.split("=")
     setattr(sc, k_, type(getattr(sc, k_))(v_) if isinstance(getattr(sc, k_), str) else type(getattr(sc, k_))(float(v_)))
 if arg("--save"):
@@ -100,7 +100,7 @@ for f in FRAMES:
     if sun:
         sun.rotation_euler = cel_light.key_direction(sc).to_track_quat("Z", "Y").to_euler()
     for mode in MODES:
-        sc.fp_preview_mode = mode
+        sc.fp3_preview_mode = mode
         sc.render.filepath = str(OUT / f"{f}_{mode}.png")
         t = time.time()
         bpy.ops.render.render(write_still=True)

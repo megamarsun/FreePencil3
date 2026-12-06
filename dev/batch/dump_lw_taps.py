@@ -16,11 +16,11 @@ ARGV = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = Path(ARGV[0]).resolve(), Path(ARGV[1]).resolve()
 MODE = ARGV[ARGV.index("--mode") + 1] if "--mode" in ARGV else "WHITE"
 OUT.mkdir(parents=True, exist_ok=True)
-compat = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.compat"))
+compat = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.compat"))
 
 bpy.ops.wm.open_mainfile(filepath=str(SRC))
 sc = bpy.context.scene
-sc.fp_preview_mode = MODE
+sc.fp3_preview_mode = MODE
 tree = compat.get_compositor_tree(sc)
 srcs = {n["fp_tap"]: n.outputs[0] for n in tree.nodes if n.get("fp_tap")}
 rl = next(n for n in tree.nodes if n.type == "R_LAYERS")

@@ -28,7 +28,7 @@ from pathlib import Path
 
 import bpy
 
-ADDON_MODULE = "bl_ext.user_default.freepencil2"
+ADDON_MODULE = "bl_ext.user_default.freepencil3"
 
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = Path(ARGV[ARGV.index("--out") + 1]) if "--out" in ARGV else Path.cwd()
@@ -36,9 +36,9 @@ OUT.mkdir(parents=True, exist_ok=True)
 LOG = OUT / "ui_movie.log"
 LOG.write_text("", encoding="utf-8")
 
-PANEL_ORDER = ["FREEPENCIL_PT_STEP0", "FREEPENCIL_PT_STEP1",
-               "FREEPENCIL_PT_STEP2", "FREEPENCIL_PT_STEP3",
-               "FREEPENCIL_PT_STEP4", "FREEPENCIL_PT_CAMERAS"]
+PANEL_ORDER = ["FREEPENCIL3_PT_STEP0", "FREEPENCIL3_PT_STEP1",
+               "FREEPENCIL3_PT_STEP2", "FREEPENCIL3_PT_STEP3",
+               "FREEPENCIL3_PT_STEP4", "FREEPENCIL3_PT_CAMERAS"]
 _current: dict[str, type] = {}
 _originals: dict[str, type] = {}
 _variant = {"n": 0}
@@ -123,7 +123,7 @@ def open_sidebar():
     同じティックで書こうとすると失敗する。
     """
     view3d().spaces.active.show_region_ui = True
-    panels_variant({"FREEPENCIL_PT_STEP0"})
+    panels_variant({"FREEPENCIL3_PT_STEP0"})
 
 
 def select_tab():
@@ -142,19 +142,19 @@ def run_setup():
         o.select_set(True)
     if meshes:
         bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     sc = bpy.context.scene
-    log(f"auto_setup done  sensitivity={sc.fp_line_sensitivity}")
+    log(f"auto_setup done  sensitivity={sc.fp3_line_sensitivity}")
 
 
 def step3():
-    panels_variant({"FREEPENCIL_PT_STEP3"})
+    panels_variant({"FREEPENCIL3_PT_STEP3"})
 
 
 def sens(value: float):
     def f():
-        bpy.context.scene.fp_line_sensitivity = value
-        log(f"sensitivity -> {bpy.context.scene.fp_line_sensitivity}")
+        bpy.context.scene.fp3_line_sensitivity = value
+        log(f"sensitivity -> {bpy.context.scene.fp3_line_sensitivity}")
     return f
 
 

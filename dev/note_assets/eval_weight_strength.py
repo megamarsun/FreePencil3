@@ -38,9 +38,9 @@ def main():
     sc.render.resolution_y = RES * 9 // 16
     sc.eevee.taa_render_samples = 8
     for v in VALUES:
-        sc.fp_lw_strength = v
-        bpy.ops.freepencil2.link_button()
-        sc.fp_white_preview = True
+        sc.fp3_lw_strength = v
+        bpy.ops.fp3.generate_node()
+        sc.fp3_white_preview = True
         fp_batch.render_still(sc, OUT / f"{TAG}_s{v:g}.png", 1)
         print(f"@@@ {TAG} strength {v:g}", flush=True)
 

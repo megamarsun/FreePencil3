@@ -13,12 +13,12 @@ import bpy, fp_batch          # noqa: E402
 fp_batch.install_addon()
 bpy.ops.wm.open_mainfile(filepath=str(Path(ARGV[0]).resolve()))
 sc = bpy.context.scene
-sc.fp_preview_mode = arg("--mode", "WHITE")
-for kv in (arg("--set") or "").split(","):     # 試す値: --set fp_lw_far_sens=3,fp_lw_far=1
+sc.fp3_preview_mode = arg("--mode", "WHITE")
+for kv in (arg("--set") or "").split(","):     # 試す値: --set fp3_lw_far_sens=3,fp3_lw_far=1
     if kv:
         k, v = kv.split("=")
         setattr(sc, k, float(v))
-bpy.ops.freepencil2.link_button()
+bpy.ops.fp3.generate_node()
 res = int(arg("--res", "1920"))
 sc.render.resolution_x, sc.render.resolution_y = res, res * 9 // 16
 sc.eevee.taa_render_samples = int(arg("--samples", "16"))

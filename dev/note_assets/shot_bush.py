@@ -43,25 +43,25 @@ def build():
     cam.rotation_euler = (math.radians(90), 0, 0)
     scene.collection.objects.link(cam)
     scene.camera = cam
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 7
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_auto_style = 'BACKGROUND'
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 7
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_auto_style = 'BACKGROUND'
     scene.render.resolution_x = 960
     scene.render.resolution_y = 540
     scene.render.film_transparent = True
     for o in objs:
         o.select_set(True)
     bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    scene.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    scene.fp3_white_preview = True
     return scene
 
 
 sc = build()
 tag = "old" if "--old" in ARGV else "new"
 for v in (0.0, 1.0):
-    sc.fp_lw_stripe_fade = v
+    sc.fp3_lw_stripe_fade = v
     sc.render.filepath = str(OUT / f"bush_{tag}_{int(v)}.png")
     bpy.ops.render.render(write_still=True)

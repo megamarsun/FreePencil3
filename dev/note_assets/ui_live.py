@@ -18,7 +18,7 @@ from pathlib import Path
 
 import bpy
 
-ADDON_MODULE = "bl_ext.user_default.freepencil2"
+ADDON_MODULE = "bl_ext.user_default.freepencil3"
 
 ARGV = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = Path(ARGV[ARGV.index("--out") + 1]) if "--out" in ARGV else Path.cwd()
@@ -27,9 +27,9 @@ LOG = OUT / "ui_live.log"
 LOG.write_text("", encoding="utf-8")
 MARKS: list[dict] = []
 
-PANEL_ORDER = ["FREEPENCIL_PT_STEP0", "FREEPENCIL_PT_STEP1",
-               "FREEPENCIL_PT_STEP2", "FREEPENCIL_PT_STEP3",
-               "FREEPENCIL_PT_STEP4", "FREEPENCIL_PT_CAMERAS"]
+PANEL_ORDER = ["FREEPENCIL3_PT_STEP0", "FREEPENCIL3_PT_STEP1",
+               "FREEPENCIL3_PT_STEP2", "FREEPENCIL3_PT_STEP3",
+               "FREEPENCIL3_PT_STEP4", "FREEPENCIL3_PT_CAMERAS"]
 _current: dict[str, type] = {}
 _originals: dict[str, type] = {}
 _variant = {"n": 0}
@@ -92,7 +92,7 @@ def prepare():
 
 def open_sidebar():
     view3d().spaces.active.show_region_ui = True
-    panels_variant({"FREEPENCIL_PT_STEP0"})
+    panels_variant({"FREEPENCIL3_PT_STEP0"})
     mark("sidebar")
 
 
@@ -112,13 +112,13 @@ def run_setup():
     # 動き続ける。タイマーからだと戻ってこないことがあるので、
     # 走ったかどうかは返り値で見て、駄目なら同期実行に落とす
     try:
-        r = bpy.ops.freepencil.auto_setup("INVOKE_DEFAULT")
+        r = bpy.ops.fp3.auto_setup("INVOKE_DEFAULT")
     except Exception as exc:                            # noqa: BLE001
         log(f"invoke failed: {exc}")
         r = {"CANCELLED"}
     log(f"auto_setup invoke -> {r}")
     if "RUNNING_MODAL" not in r and "FINISHED" not in r:
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         log("fallback EXEC_DEFAULT")
 
 
@@ -131,7 +131,7 @@ def wait_done():
 
 
 def step3():
-    panels_variant({"FREEPENCIL_PT_STEP3"})
+    panels_variant({"FREEPENCIL3_PT_STEP3"})
     mark("step3")
 
 
@@ -144,7 +144,7 @@ def sweep(a: float, b: float, label: str):
         if state["i"] == 0:
             mark(label)
         t = state["i"] / n
-        bpy.context.scene.fp_line_sensitivity = a + (b - a) * t
+        bpy.context.scene.fp3_line_sensitivity = a + (b - a) * t
         state["i"] += 1
         return state["i"] > n
     return f

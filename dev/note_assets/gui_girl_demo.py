@@ -2,7 +2,7 @@
 
   blender --enable-event-simulate --window-maximized <girl_clean.blend> --python gui_girl_demo.py -- <out_dir>
 
-手直しは AI の窓口(freepencil2.ai)で行う。直す所は、人が四角で囲むように画面に描いてから直す。
+手直しは AI の窓口(freepencil3.ai)で行う。直す所は、人が四角で囲むように画面に描いてから直す。
 画面の下に字幕を出す。撮った絵(frames/*.png)と時刻(frames.json)を残し、動画は別のスクリプトで組む。
 """
 import json
@@ -28,7 +28,7 @@ S = {"beat": 0, "t_beat": None, "caption": "", "sub": "", "rect": None, "rect_p"
 
 
 def fp():
-    return next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+    return next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 
 
 def win():
@@ -169,7 +169,7 @@ def setup():
     sp.show_gizmo = False
     sp.shading.type = "RENDERED"
     sc.eevee.taa_samples = 8
-    sc.fp_enable_compositor_view = True
+    sc.fp3_enable_compositor_view = True
     with bpy.context.temp_override(**ov()):
         bpy.ops.view3d.view_camera()
         bpy.ops.view3d.view_center_camera()
@@ -194,7 +194,7 @@ def show_panel():
     w = win()
     w.event_simulate(type="MOUSEMOVE", value="NOTHING", x=int(w.width * 0.80), y=int(w.height * 0.70))
     with bpy.context.temp_override(**ov()):
-        bpy.ops.wm.call_panel(name="FREEPENCIL_PT_STEP0", keep_open=True)
+        bpy.ops.wm.call_panel(name="FREEPENCIL3_PT_STEP0", keep_open=True)
 
 
 def close_popups():
@@ -219,13 +219,13 @@ def zoom2():
 def step0():
     # ここで ESC を送らない(動き始めた STEP0 の進捗処理に届いて中断させた)
     sc = bpy.context.scene
-    sc.fp_auto_style = "WEIGHTED"
+    sc.fp3_auto_style = "WEIGHTED"
     ms = [o for o in sc.objects if o.type == "MESH" and len(o.data.polygons) and not o.hide_render]
     for o in ms:
         o.select_set(True)
     bpy.context.view_layer.objects.active = ms[0]
     with bpy.context.temp_override(**ov()):
-        bpy.ops.freepencil.auto_setup("INVOKE_DEFAULT")       # 進捗バー付きで回る
+        bpy.ops.fp3.auto_setup("INVOKE_DEFAULT")       # 進捗バー付きで回る
     t0 = time.time()
     S["busy"] = lambda: fp()._applied(bpy.context.scene) or time.time() - t0 > 120
 
@@ -237,11 +237,11 @@ def after_step0():
     a = v3d()
     a.spaces[0].shading.type = "RENDERED"
     sc = bpy.context.scene
-    if getattr(sc, "fp_supersample", False):
+    if getattr(sc, "fp3_supersample", False):
         # 2倍レンダ中はビューポートの絵が半分の大きさで出る(既知の制限)。録画では切って等倍で見せる
-        sc.fp_supersample = False
+        sc.fp3_supersample = False
         with bpy.context.temp_override(**ov()):
-            bpy.ops.freepencil2.link_button()
+            bpy.ops.fp3.generate_node()
         close_popups()
 
 

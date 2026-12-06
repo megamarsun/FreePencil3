@@ -174,7 +174,7 @@ def islands_by_region(topo, normals, tol_deg):
 
 
 def paint_islands(o, islands, seed_int=42):
-    from freepencil2 import utils, mesh_islands
+    from freepencil3 import utils, mesh_islands
     me = o.data
     nf = len(me.polygons)
     label = np.zeros(nf, dtype=np.int64)
@@ -237,7 +237,7 @@ def fit(o):
 
 
 def finish(o, key, info):
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     scene = bpy.context.scene
     if not o.material_slots:
         o.data.materials.append(bpy.data.materials.new("FP_Mat"))
@@ -245,11 +245,11 @@ def finish(o, key, info):
         if s.material is None:
             s.material = bpy.data.materials.new("FP_Mat")
         s.material.use_nodes = True
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
     fp_core.setup_aov(scene, bpy.context.view_layer)
     fp_core.setup_compositor(scene, bpy.context.view_layer)
     fit(o)
@@ -273,20 +273,20 @@ def run_normal(key, applied):
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     o = add_suzanne(applied)
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
-    scene.fp_auto_sharp = False
-    scene.fp_sharp_auto = True
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
+    scene.fp3_auto_sharp = False
+    scene.fp3_sharp_auto = True
     scene.fp_curve_blur = 0
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     return finish(o, key, {"faces": len(o.data.polygons)})
 
 
@@ -304,26 +304,26 @@ def run_unsubdiv(key):
     after = len(o.data.polygons)
     m = o.modifiers.new("Sub", type="SUBSURF")
     m.levels = m.render_levels = LEVELS
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_auto_sharp = False
-    scene.fp_sharp_auto = True
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_auto_sharp = False
+    scene.fp3_sharp_auto = True
     scene.fp_curve_blur = 0
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     return finish(o, key, {"before": before, "cage": after})
 
 
 def run_custom(key, applied, method):
     """案2 / 案3。島を自前で決めて塗る(STEP1 は通さない)。"""
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
     bpy.ops.wm.read_homefile(use_empty=True)
     o = add_suzanne(applied)
     me = o.data

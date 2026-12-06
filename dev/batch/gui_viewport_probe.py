@@ -13,14 +13,14 @@ OUT = Path(ARGV[0]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 sc = bpy.context.scene
 MODE = ARGV[1] if len(ARGV) > 1 else "CEL"
-sc.fp_preview_mode = MODE
+sc.fp3_preview_mode = MODE
 if "--sky" in ARGV:
-    sc.fp_cel_shadow_line = False
-    sc.fp_cel_sky = True
+    sc.fp3_cel_shadow_line = False
+    sc.fp3_cel_sky = True
 for o in sc.objects:
     if o.type == 'MESH':
-        o.fp_line_scale = 1.0
-bpy.data.objects["Monkey"].fp_line_scale = 2.0
+        o.fp3_line_scale = 1.0
+bpy.data.objects["Monkey"].fp3_line_scale = 2.0
 tree = sc.node_tree
 rl = next(n for n in tree.nodes if n.type == 'R_LAYERS')
 comp = next(n for n in tree.nodes if n.type == 'COMPOSITE')
@@ -90,8 +90,8 @@ def start():
     sp = area.spaces[0]
     # 利用者と同じ手順: STEP3 の「コンポジタープレビューを有効化」で入れる
     with bpy.context.temp_override(window=win, area=area, screen=win.screen):
-        bpy.context.scene.fp_enable_compositor_view = False
-        bpy.context.scene.fp_enable_compositor_view = True
+        bpy.context.scene.fp3_enable_compositor_view = False
+        bpy.context.scene.fp3_enable_compositor_view = True
     print("@@@ render_pass", sp.shading.render_pass, flush=True)
     sp.region_3d.view_perspective = 'CAMERA'
     sp.overlay.show_overlays = False

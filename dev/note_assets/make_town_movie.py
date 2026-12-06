@@ -363,10 +363,10 @@ def main() -> None:
     add_camera(info)
 
     scene = bpy.context.scene
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
 
     meshes = [o for o in scene.objects if o.type == "MESH" and not o.hide_render]
     bpy.ops.object.select_all(action="DESELECT")
@@ -374,15 +374,15 @@ def main() -> None:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
     t = time.time()
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     say(f"STEP0 完了 {time.time() - t:.1f}s")
 
     if MONO_LIGHT:
         add_mono_light(scene, FLOOR)
 
     if RELIEF > 0:
-        from freepencil2 import fp_core
-        scene.fp_far_relief = RELIEF
+        from freepencil3 import fp_core
+        scene.fp3_far_relief = RELIEF
         for ng in bpy.data.node_groups:
             if ng.name.startswith(fp_core.NODE_GROUP_PREFIX):
                 fp_core.far_relief_from_scene(ng, scene)

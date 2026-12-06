@@ -14,7 +14,7 @@ sys.path.insert(0, str(HERE))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.mesh_islands"))
+mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.mesh_islands"))
 mi.ridge_residual = lambda *a, **k: None
 sys.argv = [sys.argv[0], "--"] + sys.argv[sys.argv.index("--") + 1:]
 runpy.run_path(str(HERE / "audit_v30_survey.py"), run_name="__main__")

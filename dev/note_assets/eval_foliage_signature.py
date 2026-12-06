@@ -34,7 +34,7 @@ dm.OUT.mkdir(parents=True, exist_ok=True)
 
 
 def islands_of(obj):
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
     me = obj.data
     nf, nl = len(me.polygons), len(me.loops)
     vc = me.color_attributes.get("mecha_color")
@@ -81,17 +81,17 @@ def main():
         sc.collection.objects.link(cam)
         sc.camera = cam
         sc.render.resolution_x = sc.render.resolution_y = 200
-        for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-                   "fp_auto_detect_aov", "fp_auto_white_preview"):
+        for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+                   "fp3_auto_detect_aov", "fp3_auto_white_preview"):
             setattr(sc, p_, False)
-        sc.fp_color_seed = 42
-        sc.fp_auto_style = "BACKGROUND"
+        sc.fp3_color_seed = 42
+        sc.fp3_auto_style = "BACKGROUND"
         bpy.ops.object.select_all(action="DESELECT")
         for o in meshes:
             o.select_set(True)
         bpy.context.view_layer.objects.active = meshes[0]
         try:
-            bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+            bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         except Exception as e:                       # noqa: BLE001
             print(f"@@@ {name}: STEP0 失敗 {e}")
             continue

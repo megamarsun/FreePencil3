@@ -18,15 +18,15 @@ OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(BLEND))
 sc = bpy.context.scene
 print("@@@ start", {k: round(float(getattr(sc, k)), 3) for k in
-                    ("fp_lw_relief", "fp_lw_far_amount", "fp_lw_dense", "fp_lw_stripe_fade",
-                     "fp_lw_far", "fp_lw_far_sens", "fp_lw_far_fade", "fp_lw_strength", "fp_fine_lines")}, flush=True)
+                    ("fp3_lw_relief", "fp3_lw_far_amount", "fp3_lw_dense", "fp3_lw_stripe_fade",
+                     "fp3_lw_far", "fp3_lw_far_sens", "fp3_lw_far_fade", "fp3_lw_strength", "fp3_fine_lines")}, flush=True)
 CASES = {
-    "A_default": dict(fp_lw_relief=1.0, fp_lw_far_amount=1.0),
-    "B_relief05": dict(fp_lw_relief=0.5, fp_lw_far_amount=1.0),
-    "C_no_stripe": dict(fp_lw_relief=1.0, fp_lw_far_amount=1.0, fp_lw_stripe_fade=0.0),
-    "D_far_only": dict(fp_lw_relief=0.0, fp_lw_far_amount=1.0),
-    "E_relief_only": dict(fp_lw_relief=1.0, fp_lw_far_amount=0.0),
-    "F_off": dict(fp_lw_relief=0.0, fp_lw_far_amount=0.0),
+    "A_default": dict(fp3_lw_relief=1.0, fp3_lw_far_amount=1.0),
+    "B_relief05": dict(fp3_lw_relief=0.5, fp3_lw_far_amount=1.0),
+    "C_no_stripe": dict(fp3_lw_relief=1.0, fp3_lw_far_amount=1.0, fp3_lw_stripe_fade=0.0),
+    "D_far_only": dict(fp3_lw_relief=0.0, fp3_lw_far_amount=1.0),
+    "E_relief_only": dict(fp3_lw_relief=1.0, fp3_lw_far_amount=0.0),
+    "F_off": dict(fp3_lw_relief=0.0, fp3_lw_far_amount=0.0),
 }
 for name, props in CASES.items():
     for k, v in props.items():

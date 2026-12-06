@@ -34,7 +34,7 @@ if arg("--res"):
 f0, f1 = sc.frame_start, sc.frame_end
 if arg("--frames"):
     f0, f1 = (int(x) for x in arg("--frames").split("-"))
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 meshes = [o for o in sc.objects if o.type == "MESH" and not o.hide_render and len(o.data.polygons)]
 pairs = [(o, next(c for c in CH.CHARS.values() if c["mesh"] in o.name)) for o in meshes]
 
@@ -69,9 +69,9 @@ for o, c in pairs:
     fp.merge({"objects": [o.name], "material": c["face"]})
 if "--no-ss" in ARGV:
     # 4K は 2倍レンダを使わない(出力が大きいほど線が画面に対して細くなる。anime-girl で比べて決めた)
-    sc.fp_supersample = False
-    bpy.ops.freepencil2.link_button()
-    bpy.ops.freepencil.measure_line_weight()
+    sc.fp3_supersample = False
+    bpy.ops.fp3.generate_node()
+    bpy.ops.fp3.measure_line_weight()
 if "--eye-lines" in ARGV:
     # 線画だけ、目の絵の暗い所を線にする(merge で眼球の丸い線を消したので、線画では目が空白だった)
     for o, c in pairs:

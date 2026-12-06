@@ -18,9 +18,9 @@ import shoot_town_v2 as st    # noqa: E402
 
 import json
 VARIANTS = json.loads(open(arg("--variants"), encoding="utf-8-sig").read()) if arg("--variants") else {
-    "A_now":      dict(fp_lw_ink=0.75, fp_lw_dense=0.6, fp_lw_far_fade=0.35, fp_lw_stripe_fade=1.0),
-    "C_ink1_d3":  dict(fp_lw_ink=1.0,  fp_lw_dense=0.3, fp_lw_far_fade=0.15, fp_lw_stripe_fade=1.0),
-    "D_ink9_d3s5": dict(fp_lw_ink=0.9, fp_lw_dense=0.3, fp_lw_far_fade=0.15, fp_lw_stripe_fade=0.5),
+    "A_now":      dict(fp3_lw_ink=0.75, fp3_lw_dense=0.6, fp3_lw_far_fade=0.35, fp3_lw_stripe_fade=1.0),
+    "C_ink1_d3":  dict(fp3_lw_ink=1.0,  fp3_lw_dense=0.3, fp3_lw_far_fade=0.15, fp3_lw_stripe_fade=1.0),
+    "D_ink9_d3s5": dict(fp3_lw_ink=0.9, fp3_lw_dense=0.3, fp3_lw_far_fade=0.15, fp3_lw_stripe_fade=0.5),
 }
 fp_batch.install_addon()
 OUT.mkdir(parents=True, exist_ok=True)
@@ -34,8 +34,8 @@ for vname, props in VARIANTS.items():
     for k, v in props.items():
         setattr(sc, k, v)
     for mode in ("WHITE", "MONO_LIGHT"):
-        sc.fp_preview_mode = mode
-        bpy.ops.freepencil2.link_button()
+        sc.fp3_preview_mode = mode
+        bpy.ops.fp3.generate_node()
         for f in FRAMES:
             st.aim(sc.camera, f - 1)
             sc.frame_set(f)

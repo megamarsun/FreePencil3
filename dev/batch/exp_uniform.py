@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-ut = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.utils"))
+ut = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.utils"))
 UNIFORM_RATIO = float(os.environ.get("UNIFORM_RATIO", "3.0"))
 _choose = ut.choose_auto_threshold
 

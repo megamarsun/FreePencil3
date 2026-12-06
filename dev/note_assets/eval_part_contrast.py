@@ -32,7 +32,7 @@ SCHEME = ARGV[ARGV.index("--scheme") + 1] if "--scheme" in ARGV else "new"
 
 bpy.ops.wm.read_homefile(use_empty=True)
 fp_batch.install_addon()
-from freepencil2 import utils  # noqa: E402
+from freepencil3 import utils  # noqa: E402
 
 if SCHEME == "old":
     # v2.5.0 の窓: 上へずらすだけ。上限 0.85 でクランプされる
@@ -44,7 +44,7 @@ if SCHEME == "old":
 objs, _others = render_samples.stage_model(Path(BLEND))
 fp_batch.apply_white_material(objs)
 fp_batch.select_meshes()
-bpy.ops.freepencil.auto_vertex_color()
+bpy.ops.fp3.auto_vertex_color()
 
 # 塗り終わった頂点カラーから、オブジェクトごとに使われている輝度を集める
 per_obj: dict[str, list[float]] = {}

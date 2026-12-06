@@ -12,11 +12,11 @@ OUT = Path(ARGV[0]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
 SEQ = ARGV[1].split(",")
 sc = bpy.context.scene
-sc.fp_cel_shadow_line = False
-sc.fp_cel_sky = True
+sc.fp3_cel_shadow_line = False
+sc.fp3_cel_sky = True
 for o in sc.objects:
     if o.type == 'MESH':
-        o.fp_line_scale = 1.0
+        o.fp3_line_scale = 1.0
 state = {"phase": "seq", "i": 0, "wait": 0, "probes": [], "orig": None}
 
 
@@ -44,7 +44,7 @@ def tick():
         if state["i"] > 0:
             shot(f"s{state['i'] - 1:02d}_{SEQ[state['i'] - 1]}")
         if state["i"] < len(SEQ):
-            sc.fp_preview_mode = SEQ[state["i"]]
+            sc.fp3_preview_mode = SEQ[state["i"]]
             state["i"] += 1
             state["wait"] = 10
             return 0.5
@@ -104,8 +104,8 @@ def start():
     win, area = view3d()
     sp = area.spaces[0]
     with bpy.context.temp_override(window=win, area=area, screen=win.screen):
-        sc.fp_enable_compositor_view = False
-        sc.fp_enable_compositor_view = True
+        sc.fp3_enable_compositor_view = False
+        sc.fp3_enable_compositor_view = True
     sp.region_3d.view_perspective = 'CAMERA'
     sp.overlay.show_overlays = False
     bpy.app.timers.register(tick, first_interval=3.0)

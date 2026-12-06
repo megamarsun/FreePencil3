@@ -101,20 +101,20 @@ def main() -> None:
     sc = bpy.context.scene
 
     # 出荷時の既定で通す
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
     if RIDGE is not None or MERGE is not None:
-        sc.fp_auto_merge = False
+        sc.fp3_auto_merge = False
         if RIDGE is not None:
-            sc.fp_ridge_amount = float(RIDGE)
+            sc.fp3_ridge_amount = float(RIDGE)
         if MERGE is not None:
-            sc.fp_min_island_area_pct = float(MERGE)
+            sc.fp3_min_island_area_pct = float(MERGE)
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     me = o.data
     ears = ear_faces(me)
@@ -184,7 +184,7 @@ def main() -> None:
     for s, m in zip(o.material_slots, keep):
         s.material = m
     sc.use_nodes = True
-    sc.fp_white_preview = True
+    sc.fp3_white_preview = True
     for name, (az, el) in VIEWS.items():
         a = math.radians(az)
         e = math.radians(el)

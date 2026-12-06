@@ -139,7 +139,7 @@ def paint_normal_rgb(obj):
 
 
 def paint_normal_quant(obj, k, seed_int=42):
-    from freepencil2 import utils
+    from freepencil3 import utils
     n = corner_normals(obj.data)
     dirs = fib_dirs(k)
     bucket = np.argmax(n @ dirs.T, axis=1)
@@ -201,26 +201,26 @@ def render_vc(sc, o, png):
 
 
 def one(tag, make, mode):
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
     o = make()
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_preview_mode = 'NONE'
-    sc.fp_auto_supersample = False
-    sc.fp_supersample = False
-    sc.fp_auto_sharp = False
-    sc.fp_sharp_auto = True
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_preview_mode = 'NONE'
+    sc.fp3_auto_supersample = False
+    sc.fp3_supersample = False
+    sc.fp3_auto_sharp = False
+    sc.fp3_sharp_auto = True
     sc.fp_curve_blur = 0
 
     if mode == "auto":
         bpy.ops.object.select_all(action="DESELECT")
         o.select_set(True)
         bpy.context.view_layer.objects.active = o
-        bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+        bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         note = "島で塗る(従来)"
     else:
         # 法線を面の中で補間させたいのでスムーズシェードにする。

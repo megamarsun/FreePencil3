@@ -1,7 +1,7 @@
 """強弱をもっと強くする案を並べて見る。
 
 いまの段は 6/5/4/3/2 px(2倍レンダ、縮小後 3〜1px)で最太÷最細は 3倍。
-fp_lw_strength は全段に同じ倍率を掛けるので、太くはなるが比は 3倍の
+fp3_lw_strength は全段に同じ倍率を掛けるので、太くはなるが比は 3倍の
 まま。「もっと強く」は比を広げることなので、段の並びを変えて比べる。
 
 調べている途中で2つ分かった。
@@ -103,27 +103,27 @@ def aim(cam, az, el, tgt=Vector((0, 0, 0.1)), d=5.2):
 
 def main():
     fp_batch.install_addon()
-    from freepencil2 import line_weight
+    from freepencil3 import line_weight
     o = build()
     cam = stage()
     sc = bpy.context.scene
-    sc.fp_use_random_seed = False
-    sc.fp_color_seed = 42
-    sc.fp_enable_compositor_view = False
-    sc.fp_auto_detect_aov = False
-    sc.fp_auto_white_preview = False
-    sc.fp_white_preview = True
+    sc.fp3_use_random_seed = False
+    sc.fp3_color_seed = 42
+    sc.fp3_enable_compositor_view = False
+    sc.fp3_auto_detect_aov = False
+    sc.fp3_auto_white_preview = False
+    sc.fp3_white_preview = True
     # 出荷どおりの経路。細線化 ON (pct=200) にしてアドオンに縮小させる。
     # 以前は pct=100 で解像度を2倍にして保存時に縮めていたが、アドオンは
     # 倍率を見て太さとぼかしを pct/200 で割るので、その経路では太さが
     # 本来の半分で描かれていた(実測)。使う人は細線化 ON が既定
-    sc.fp_auto_supersample = True
-    sc.fp_auto_style = 'WEIGHTED'    # STEP0 が強弱・14度・稜線0.45・しきい値計測を入れる
+    sc.fp3_auto_supersample = True
+    sc.fp3_auto_style = 'WEIGHTED'    # STEP0 が強弱・14度・稜線0.45・しきい値計測を入れる
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_white_preview = True
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_white_preview = True
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 32
     assert sc.render.resolution_percentage == 200, "細線化が倍率に効いていない"
@@ -133,27 +133,27 @@ def main():
     sc.render.image_settings.color_mode = "RGBA"
     sc.render.film_transparent = True
     aim(cam, *VIEWS["front"])
-    bpy.ops.freepencil.measure_line_weight()
-    edges = [round(getattr(sc, f"fp_lw_e{i}"), 5) for i in range(1, 5)]
+    bpy.ops.fp3.measure_line_weight()
+    edges = [round(getattr(sc, f"fp3_lw_e{i}"), 5) for i in range(1, 5)]
     say(f"しきい値 {edges}")
 
     orig = line_weight.LEVELS
     for tag, levels, strength, tone, blur, deep in VARIANTS:
         line_weight.LEVELS = tuple(levels)
-        sc.fp_lw_strength = strength
+        sc.fp3_lw_strength = strength
         sc.fp_lw_tone = tone
         sc.fp_lw_ao_blur = blur
         sc.fp_lw_deep_thick = deep
         # ぼかしを変えると深さの分布も変わるので、しきい値は測り直す
         aim(cam, *VIEWS["front"])
-        bpy.ops.freepencil.measure_line_weight()
-        bpy.ops.freepencil2.link_button()        # STEP3 を組み直す
-        sc.fp_white_preview = True
+        bpy.ops.fp3.measure_line_weight()
+        bpy.ops.fp3.generate_node()        # STEP3 を組み直す
+        sc.fp3_white_preview = True
         px = line_weight.levels_from_scene(sc)
         for vn, (az, el) in VIEWS.items():
             aim(cam, az, el)
             fp_batch.render_still(sc, OUT / f"{vn}_{tag}.png", 1)
-        edges = [round(getattr(sc, f"fp_lw_e{i}"), 4) for i in range(1, 5)]
+        edges = [round(getattr(sc, f"fp3_lw_e{i}"), 4) for i in range(1, 5)]
         say(f"{tag:<11} ぼかし {blur:>2}px  しきい値 {edges}")
     line_weight.LEVELS = orig
     (OUT / "variants.json").write_text(json.dumps(

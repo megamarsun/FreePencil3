@@ -17,15 +17,15 @@ fp_batch.install_addon()
 OUT.mkdir(parents=True, exist_ok=True)
 exec(open(Path(__file__).resolve().parent / "mat_fix_check.py", encoding="utf-8").read().split("for style in")[0].split("OUT.mkdir(parents=True, exist_ok=True)")[1])
 sc = scene_setup()
-sc.fp_auto_style = arg("--style", "WEIGHTED")
-bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+sc.fp3_auto_style = arg("--style", "WEIGHTED")
+bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 if "--cel" in ARGV:
-    sc.fp_preview_mode = "CEL"
-sc.fp_file_output = True
-for k in [p for p in dir(sc) if p.startswith("fp_fo_")]:
+    sc.fp3_preview_mode = "CEL"
+sc.fp3_file_output = True
+for k in [p for p in dir(sc) if p.startswith("fp3_fo_")]:
     setattr(sc, k, True)
-sc.fp_file_output_path = str(OUT) + "/"
-bpy.ops.freepencil2.link_button()
+sc.fp3_file_output_path = str(OUT) + "/"
+bpy.ops.fp3.generate_node()
 sc.render.filepath = str(OUT / "composite.png")
 bpy.ops.render.render(write_still=True)
 print("@@@ wrote", sorted(p.name for p in OUT.iterdir()), flush=True)

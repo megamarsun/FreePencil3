@@ -62,8 +62,8 @@ def step():
         sc = bpy.context.scene
         sc.view_settings.view_transform = "Standard"
         sc.eevee.taa_samples = 8
-        sc.fp_auto_style = "WEIGHTED"            # キャラ
-        sc.fp_enable_compositor_view = True
+        sc.fp3_auto_style = "WEIGHTED"            # キャラ
+        sc.fp3_enable_compositor_view = True
         with bpy.context.temp_override(**ov()):
             bpy.ops.view3d.view_camera()
             bpy.ops.view3d.view_center_camera()
@@ -75,7 +75,7 @@ def step():
         # パネルはマウスの所に出る。ツールチップが出ないよう、出したらマウスをパネルの外へ
         w.event_simulate(type="MOUSEMOVE", value="NOTHING", x=int(w.width * 0.5), y=int(w.height * 0.6))
         with bpy.context.temp_override(**ov()):
-            bpy.ops.wm.call_panel(name="FREEPENCIL_PT_STEP0", keep_open=True)
+            bpy.ops.wm.call_panel(name="FREEPENCIL3_PT_STEP0", keep_open=True)
     elif i == 3:
         # ツールチップが出ないよう、ボタンの無い所(「詳細」の見出し)へマウスを置く
         w.event_simulate(type="MOUSEMOVE", value="NOTHING", x=1140, y=w.height - 524)
@@ -87,7 +87,7 @@ def step():
         w.event_simulate(type="ESC", value="RELEASE")
     elif i == 5:
         with bpy.context.temp_override(**ov()):
-            bpy.ops.freepencil.auto_setup("INVOKE_DEFAULT")
+            bpy.ops.fp3.auto_setup("INVOKE_DEFAULT")
         S["t0"] = time.time()
     elif i == 6:
         if not applied() and time.time() - S["t0"] < 120:

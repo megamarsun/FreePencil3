@@ -22,7 +22,7 @@ VER = ARGV[ARGV.index("--version") + 1] if "--version" in ARGV else "2.9.3"
 DATE = ARGV[ARGV.index("--date") + 1] if "--date" in ARGV else "2026年10月21日"
 DATE_SLASH = ARGV[ARGV.index("--date-slash") + 1] if "--date-slash" in ARGV else "2026/10/21"
 OUT = ROOT / "note" / f"append_v{VER}.html"
-ZIP = ROOT / "dist" / f"freepencil2-{VER}.zip"
+ZIP = ROOT / "dist" / f"freepencil3-{VER}.zip"
 PDF = ROOT / "dist" / f"FreePencil2_マニュアル_v{VER}.pdf"
 ARTICLE = "https://note.com/megamarsun/n/nddacd81c6eae"
 

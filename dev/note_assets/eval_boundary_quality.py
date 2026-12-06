@@ -92,7 +92,7 @@ def edge_angles(me):
 
 def main() -> None:
     fp_batch.install_addon()
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
     o = build()
     me = o.data
     topo = mesh_islands.MeshTopology(me)

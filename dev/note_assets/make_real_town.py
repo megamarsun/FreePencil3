@@ -378,11 +378,11 @@ def main():
     cam, ground = stage()
     dm.grey([o for o in meshes if o.type == "MESH"] + [ground])
     sc = bpy.context.scene
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
-    sc.fp_auto_style = STYLE
+    sc.fp3_color_seed = 42
+    sc.fp3_auto_style = STYLE
     sc.render.engine = fp_batch.eevee_engine()
     sc.eevee.taa_render_samples = 16
     sc.render.resolution_x = 1920
@@ -395,12 +395,12 @@ def main():
         if o.type == "MESH" and not o.hide_viewport:
             o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    say(f"STEP0 done: 距離 {sc.fp_lw_far_start:.1f}..{sc.fp_lw_far_end:.1f} 密度 {sc.fp_lw_density:.3f}")
-    sc.fp_mono_floor = 0.55
-    sc.fp_preview_mode = 'MONO_LIGHT'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    say(f"STEP0 done: 距離 {sc.fp3_lw_far_start:.1f}..{sc.fp3_lw_far_end:.1f} 密度 {sc.fp3_lw_density:.3f}")
+    sc.fp3_mono_floor = 0.55
+    sc.fp3_preview_mode = 'MONO_LIGHT'
     # プレビュー用: ビューポートのコンポジタを常時に
-    sc.fp_enable_compositor_view = True
+    sc.fp3_enable_compositor_view = True
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "town.blend"))
     say(f"保存 {OUT / 'town.blend'}")
 

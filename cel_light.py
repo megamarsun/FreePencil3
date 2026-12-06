@@ -53,9 +53,9 @@ def key_direction(scene):
     if cam is None:
         return None
     right, up, back = _cam_axes(cam)
-    side = -right if getattr(scene, "fp_light_side", 'LEFT') == 'LEFT' else right
-    a = math.pi * float(getattr(scene, "fp_light_amount", 0.3))
-    h = float(getattr(scene, "fp_light_height", math.radians(35.0)))
+    side = -right if getattr(scene, "fp3_light_side", 'LEFT') == 'LEFT' else right
+    a = math.pi * float(getattr(scene, "fp3_light_amount", 0.3))
+    h = float(getattr(scene, "fp3_light_height", math.radians(35.0)))
     flat = back * math.cos(a) + side * math.sin(a)
     return (flat * math.cos(h) + up * math.sin(h)).normalized()
 
@@ -64,10 +64,10 @@ def aim_key(scene, create=False) -> bool:
     """「カメラから」のとき、一番強い日をカメラ基準の向きに回す。回したら True。
 
     日が無ければ create のときだけ作る(ハンドラの中では作らない)。"""
-    if getattr(scene, "fp_light_mode", 'CAMERA') != 'CAMERA':
+    if getattr(scene, "fp3_light_mode", 'CAMERA') != 'CAMERA':
         return False
     # セルを見ていない場面の日は回さない(既定がカメラからなので、線だけの場面の材質の光を変えないように)
-    if getattr(scene, "fp_preview_mode", 'NONE') != 'CEL':
+    if getattr(scene, "fp3_preview_mode", 'NONE') != 'CEL':
         return False
     d = key_direction(scene)
     if d is None:
@@ -95,7 +95,7 @@ def rim_sides(scene, light_dir):
     """リムの帯を付ける画面の向き (x, y) の並び。既定は日の反対の横(影の側の縁)。
 
     「ぐるり」は上下左右の 4 つ(逆光のハイライトは頭の上や腕の下の縁にも乗る)。"""
-    mode = getattr(scene, "fp_cel_rim_side", 'AUTO')
+    mode = getattr(scene, "fp3_cel_rim_side", 'AUTO')
     if mode == 'ALL':
         return [Vector((1.0, 0.0)), Vector((-1.0, 0.0)), Vector((0.0, 1.0)), Vector((0.0, -1.0))]
     if mode == 'LEFT':
@@ -143,7 +143,7 @@ def rim_socket(tree, rl, scene, add, normal, dx, dy):
     if depth is None:
         return None
     ss = 2.0 if scene.render.resolution_percentage == 200 else 1.0
-    w = max(1.0, float(getattr(scene, "fp_cel_rim_width", 10.0)) * ss)
+    w = max(1.0, float(getattr(scene, "fp3_cel_rim_width", 10.0)) * ss)
     sun = cel_shade.key_sun(scene)
     L = cel_shade.sun_vector(sun) if sun is not None else None
     cam = scene.camera

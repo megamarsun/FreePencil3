@@ -63,14 +63,14 @@ def main():
     for o in targets:
         o.select_set(True)
     bpy.context.view_layer.objects.active = targets[0]
-    sc.fp_auto_style = 'PRECISE'
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    sc.fp_ch_depth = 0.0            # 地平線の帯は背景と同じ条件で消す
-    sc.fp_mono_floor = 0.55
-    sc.fp_preview_mode = 'MONO_LIGHT'
-    bpy.ops.freepencil2.link_button()
-    sc.fp_preview_mode = 'MONO_LIGHT'
-    print(f"@@@ 精密に塗り直した style={sc.fp_auto_style} 強弱={sc.fp_line_weight}", flush=True)
+    sc.fp3_auto_style = 'PRECISE'
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    sc.fp3_ch_depth = 0.0            # 地平線の帯は背景と同じ条件で消す
+    sc.fp3_mono_floor = 0.55
+    sc.fp3_preview_mode = 'MONO_LIGHT'
+    bpy.ops.fp3.generate_node()
+    sc.fp3_preview_mode = 'MONO_LIGHT'
+    print(f"@@@ 精密に塗り直した style={sc.fp3_auto_style} 強弱={sc.fp3_line_weight}", flush=True)
     for f in FRAMES:
         shoot.aim(cam, f)
         sc.frame_set(f + 1)

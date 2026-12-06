@@ -4,8 +4,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "batch"))
 import bpy, fp_batch
 fp_batch.install_addon()
-compat = importlib.import_module(next(m for m in sys.modules if m.endswith("freepencil2.compat")))
-lw = importlib.import_module(next(m for m in sys.modules if m.endswith("freepencil2.line_weight")))
+compat = importlib.import_module(next(m for m in sys.modules if m.endswith("freepencil3.compat")))
+lw = importlib.import_module(next(m for m in sys.modules if m.endswith("freepencil3.line_weight")))
 bpy.ops.wm.read_homefile(use_empty=True)
 sc = bpy.context.scene
 bpy.ops.mesh.primitive_monkey_add(size=2)

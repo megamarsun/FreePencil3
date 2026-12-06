@@ -14,7 +14,7 @@ import bpy  # noqa: E402
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 orig = ai.auto
 
 
@@ -22,7 +22,7 @@ def patched(ctx, names, *a, **k):
     for n in names:
         o = bpy.data.objects[n]
         if any(md.type == "ARMATURE" for md in o.modifiers):
-            o.fp_paint_as = "MECHA"     # リグ(ポーズ)は残して、塗りだけメカにする
+            o.fp3_paint_as = "MECHA"     # リグ(ポーズ)は残して、塗りだけメカにする
             print(f"[exp] paint_as MECHA: {n}")
     return orig(ctx, names, *a, **k)
 

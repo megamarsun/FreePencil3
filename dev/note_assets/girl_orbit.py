@@ -65,7 +65,7 @@ for f in range(1, N + 1):
 MID = (N + 1) // 2
 sc.frame_set(MID)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "girl_orbit.blend"))
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 
 
 def shoot(mode):

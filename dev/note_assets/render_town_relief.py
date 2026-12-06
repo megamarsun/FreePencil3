@@ -53,13 +53,13 @@ def main() -> None:
     if len(meshes) < 10:
         raise SystemExit("町が入っていない。別の .blend を指定すること")
 
-    from freepencil2 import fp_core
-    scene.fp_far_relief = RELIEF
+    from freepencil3 import fp_core
+    scene.fp3_far_relief = RELIEF
     groups = [g for g in bpy.data.node_groups
               if g.name.startswith(fp_core.NODE_GROUP_PREFIX)]
     for ng in groups:
         fp_core.far_relief_from_scene(ng, scene)
-    say(f"遠景つぶれ軽減 {scene.fp_far_relief} をノードグループ {len(groups)} 個へ")
+    say(f"遠景つぶれ軽減 {scene.fp3_far_relief} をノードグループ {len(groups)} 個へ")
 
     scene.render.engine = fp_batch.eevee_engine()
     scene.eevee.taa_render_samples = 16

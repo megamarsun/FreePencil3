@@ -110,14 +110,14 @@ def one(key, legacy):
     scene = bpy.context.scene
     meshes = [o for o in scene.objects if o.type == 'MESH']
 
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
-    scene.fp_auto_sharp = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
+    scene.fp3_auto_sharp = False
     scene.fp_curve_blur = 0
     scene.fp_curve_blur_auto = False
 
@@ -126,17 +126,17 @@ def one(key, legacy):
         for o in meshes:
             n, ne = mark_sharp_by_angle(o, DEG)
             say(f"  {o.name:<14} シャープ {n:,}/{ne:,}本")
-        scene.fp_sharp_auto = False
-        scene.fp_sharp_edges = 179.0   # 角度では切らせない
-        scene.fp_sharp_clear = False   # 打ったシャープを尊重する
+        scene.fp3_sharp_auto = False
+        scene.fp3_sharp_edges = 179.0   # 角度では切らせない
+        scene.fp3_sharp_clear = False   # 打ったシャープを尊重する
     else:
-        scene.fp_sharp_auto = True
+        scene.fp3_sharp_auto = True
 
     bpy.ops.object.select_all(action="DESELECT")
     for o in meshes:
         o.select_set(True)
     bpy.context.view_layer.objects.active = meshes[0]
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     scene.render.engine = fp_batch.eevee_engine()
     scene.eevee.taa_render_samples = 32

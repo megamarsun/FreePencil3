@@ -206,12 +206,12 @@ def paint_as(obj):
     """手描き系の仕上がりでの塗り方: 'CHARA'(ざっくり塗り + ボーン塗り)か
     'MECHA'(角度で分ける)。
 
-    オブジェクトの設定(fp_paint_as)が自動なら、リグの無い物はメカ、
+    オブジェクトの設定(fp3_paint_as)が自動なら、リグの無い物はメカ、
     リグ付きはボーンを RIGID_MIN_BONES 本以上使い、rigid_ratio >= RIGID_MECHA
     ならメカ、それ以外はキャラ。
     判定の結果は obj["fp_paint_auto"] に残す(パネルに出す)。
     """
-    mode = getattr(obj, "fp_paint_as", 'AUTO')
+    mode = getattr(obj, "fp3_paint_as", 'AUTO')
     if mode in ('MECHA', 'CHARA'):
         return mode
     rigged = any(m.type == 'ARMATURE' and m.object for m in obj.modifiers)
@@ -231,7 +231,7 @@ def paint_as(obj):
 # 破片(walker_robot は 6835 区画)に割れていて、破片の縁が黒い点と塊になった。
 # 40 では点が残り、150 で塊が消えて、角とパネルの線は残った(dev/batch/exp_tiny_px.py)。
 # 代わりに、ドワーフの指の小さな印やローバーの灯りの格子は単純になる。
-# 手描き背景は fp_far_lod_px(500)の方が大きいのでそちらが効く
+# 手描き背景は fp3_far_lod_px(500)の方が大きいのでそちらが効く
 PRECISE_TINY_PX = 150.0
 # ただし画面でこの長さ(px、横 1920 基準)以上ある区画は、面積が小さくても残す。
 # 面積だけで見ると、吊り橋の橋桁(細長い帯)まで 1 本の線にまとまった
@@ -427,7 +427,7 @@ class FPProgressModalMixin:
 
 class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
     """Operator that separates meshes into islands and applies vertex colors."""
-    bl_idname = "freepencil.auto_vertex_color"
+    bl_idname = "fp3.auto_vertex_color"
     bl_label = "Auto Vertex Color (FreePencil)"
     bl_description = "Automatically separate and paint vertex colors on selected mesh objects"
     bl_options = {'REGISTER', 'UNDO'}
@@ -452,15 +452,15 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
 
         # --- マスターシード決定（再現性のため）---
         # ランダム指定時は新しいシードを生成し、実際に使った値を
-        # fp_color_seed に書き戻して UI から確認・固定できるようにする。
-        if getattr(scene, "fp_use_random_seed", True):
+        # fp3_color_seed に書き戻して UI から確認・固定できるようにする。
+        if getattr(scene, "fp3_use_random_seed", True):
             master_operation_seed_int = random.randint(0, SEED_MAX)
             try:
-                scene.fp_color_seed = master_operation_seed_int
+                scene.fp3_color_seed = master_operation_seed_int
             except Exception:
                 pass
         else:
-            master_operation_seed_int = int(getattr(scene, "fp_color_seed", 0)) & 0xFFFFFFFF
+            master_operation_seed_int = int(getattr(scene, "fp3_color_seed", 0)) & 0xFFFFFFFF
 
         if not context.selected_objects:
             utils.show_message_box(bpy.app.translations.pgettext("Select a mesh."), icon='ERROR')
@@ -507,15 +507,15 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
         yield 0.0, n_objs, bpy.app.translations.pgettext("Preparing")
 
         default_noise_scale = 1.0
-        color_noise_scale = getattr(scene, "fp_color_noise_scale", default_noise_scale)
-        min_neighbor_color_distance = getattr(scene, "fp_min_neighbor_color_distance", 0.5)
-        max_color_generation_retries = getattr(scene, "fp_max_color_retries", 30)
-        ridge_amount = getattr(scene, "fp_ridge_amount", 0.0)
-        ridge_radius = getattr(scene, "fp_ridge_radius", 0.08)
-        angle_threshold_rad = math.radians(scene.fp_sharp_edges)
-        clear_sharps_option = scene.fp_sharp_clear # UIの「シャープを削除」オプション
+        color_noise_scale = getattr(scene, "fp3_color_noise_scale", default_noise_scale)
+        min_neighbor_color_distance = getattr(scene, "fp3_min_neighbor_color_distance", 0.5)
+        max_color_generation_retries = getattr(scene, "fp3_max_color_retries", 30)
+        ridge_amount = getattr(scene, "fp3_ridge_amount", 0.0)
+        ridge_radius = getattr(scene, "fp3_ridge_radius", 0.08)
+        angle_threshold_rad = math.radians(scene.fp3_sharp_edges)
+        clear_sharps_option = scene.fp3_sharp_clear # UIの「シャープを削除」オプション
         # UVシーム/マテリアル境界を島境界として使う(アーティストの意図情報)
-        seam_boundaries_option = getattr(scene, "fp_seam_boundaries", False)
+        seam_boundaries_option = getattr(scene, "fp3_seam_boundaries", False)
 
         # パーツ(オブジェクト)ごとの mecha トーン分け。
         # 髪と顔のような接する別オブジェクトは、メッシュ辺を共有しないため
@@ -526,7 +526,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
         # 近接オブジェクト同士が異なる明度クラスになるよう近接グラフを
         # 彩色し、mecha パレット全体をパーツごとに持ち上げる。
         part_tint = {}
-        if (getattr(scene, "fp_part_tint", True)
+        if (getattr(scene, "fp3_part_tint", True)
                 and len(selected_mesh_objects) > 1):
             from mathutils import Vector as _V
             bounds = []
@@ -560,7 +560,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
         # パーツの多い組立モデル(骨格標本など)はシルエット/深度線が
         # 十分あるので、滑面への人工分割線を出さない
         many_loose_parts = False
-        if getattr(scene, "fp_sharp_auto", False):
+        if getattr(scene, "fp3_sharp_auto", False):
             # 高密度メッシュだと単体で数秒かかる(C62で3.8秒)
             yield 0.0, n_objs, bpy.app.translations.pgettext("Analyzing parts")
             # 見たいのは「8個以上あるか」だけ。
@@ -584,7 +584,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
 
         # 遠い区画をまとめる(手描き背景、既定 0 = 通らない)。カメラは1回だけ見る
         # 精密・キャラでも、画面で小さすぎる区画だけはまとめる(PRECISE_TINY_PX)
-        far_lod_px = max(float(getattr(scene, "fp_far_lod_px", 0.0)), PRECISE_TINY_PX)
+        far_lod_px = max(float(getattr(scene, "fp3_far_lod_px", 0.0)), PRECISE_TINY_PX)
         far_cams = far_lod_cameras(scene) if far_lod_px > 0.0 else None
 
         # オブジェクト内フェーズの刻みは編集モード中に制御を返すため、その
@@ -658,12 +658,12 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
             # ぼかした bone_color)で出す。角度で細かく分けると、腕や髪が線で
             # 黒く潰れた(ジョギングの動画で実測)
             #
-            # 塗り方はオブジェクトごとに上書きできる(fp_paint_as)。自動のときは
+            # 塗り方はオブジェクトごとに上書きできる(fp3_paint_as)。自動のときは
             # リグの付き方で見分ける: ボーン1本に固定された頂点が多い物は
             # ロボットとしてメカの塗り(精密と同じ角度の分け方)にする。
             # リグ付きのザクがざっくり塗りになり、胴体が1色でパネルの線が
             # 消えた(棲み分けの試験、dev/note_assets/out/separation)
-            rig_coarse = (bool(scene.get("fp_rig_coarse"))
+            rig_coarse = (bool(scene.get("fp3_rig_coarse"))
                           and paint_as(obj) == 'CHARA')
             try:
                 # --- 0. 自動しきい値: 二面角の分布からモデル系統を判定 ---
@@ -674,7 +674,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
                 # で補間されてから描かれる
                 has_subsurf = any(m.type == 'SUBSURF' and m.show_viewport
                                   for m in obj.modifiers)
-                if getattr(scene, "fp_sharp_auto", False) and not rig_coarse:
+                if getattr(scene, "fp3_sharp_auto", False) and not rig_coarse:
                     angle_samples = topo.angle_samples_deg()
                     # リグ付きモデルは bone_color が線の主役なので保守的に
                     has_arm = any(m.type == 'ARMATURE' and m.object
@@ -683,7 +683,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
                     auto_deg, auto_merge_pct = utils.choose_auto_threshold(
                         angle_samples, has_armature=has_arm,
                         many_parts=many_loose_parts, has_subsurf=has_subsurf,
-                        split_floor=getattr(scene, "fp_auto_split_floor", None),
+                        split_floor=getattr(scene, "fp3_auto_split_floor", None),
                         info=auto_info)
                     if auto_info.get("uniform"):
                         uniform_objs.append(obj.name)
@@ -698,7 +698,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
                 # 復元漏れの温床だった。アーティストの意図は Freestyle
                 # マークではなく「シャープ」で受け取る(実測でマークは
                 # 使われておらず、5.x では属性ごと消えているため)。
-                if getattr(scene, "fp_sharp_auto", False) and not rig_coarse:
+                if getattr(scene, "fp3_sharp_auto", False) and not rig_coarse:
                     # 自動のときは切った結果を見て閾値を詰める。
                     # 分布から系統を当てる方式だけでは、実測で 39モデル中
                     # 9モデルが網目状に砕けていた
@@ -790,7 +790,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
                 # --- 2.5 微小島のマージ ---
                 # 面積がメッシュ全体の一定割合未満の島は線として視認できず、
                 # 色制約違反・線の断片化・処理時間を悪化させるだけなので併合する
-                min_island_area_pct = getattr(scene, "fp_min_island_area_pct", 0.0)
+                min_island_area_pct = getattr(scene, "fp3_min_island_area_pct", 0.0)
                 if auto_merge_pct is not None:
                     # 散乱ジオメトリ判定時は強めのマージを適用
                     min_island_area_pct = max(min_island_area_pct, auto_merge_pct)
@@ -804,7 +804,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
                 # --- 2.6 形のある葉(ヤシの小葉)を 1 色に(v3.0) ---
                 # 小葉 1 枚ごとに太い輪郭が付き、茂みが黒く潰れた(mesh_islands.merge_leaflets)。
                 # 房分け(2.7、手描き背景)を使うときは房分けに任せる
-                k_clumps = int(getattr(scene, "fp_foliage_clumps", 0))
+                k_clumps = int(getattr(scene, "fp3_foliage_clumps", 0))
                 if k_clumps <= 0 and len(islands) > 1 and not rig_coarse:
                     from .leaf_clump import LEAF_RE
                     leaf_mats = {i for i, s in enumerate(obj.material_slots)
@@ -994,7 +994,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
             verts = obj.data.vertices
             if armature_mod:
                 arm_obj = armature_mod.object
-                mode = getattr(context.scene, "fp_bone_grouping_mode", "basename")
+                mode = getattr(context.scene, "fp3_bone_grouping_mode", "basename")
                 group_colors = {}
 
                 def normalize_name(name: str) -> str:
@@ -1026,7 +1026,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
                 # ユーザー判断で差し戻した(切れ目状の線は不要、元が良い)。
                 group_base_name = {}
                 hard_lower = {s.strip().lower() for s in
-                              getattr(scene, "fp_bone_hard_names", "").split(",") if s.strip()}
+                              getattr(scene, "fp3_bone_hard_names", "").split(",") if s.strip()}
                 # 顔のボーンは頭の色(硬境界に挙げたボーンは自分の色のまま)
                 bone_vg = {vg.index: norm(vg.name) for vg in obj.vertex_groups
                            if norm(vg.name) in normalized_bone_names}
@@ -1055,7 +1055,7 @@ class LINK_MAKE_OT_FP(FPProgressModalMixin, bpy.types.Operator):
                 # 純色で塗る。支配の切り替わり(例: head/neck)がステップになり
                 # 線として検出される。既定は空(挙動不変)。
                 hard_names = {s.strip().lower() for s in
-                              getattr(scene, "fp_bone_hard_names", "").split(",")
+                              getattr(scene, "fp3_bone_hard_names", "").split(",")
                               if s.strip()}
 
                 vertex_colors = [(1.0, 1.0, 1.0)] * len(verts)
@@ -1285,9 +1285,9 @@ def _draw_vc_progress(op):
     blf.draw(font, right)
 
 
-class FREEPENCIL_OT_randomize_seed(bpy.types.Operator):
+class FP3_OT_randomize_seed(bpy.types.Operator):
     """Assign a new random color seed."""
-    bl_idname = "freepencil.randomize_seed"
+    bl_idname = "fp3.randomize_seed"
     bl_label = "Randomize Seed"
     bl_description = "Assign a new random color seed"
     bl_options = {'REGISTER', 'UNDO'}
@@ -1297,7 +1297,7 @@ class FREEPENCIL_OT_randomize_seed(bpy.types.Operator):
         return bpy.app.translations.pgettext("Assign a new random color seed")
 
     def execute(self, context):
-        context.scene.fp_color_seed = random.randint(0, SEED_MAX)
+        context.scene.fp3_color_seed = random.randint(0, SEED_MAX)
         return {'FINISHED'}
 
 

@@ -86,7 +86,7 @@ def fit(o):
 
 
 def one(tag, make, cond, mode):
-    from freepencil2 import mesh_islands, utils
+    from freepencil3 import mesh_islands, utils
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     o = make()
@@ -106,23 +106,23 @@ def one(tag, make, cond, mode):
     else:
         deg = FIX
 
-    scene.fp_use_random_seed = False
-    scene.fp_color_seed = 42
-    scene.fp_enable_compositor_view = False
-    scene.fp_auto_detect_aov = False
-    scene.fp_preview_mode = 'NONE'
-    scene.fp_auto_supersample = False
-    scene.fp_supersample = False
-    scene.fp_auto_sharp = False
+    scene.fp3_use_random_seed = False
+    scene.fp3_color_seed = 42
+    scene.fp3_enable_compositor_view = False
+    scene.fp3_auto_detect_aov = False
+    scene.fp3_preview_mode = 'NONE'
+    scene.fp3_auto_supersample = False
+    scene.fp3_supersample = False
+    scene.fp3_auto_sharp = False
     scene.fp_curve_blur = 0
-    scene.fp_sharp_auto = (mode == "auto")
+    scene.fp3_sharp_auto = (mode == "auto")
     if mode != "auto":
-        scene.fp_sharp_edges = FIX
+        scene.fp3_sharp_edges = FIX
 
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True)
     bpy.context.view_layer.objects.active = o
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
 
     fit(o)
     scene.render.engine = fp_batch.eevee_engine()

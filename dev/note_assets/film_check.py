@@ -14,8 +14,8 @@ for style in ("PRECISE", "WEIGHTED", "BACKGROUND"):
     bpy.ops.object.select_all(action="DESELECT")
     for o in ms: o.select_set(True)
     bpy.context.view_layer.objects.active = ms[0]
-    sc.fp_auto_style = style
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+    sc.fp3_auto_style = style
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
     print("@@", style, "film after STEP0:", sc.render.film_transparent, flush=True)
     for ft in (False, True):
         sc.render.film_transparent = ft

@@ -1,6 +1,6 @@
 """60体が choose_auto_threshold のどの枝に落ちるかを数える。
 
-人工分割の下限(fp_auto_split_floor)が効くのは「一様に滑らか」の枝
+人工分割の下限(fp3_auto_split_floor)が効くのは「一様に滑らか」の枝
 だけ。稜線の起伏は全モデルに効く。両方を同時に既定へ入れるかどうかを
 決めるには、下限がそもそも何体に触るのかを知る必要がある。
 
@@ -47,7 +47,7 @@ def say(m):
 
 def install_probe():
     """本物の判定を包んで、どの枝を通ったかを引数から言い当てる。"""
-    from freepencil2 import utils, vertex_color
+    from freepencil3 import utils, vertex_color
     real = utils.choose_auto_threshold
 
     def probe(angles_deg, has_armature=False, many_parts=False,
@@ -104,18 +104,18 @@ def main():
             say(f"{name}: 読めない {type(e).__name__}")
             continue
         sc = bpy.context.scene
-        sc.fp_use_random_seed = False
-        sc.fp_color_seed = 42
-        sc.fp_enable_compositor_view = False
-        sc.fp_auto_detect_aov = False
-        sc.fp_auto_supersample = False
-        sc.fp_supersample = False
+        sc.fp3_use_random_seed = False
+        sc.fp3_color_seed = 42
+        sc.fp3_enable_compositor_view = False
+        sc.fp3_auto_detect_aov = False
+        sc.fp3_auto_supersample = False
+        sc.fp3_supersample = False
         bpy.ops.object.select_all(action="DESELECT")
         for o in meshes:
             o.select_set(True)
         bpy.context.view_layer.objects.active = meshes[0]
         try:
-            bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
+            bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
         except Exception as e:                    # noqa: BLE001
             say(f"{name}: STEP0 失敗 {type(e).__name__}")
             continue

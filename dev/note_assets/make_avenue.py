@@ -420,10 +420,10 @@ def main():
         return
     import fp_batch
     fp_batch.install_addon()
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
+    sc.fp3_color_seed = 42
     sc.render.engine = fp_batch.eevee_engine()
     sc.render.image_settings.color_mode = "RGBA"
     sc.render.film_transparent = True
@@ -436,19 +436,19 @@ def main():
     if "--pre-only" in ARGV:
         say("saved pre")
         return
-    sc.fp_auto_style = "BACKGROUND"
-    bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    say(f"STEP0 奥 {sc.fp_lw_far_start:.1f}..{sc.fp_lw_far_end:.1f} 密度 {sc.fp_lw_density:.3f} "
-        f"減らし {sc.fp_lw_far_amount:.2f} 軽減 {sc.fp_lw_relief:.2f}")
-    sc.fp_mono_floor = 0.55
-    sc.fp_preview_mode = arg("--preview", "MONO_LIGHT")
+    sc.fp3_auto_style = "BACKGROUND"
+    bpy.ops.fp3.auto_setup("EXEC_DEFAULT")
+    say(f"STEP0 奥 {sc.fp3_lw_far_start:.1f}..{sc.fp3_lw_far_end:.1f} 密度 {sc.fp3_lw_density:.3f} "
+        f"減らし {sc.fp3_lw_far_amount:.2f} 軽減 {sc.fp3_lw_relief:.2f}")
+    sc.fp3_mono_floor = 0.55
+    sc.fp3_preview_mode = arg("--preview", "MONO_LIGHT")
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "avenue_bg.blend"))
     sc.render.filepath = str(OUT / "bg_default.png")
     bpy.ops.render.render(write_still=True)
     say("rendered bg_default")
     if "--one" in ARGV:
         return
-    sc.fp_lw_far_amount = 0.0
+    sc.fp3_lw_far_amount = 0.0
     sc.render.filepath = str(OUT / "bg_relief_only.png")
     bpy.ops.render.render(write_still=True)
     say("rendered bg_relief_only")

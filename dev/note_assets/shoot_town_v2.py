@@ -270,7 +270,7 @@ def main():
     n = moving_cars(sc)
     print(f"@@@ 走る車 {n} 台", flush=True)
     if "--rebuild" in ARGV:          # 今のアドオンで STEP3 を作り直す(版をまたいだ比較用)
-        bpy.ops.freepencil2.link_button()
+        bpy.ops.fp3.generate_node()
     if ONLY:
         if PREVIEW or "--res" in ARGV:   # 経路の確認・撮り直しでも本番と同じ大きさで撮る
             sc.render.resolution_x = RES

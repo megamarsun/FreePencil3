@@ -63,7 +63,7 @@ def state(tag, **kw):
     d = {"step": S["i"], "tag": tag, "t": round(time.time() - S["t0"], 1),
          "comp_nodes": comp_nodes(),
          "aovs": [a.name for a in bpy.context.view_layer.aovs],
-         "preview": sc.fp_preview_mode,
+         "preview": sc.fp3_preview_mode,
          "mode": ob.mode if ob else None,
          "active": ob.name if ob else None,
          "shading": area().spaces[0].shading.type,
@@ -114,7 +114,7 @@ def s_setup():
         bpy.ops.view3d.view_camera()
         bpy.ops.view3d.view_center_camera()
     rendered_view()
-    bpy.context.scene.fp_enable_compositor_view = True     # 下に敷いた場面では切ってあった
+    bpy.context.scene.fp3_enable_compositor_view = True     # 下に敷いた場面では切ってあった
     select(all_meshes())
     shot("clean")
     state("clean")
@@ -122,7 +122,7 @@ def s_setup():
 
 
 def s_step0():
-    S["r"] = press("freepencil.auto_setup")        # モーダル(進捗バー)で回る
+    S["r"] = press("fp3.auto_setup")        # モーダル(進捗バー)で回る
     S["wait_until"] = lambda: comp_nodes() > 0 and "mecha_color" in [x.name for x in bpy.context.view_layer.aovs]
     shot("step0_running")
     state("STEP0 pressed (modal)", result=S["r"])
@@ -137,7 +137,7 @@ def s_step0_done():
 
 
 def s_step3():
-    r = press("freepencil2.link_button")
+    r = press("fp3.generate_node")
     shot("step3_again")
     state("STEP3 again", result=r)
     return 2
@@ -145,7 +145,7 @@ def s_step3():
 
 def mk_preview(mode):
     def s():
-        bpy.context.scene.fp_preview_mode = mode
+        bpy.context.scene.fp3_preview_mode = mode
         return 3
     def t():
         shot(f"preview_{mode}")
@@ -155,12 +155,12 @@ def mk_preview(mode):
 
 
 def s_preview_back():
-    bpy.context.scene.fp_preview_mode = "WHITE"
+    bpy.context.scene.fp3_preview_mode = "WHITE"
     return 2
 
 
 def s_measure():
-    r = press("freepencil.measure_line_weight")
+    r = press("fp3.measure_line_weight")
     shot("measure")
     state("measure", result=r)
     return 2
@@ -168,8 +168,8 @@ def s_measure():
 
 def s_paint_mask():
     select({"Monkey"})
-    bpy.context.scene.fp_color_type = "mask_color"
-    r = press("freepencil3.link_button")
+    bpy.context.scene.fp3_color_type = "mask_color"
+    r = press("fp3.paint_vertex_color")
     S["paint_r"] = r
     return 2
 
@@ -213,8 +213,8 @@ def s_halffill_prep():
     select({"Panel"})
     shot("halffill_before")
     f12("halffill_before")
-    bpy.context.scene.fp_color_type = "mecha_color"
-    S["paint_r"] = press("freepencil3.link_button")
+    bpy.context.scene.fp3_color_type = "mecha_color"
+    S["paint_r"] = press("fp3.paint_vertex_color")
     return 2
 
 
@@ -230,13 +230,13 @@ def s_halffill_select():
     me.update()
     S["sel"] = sum(v.select for v in me.vertices)
     with bpy.context.temp_override(**ov()):
-        bpy.ops.wm.call_panel(name="FREEPENCIL_PT_STEP4", keep_open=True)
+        bpy.ops.wm.call_panel(name="FREEPENCIL3_PT_STEP4", keep_open=True)
     return 2
 
 
 def s_halffill_press():
     shot("halffill_panel_vpaint")
-    r = press("freepencil5.link_button")
+    r = press("fp3.half_fill")
     state("Half Fill in vertex paint", result=r, paint=S["paint_r"], selected_verts=S.get("sel"))
     return 2
 
@@ -259,9 +259,9 @@ def s_halffill_result():
 def s_step5():
     sc = bpy.context.scene
     bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "gui_scene.blend"))
-    sc.fp_file_output = True
-    press("freepencil2.link_button")
-    r = press("freepencil.render_cameras")
+    sc.fp3_file_output = True
+    press("fp3.generate_node")
+    r = press("fp3.render_cameras")
     files = sorted(str(p.relative_to(OUT)) for p in (OUT / "camera_renders").rglob("*.png")) \
         if (OUT / "camera_renders").exists() else []
     shot("step5")
@@ -303,9 +303,9 @@ def s_node_export():
             S["sel_types"] = sorted({n.bl_idname for n in et.nodes if n.select})
         S["edit_tree"] = (et.name if et else None,
                           [n.name for n in et.nodes if n.select and n.type == "GROUP"] if et else None)
-    r1 = press("node.export_group_to_python", "EXEC_DEFAULT", kind="NODE_EDITOR", filepath=str(p))
+    r1 = press("fp3.node_export_group_to_python", "EXEC_DEFAULT", kind="NODE_EDITOR", filepath=str(p))
     before = {g.name for g in bpy.data.node_groups}
-    r2 = press("node.import_group_from_python", "EXEC_DEFAULT", kind="NODE_EDITOR", filepath=str(p))
+    r2 = press("fp3.node_import_group_from_python", "EXEC_DEFAULT", kind="NODE_EDITOR", filepath=str(p))
     new = sorted({g.name for g in bpy.data.node_groups} - before)
     n_new = len(bpy.data.node_groups[new[0]].nodes) if new else None
     links_src = len(bpy.data.node_groups[S["grp"]].links)
@@ -338,7 +338,7 @@ def s_remove():
     with bpy.context.temp_override(**ov()):
         bpy.ops.ed.undo_push(message="before remove")   # 使う人がボタンを押すたびに入る区切り
     S["pre_remove_nodes"] = comp_nodes()
-    S["r"] = press("freepencil.remove")             # 確認が出る
+    S["r"] = press("fp3.remove")             # 確認が出る
     return 2
 
 
@@ -406,7 +406,7 @@ def s_undo2_done():
 
 def s_step1_modal():
     select(all_meshes())
-    S["r"] = press("freepencil.auto_vertex_color")   # 単独の STEP1 もモーダル
+    S["r"] = press("fp3.auto_vertex_color")   # 単独の STEP1 もモーダル
     S["wait_until"] = lambda: True
     return 4
 

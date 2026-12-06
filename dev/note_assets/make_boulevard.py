@@ -214,10 +214,10 @@ def main():
         say("wire done")
         return
     fp_batch.install_addon()
-    for p_ in ("fp_use_random_seed", "fp_enable_compositor_view",
-               "fp_auto_detect_aov", "fp_auto_white_preview"):
+    for p_ in ("fp3_use_random_seed", "fp3_enable_compositor_view",
+               "fp3_auto_detect_aov", "fp3_auto_white_preview"):
         setattr(sc, p_, False)
-    sc.fp_color_seed = 42
+    sc.fp3_color_seed = 42
     sc.render.engine = fp_batch.eevee_engine()
     sc.render.image_settings.color_mode = "RGBA"
     sc.render.film_transparent = True

@@ -1,6 +1,7 @@
 """Scene properties used by FreePencil operators."""
 
 import bpy
+from bpy.app.handlers import persistent
 import logging
 import math
 from bpy.props import (
@@ -73,26 +74,26 @@ def _rebuild_step3(context) -> None:
 
 
 def _update_auto_style(self, context):
-    """仕上がりを変えたら、キャラの塗り方の目印(fp_rig_coarse)も合わせる。
+    """仕上がりを変えたら、キャラの塗り方の目印(fp3_rig_coarse)も合わせる。
 
     目印は STEP0 を押したときにしか変わらず、仕上がりを「精密」に戻してから
     STEP1 だけ押し直すと、古い目印のままキャラの塗り方になった(パネルでは
     「塗り方」の欄が精密で灰色になっていて、表示と動きが食い違った)。
     """
     scene = context.scene
-    if getattr(scene, "fp_auto_style", "PRECISE") == "PRECISE":
-        if "fp_rig_coarse" in scene:
-            del scene["fp_rig_coarse"]
+    if getattr(scene, "fp3_auto_style", "PRECISE") == "PRECISE":
+        if "fp3_rig_coarse" in scene:
+            del scene["fp3_rig_coarse"]
     else:
-        scene["fp_rig_coarse"] = True
+        scene["fp3_rig_coarse"] = True
 
 
 # まとめたつまみ 1 本 -> 中の値。1.0 で手描き背景の既定(v2.8.0 と同じ値)
 def far_values(k: float) -> dict:
     """「奥の扱い」k から、奥ほど細く/線を減らす/薄く の3つ。"""
     k = max(0.0, float(k))
-    return {"fp_lw_far": min(1.0, k), "fp_lw_far_sens": min(4.0, 1.0 + k),
-            "fp_lw_far_fade": min(1.0, 0.15 * k)}
+    return {"fp3_lw_far": min(1.0, k), "fp3_lw_far_sens": min(4.0, 1.0 + k),
+            "fp3_lw_far_fade": min(1.0, 0.15 * k)}
 
 
 def relief_values(c: float) -> dict:
@@ -102,7 +103,7 @@ def relief_values(c: float) -> dict:
     動くと遠景が灰色のまだらでちらついたため
     """
     c = max(0.0, float(c))
-    return {"fp_lw_dense": min(1.0, 0.3 * c)}
+    return {"fp3_lw_dense": min(1.0, 0.3 * c)}
 
 
 _QUIET = [False]
@@ -128,14 +129,14 @@ def _write_quiet(scene, values: dict) -> None:
 def _update_far_amount(self, context):
     if _QUIET[0]:
         return
-    _write_quiet(context.scene, far_values(context.scene.fp_lw_far_amount))
+    _write_quiet(context.scene, far_values(context.scene.fp3_lw_far_amount))
     _rebuild_step3(context)
 
 
 def _update_relief(self, context):
     if _QUIET[0]:
         return
-    _write_quiet(context.scene, relief_values(context.scene.fp_lw_relief))
+    _write_quiet(context.scene, relief_values(context.scene.fp3_lw_relief))
     _rebuild_step3(context)
 
 
@@ -171,7 +172,7 @@ def _update_compositor_view(self, context):
     from . import compat
     if not compat.HAS_AOV_IN_VIEWPORT_COMPOSITOR or context.screen is None:
         return
-    on = bool(context.scene.fp_enable_compositor_view)
+    on = bool(context.scene.fp3_enable_compositor_view)
     for area in context.screen.areas:
         if area.type != 'VIEW_3D':
             continue
@@ -199,7 +200,7 @@ def _update_line_weight_live(self, context):
     from . import compat, fp_core
     scene = context.scene
     tree = compat.get_compositor_tree(scene)
-    if tree is None or not getattr(scene, "fp_line_weight", False):
+    if tree is None or not getattr(scene, "fp3_line_weight", False):
         return
     if not any(n.type == "GROUP" and n.node_tree is not None
                and n.node_tree.name.startswith(fp_core.NODE_GROUP_PREFIX)
@@ -215,12 +216,12 @@ def _apply_preview_mode(scene) -> None:
     同時には成立しない。片方を立てるときは必ずもう片方を下ろす。
     """
     from . import fp_core
-    mode = getattr(scene, "fp_preview_mode", "NONE")
+    mode = getattr(scene, "fp3_preview_mode", "NONE")
     # 旧トグル(白)を種類に合わせる。更新フックを通さずに書く(通すと種類を
     # NONE に戻してしまう)。ずれたままだと、STEP3 の作り直しやスライダーで
     # 古い方の値を見て掛け直し、「白」を選んでいるのに材質の色で出た
-    if bool(getattr(scene, "fp_white_preview", False)) != (mode == "WHITE"):
-        _write_quiet(scene, {"fp_white_preview": mode == "WHITE"})
+    if bool(getattr(scene, "fp3_white_preview", False)) != (mode == "WHITE"):
+        _write_quiet(scene, {"fp3_white_preview": mode == "WHITE"})
     if mode == "MONO_LIGHT":
         # 陰影の素になるパスが無いと真っ黒になる。つなぐ前に立てる。後で
         # 立てていたので、5.2 ではつなぐ時点でパスの口が無く、最初に
@@ -240,10 +241,10 @@ def _apply_preview_mode(scene) -> None:
     cel_shade.set_underlay(scene, None)
     fp_core.set_white_preview(
         scene, mode in ("WHITE", "CEL") or under,
-        keep_glass=getattr(scene, "fp_white_keep_glass", True))
+        keep_glass=getattr(scene, "fp3_white_keep_glass", True))
     fp_core.set_mono_light_preview(
         scene, mode == "MONO_LIGHT" and not under,
-        floor=getattr(scene, "fp_mono_floor", 0.25))
+        floor=getattr(scene, "fp3_mono_floor", 0.25))
     cel_shade.set_cel(scene, mode == "CEL")
     cel_shade.set_underlay(scene, mode if under else None)
     logger.info(f"Preview mode: {mode}")
@@ -268,9 +269,9 @@ def _update_white_preview(self, context):
     if _QUIET[0]:
         return
     scene = context.scene
-    want = "WHITE" if scene.fp_white_preview else "NONE"
-    if getattr(scene, "fp_preview_mode", "NONE") != want:
-        scene.fp_preview_mode = want   # 種類側の更新フックが実処理をする
+    want = "WHITE" if scene.fp3_white_preview else "NONE"
+    if getattr(scene, "fp3_preview_mode", "NONE") != want:
+        scene.fp3_preview_mode = want   # 種類側の更新フックが実処理をする
     else:
         _apply_preview_mode(scene)
 
@@ -281,10 +282,10 @@ def _update_white_keep_glass(self, context):
         return
     from . import fp_core
     scene = context.scene
-    if scene.fp_white_preview:
+    if scene.fp3_white_preview:
         fp_core.set_white_preview(scene, False)
         fp_core.set_white_preview(scene, True,
-                                  keep_glass=scene.fp_white_keep_glass)
+                                  keep_glass=scene.fp3_white_keep_glass)
 
 
 def register_props():
@@ -305,17 +306,17 @@ def register_props():
     ]
 
     props_to_register = {
-        "fp_sharp_clear": BoolProperty(
+        "fp3_sharp_clear": BoolProperty(
             name="clear sharp",
             description="Erase outline's sharp edges",
             default=False
         ),
-        "fp_mat_count": BoolProperty(
+        "fp3_mat_count": BoolProperty(
             name="material ID",
             description="Add the material ID",
             default=False
         ),
-        "fp_sharp_auto": BoolProperty(
+        "fp3_sharp_auto": BoolProperty(
             name="Auto edge angle",
             description=(
                 "Choose the sharp-edge angle automatically from the mesh's "
@@ -326,40 +327,40 @@ def register_props():
             # 利用者が「STEP0 に合わせる」と決めた)。以前は既存の挙動を変えないため OFF だった
             default=True
         ),
-        "fp_auto_split_floor": FloatProperty(
+        "fp3_auto_split_floor": FloatProperty(
             name="Artificial split floor",
             description=(
                 "Lowest angle the auto threshold may pick for a model that "
                 "has no structural edges at all. Too low and a smoothly "
                 "curving surface gets cut across at an arbitrary place"
             ),
-            # 既定 5.0 = v2.7 と同じ。STEP0 が仕上がり(fp_auto_style)ごとに
+            # 既定 5.0 = v2.7 と同じ。STEP0 が仕上がり(fp3_auto_style)ごとに
             # 入れる: 精密 5.0 / 強弱 14.0。14 の根拠は utils.py の
             # ARTIFICIAL_SPLIT_FLOOR
             default=5.0, min=1.0, max=45.0, step=0.5, precision=1
         ),
-        "fp_sharp_edges": FloatProperty(
+        "fp3_sharp_edges": FloatProperty(
             name="Line sharp edges",
             description="Outline's angle threshold.",
             default=30.0,
             min=0.0,
             max=180.0
         ),
-        "fp_seam_boundaries": BoolProperty(
+        "fp3_seam_boundaries": BoolProperty(
             name="Seam/material boundaries",
             description=(
                 "Treat UV seams and material borders as island boundaries "
                 "in addition to the edge angle"
             ),
-            default=True        # v2.9.2: STEP0(精密)に合わせる(fp_sharp_auto を参照)
+            default=True        # v2.9.2: STEP0(精密)に合わせる(fp3_sharp_auto を参照)
         ),
-        "fp_min_island_area_pct": FloatProperty(
+        "fp3_min_island_area_pct": FloatProperty(
             name="Min island area %",
             description=(
                 "Merge islands smaller than this % of total mesh area "
                 "into their largest neighbor (0 = off)"
             ),
-            # 既定 1%(v2.9.2): STEP0(精密)に合わせる(fp_sharp_auto を参照)。
+            # 既定 1%(v2.9.2): STEP0(精密)に合わせる(fp3_sharp_auto を参照)。
             # 以前は既存挙動を変えないため 0(OFF)だった
             #
             # 上限は 5% だったが、これは「小島の掃除」しか想定していない値。
@@ -373,7 +374,7 @@ def register_props():
             step=0.01,
             precision=3
         ),
-        "fp_ridge_amount": FloatProperty(
+        "fp3_ridge_amount": FloatProperty(
             name="Ridge relief",
             description=(
                 "Add a faint normal-based relief inside each island so that "
@@ -387,7 +388,7 @@ def register_props():
             step=0.01,
             precision=3
         ),
-        "fp_ridge_radius": FloatProperty(
+        "fp3_ridge_radius": FloatProperty(
             name="Ridge scale",
             description=(
                 "How far to look when deciding the 'overall direction' of a "
@@ -400,13 +401,13 @@ def register_props():
             step=0.005,
             precision=3
         ),
-        "fp_color_type": EnumProperty(
+        "fp3_color_type": EnumProperty(
             name="Vertex color type",
             description="Select vertex color type.",
             items=color_type_items,
             default='mecha_color'
         ),
-        "fp_node_type": EnumProperty(
+        "fp3_node_type": EnumProperty(
             name="Select node type",
             description="Select Node Type",
             items=node_type_items,
@@ -415,13 +416,15 @@ def register_props():
             default='pro'
         ),
         # Requires Blender 4.3+ for Real-Time Compositor preview
-        "fp_enable_compositor_view": BoolProperty(
+        "fp3_enable_compositor_view": BoolProperty(
             name="Enable Compositor Preview",
-            description="Enable Compositor Preview",
+            # FreePencil 3: 絵を出すのは FPR。ここは Blender の画面で線を確かめるためだけ
+            description=("Show the lines live in the Blender viewport (4.3+). For checking only: "
+                         "the final picture is exported with FPR"),
             default=True,
             update=_update_compositor_view
         ),
-        "fp_far_relief": FloatProperty(
+        "fp3_far_relief": FloatProperty(
             name="Far crush relief",
             description=(
                 "Thin out lines where they have merged into solid black "
@@ -431,7 +434,7 @@ def register_props():
             default=0.0, min=0.0, max=1.0, step=0.05, precision=2,
             update=_update_far_relief
         ),
-        "fp_far_relief_radius": FloatProperty(
+        "fp3_far_relief_radius": FloatProperty(
             name="Relief radius",
             description=(
                 "How far to look when measuring how crowded the lines are, "
@@ -440,7 +443,7 @@ def register_props():
             default=6.0, min=1.0, max=32.0, step=100, precision=0,
             update=_update_far_relief
         ),
-        "fp_far_relief_threshold": FloatProperty(
+        "fp3_far_relief_threshold": FloatProperty(
             name="Relief threshold",
             description=(
                 "How crowded an area must be before it is thinned. "
@@ -449,7 +452,7 @@ def register_props():
             default=0.35, min=0.05, max=0.95, step=0.05, precision=2,
             update=_update_far_relief
         ),
-        "fp_line_sensitivity": FloatProperty(
+        "fp3_line_sensitivity": FloatProperty(
             name="Line sensitivity",
             description=(
                 "Scale the line-detection thresholds inside the node group. "
@@ -474,7 +477,7 @@ def register_props():
         ),
         # --- 線の強弱(入り抜き) -------------------------------------
         # くぼみ(AO)が深いほど線を太くする。詳細と実測は line_weight.py
-        "fp_line_weight": BoolProperty(
+        "fp3_line_weight": BoolProperty(
             name="Line weight from cavities",
             description=(
                 "Thicken the line where the shape is recessed and thin it "
@@ -486,7 +489,7 @@ def register_props():
             # 切り替えたら STEP3 ごと作り直す(感度の実効値も変わる)
             update=_update_line_weight_toggle
         ),
-        "fp_lw_strength": FloatProperty(
+        "fp3_lw_strength": FloatProperty(
             name="Weight strength",
             description=(
                 "Multiplier on the step widths. 1.0 = 12/8/5/3/2 px before "
@@ -495,7 +498,7 @@ def register_props():
             default=1.0, min=0.2, max=3.0, step=0.05, precision=2,
             update=_update_line_weight_live
         ),
-        "fp_lw_density": FloatProperty(
+        "fp3_lw_density": FloatProperty(
             name="Measured line density",
             description=(
                 "Share of the silhouette covered by lines, read by the "
@@ -506,7 +509,7 @@ def register_props():
         ),
         # 奥ほど線を細く・少なく・薄く(深度パス)。町のように奥へ続く
         # セットで、遠くの線が詰まって黒い塊になるのを防ぐ。既定は全部OFF
-        "fp_lw_far": FloatProperty(
+        "fp3_lw_far": FloatProperty(
             name="Thin far lines",
             description=(
                 "Shrink the line weight with distance so far objects keep "
@@ -514,7 +517,7 @@ def register_props():
             ),
             default=0.0, min=0.0, max=1.0, step=5, precision=2
         ),
-        "fp_lw_far_sens": FloatProperty(
+        "fp3_lw_far_sens": FloatProperty(
             name="Fewer far lines",
             description=(
                 "Raise the line threshold with distance so weak lines drop "
@@ -522,7 +525,7 @@ def register_props():
             ),
             default=1.0, min=1.0, max=4.0, step=10, precision=1
         ),
-        "fp_lw_far_fade": FloatProperty(
+        "fp3_lw_far_fade": FloatProperty(
             name="Lighten far lines",
             description=(
                 "Fade far lines toward the paper, like aerial perspective. "
@@ -530,7 +533,7 @@ def register_props():
             ),
             default=0.0, min=0.0, max=1.0, step=5, precision=2
         ),
-        "fp_lw_dense": FloatProperty(
+        "fp3_lw_dense": FloatProperty(
             name="Fade dense lines",
             description=(
                 "Lighten lines where they are packed together on screen "
@@ -541,7 +544,7 @@ def register_props():
             default=0.0, min=0.0, max=1.0, step=5, precision=2,
             update=_update_line_weight_live
         ),
-        "fp_lw_stripe_fade": FloatProperty(
+        "fp3_lw_stripe_fade": FloatProperty(
             name="Fade fine stripes",
             description=(
                 "Far away, blur rows of lines that are packed finer than the "
@@ -555,7 +558,7 @@ def register_props():
         ),
         # パネルに出すのはこの2本。中の5つはまとめて動かす(v2.8.1 で整理。
         # 5つとも組で動かすもので、1つずつ触る理由が無かった)
-        "fp_lw_far_amount": FloatProperty(
+        "fp3_lw_far_amount": FloatProperty(
             name="Far lines",
             description=(
                 "How much to hold back far lines: thinner, fewer and lighter "
@@ -565,7 +568,7 @@ def register_props():
             default=0.0, min=0.0, max=1.5, step=5, precision=2,
             update=_update_far_amount
         ),
-        "fp_lw_relief": FloatProperty(
+        "fp3_lw_relief": FloatProperty(
             name="Crush relief",
             description=(
                 "Keep packed detail from crushing into black: fade lines that "
@@ -576,7 +579,7 @@ def register_props():
             default=0.0, min=0.0, max=1.5, step=5, precision=2,
             update=_update_relief
         ),
-        "fp_lw_far_start": FloatProperty(
+        "fp3_lw_far_start": FloatProperty(
             name="Far start",
             description=(
                 "Camera distance where the far treatment begins. Measured "
@@ -584,7 +587,7 @@ def register_props():
             ),
             default=0.0, min=0.0, precision=1
         ),
-        "fp_lw_far_end": FloatProperty(
+        "fp3_lw_far_end": FloatProperty(
             name="Far end",
             description=(
                 "Camera distance where the far treatment is full. Measured "
@@ -593,7 +596,7 @@ def register_props():
             default=0.0, min=0.0, precision=1
         ),
         # 手描き背景モードの特殊処理。既定 0 = 通らない
-        "fp_fine_lines": FloatProperty(
+        "fp3_fine_lines": FloatProperty(
             name="Fine lines",
             description=(
                 "Also paint a second, finer split (the precise/mech one) and "
@@ -603,7 +606,7 @@ def register_props():
             default=0.0, min=0.0, max=1.0, step=5, precision=2,
             update=_update_fine_lines
         ),
-        "fp_foliage_clumps": IntProperty(
+        "fp3_foliage_clumps": IntProperty(
             name="Foliage clumps",
             description=(
                 "Paint small islands (leaf cards) in this many spatial "
@@ -612,7 +615,7 @@ def register_props():
             ),
             default=0, min=0, max=16
         ),
-        "fp_far_lod_px": FloatProperty(
+        "fp3_far_lod_px": FloatProperty(
             name="Merge far islands (px)",
             description=(
                 "Islands that look smaller than this on screen (pixels of a "
@@ -623,7 +626,7 @@ def register_props():
             ),
             default=0.0, min=0.0, max=5000.0, step=1000, precision=0
         ),
-        "fp_gap_fill": IntProperty(
+        "fp3_gap_fill": IntProperty(
             name="Fill leaf gaps",
             description=(
                 "Fill holes narrower than this (pixels at 200%) before "
@@ -632,7 +635,7 @@ def register_props():
             ),
             default=0, min=0, max=32
         ),
-        "fp_lw_ink": FloatProperty(
+        "fp3_lw_ink": FloatProperty(
             name="Ink darkness",
             description=(
                 "How dark the darkest line is, as seen on screen. 1 = black, "
@@ -641,7 +644,7 @@ def register_props():
             default=1.0, min=0.2, max=1.0, step=5, precision=2,
             update=_update_line_weight_live
         ),
-        "fp_lw_soften": FloatProperty(
+        "fp3_lw_soften": FloatProperty(
             name="Soften edges",
             description=(
                 "Blur the line edges by this many pixels (at 200%) after "
@@ -655,7 +658,7 @@ def register_props():
         # 段の境目。d = 1 - AO の分位点。モデルごとに15倍ひらくので
         # 「しきい値を測る」ボタンでカットごとに入れ直す
         **{
-            f"fp_lw_e{i}": FloatProperty(
+            f"fp3_lw_e{i}": FloatProperty(
                 name=f"Weight edge {i}",
                 description="Step boundary on 1 - AO. Measure it per cut",
                 default=d, min=0.0, max=1.0, step=0.001, precision=4
@@ -663,7 +666,7 @@ def register_props():
             for i, d in enumerate((0.0019, 0.0147, 0.0453, 0.1051), start=1)
         },
         **{
-            f"fp_ch_{ch}": FloatProperty(
+            f"fp3_ch_{ch}": FloatProperty(
                 name=f"{label} strength",
                 description=(
                     f"Line strength of the {label} channel. "
@@ -683,7 +686,7 @@ def register_props():
             )
         },
         # v3.0: 木の葉をかたまりで描く。STEP0 が葉の材質を見つけたら入れる。変えると STEP3 を作り直す
-        "fp_leaf_clump": BoolProperty(
+        "fp3_leaf_clump": BoolProperty(
             name="Leaves as clumps",
             description=(
                 "Draw leaf materials (leaf-shaped alpha textures) as the outline of "
@@ -695,7 +698,7 @@ def register_props():
         ),
         # v3.0: 滑らかな形の内側の線(猫の足の付け根、あご、皿のくぼみ)。N·V の谷を線にする。
         # 既定 0 = 何も挿さない(今までの絵のまま)。変えると STEP3 を作り直す
-        "fp_ch_inner": FloatProperty(
+        "fp3_ch_inner": FloatProperty(
             name="Inner (smooth) strength",
             description=(
                 "Lines inside smooth shapes with no crease or color edge "
@@ -712,7 +715,7 @@ def register_props():
         ),
         # STEP0 の仕上がり。v2.7 の挙動を「精密」として残し、AO の強弱は
         # 別のスタイルとして選ぶ。既定は精密(既存ファイルの出力を変えない)
-        "fp_auto_style": EnumProperty(
+        "fp3_auto_style": EnumProperty(
             name="Finish",
             description="What STEP0 aims for",
             items=[
@@ -735,73 +738,76 @@ def register_props():
         **{
             name: BoolProperty(name=label, description=desc, default=default)
             for name, label, desc, default in (
-                ("fp_auto_sharp", "Auto: edge angle",
+                ("fp3_auto_sharp", "Auto: edge angle",
                  "Full auto sets the sharp-edge angle automatically", True),
-                ("fp_auto_seam", "Auto: seam/material boundaries",
+                ("fp3_auto_seam", "Auto: seam/material boundaries",
                  "Full auto splits islands at UV seams and material borders", True),
-                ("fp_auto_merge", "Auto: merge small islands",
+                ("fp3_auto_merge", "Auto: merge small islands",
                  "Full auto merges tiny islands (0.02%)", True),
-                ("fp_auto_part_tint", "Auto: part tint",
+                ("fp3_auto_part_tint", "Auto: part tint",
                  "Full auto separates touching parts by brightness bands", True),
-                ("fp_auto_bone", "Auto: bone AOV by rig detection",
+                ("fp3_auto_bone", "Auto: bone AOV by rig detection",
                  "Full auto enables the bone AOV when an armature is found", True),
-                ("fp_auto_aa", "Auto: anti-aliasing",
-                 "Full auto includes the anti-aliasing node", True),
-                ("fp_auto_hashed", "Auto: BLEND to HASHED",
+                ("fp3_auto_aa", "Auto: anti-aliasing",
+                 "Full auto includes the anti-aliasing node (F12 only; FPR has its own)", True),
+                ("fp3_auto_hashed", "Auto: BLEND to HASHED",
                  "Full auto converts BLEND materials (except real glass) to "
                  "HASHED so AOVs render", True),
-                ("fp_auto_shells", "Auto: turn off toon shells",
+                ("fp3_auto_shells", "Auto: turn off toon shells",
                  "Full auto turns off inverted-hull outline shells (flipped "
                  "Solidify) so lines are not doubled. Restored by Remove FreePencil", True),
-                ("fp_auto_weld", "Auto: join split seams",
+                ("fp3_auto_weld", "Auto: join split seams",
                  "Full auto (rigged characters) removes lines at seams where the "
                  "mesh is split but the surface continues smoothly (MMD thighs, "
                  "wrists)", True),
-                ("fp_auto_overlays", "Auto: soft overlays",
+                ("fp3_auto_overlays", "Auto: soft overlays",
                  "Full auto finds semi-transparent overlays (hair shadows, blush) "
                  "and draws them blended without lines; other cut-out textures "
                  "get a hard 0.5 alpha edge so they do not speckle", True),
-                ("fp_auto_figures", "Auto: figures without bones",
+                ("fp3_auto_figures", "Auto: figures without bones",
                  "Full auto finds characters with no armature (AI-made people) and "
                  "draws lines from their textures (face, clothes). When only such "
                  "figures are shown, the depth lines are raised to 2 so an arm in "
                  "front of the body keeps its outline", True),
-                ("fp_auto_mecha", "Auto: rigged mecha",
+                ("fp3_auto_mecha", "Auto: rigged mecha",
                  "When the finish is Character but every rigged model shown is a "
                  "robot (no skin, hair or face materials, many hard edges), full "
                  "auto uses Precise so small parts do not clog with thick lines", True),
-                ("fp_auto_supersample", "Auto: 2x supersampling",
+                ("fp3_auto_supersample", "Auto: 2x supersampling",
                  "Full auto enables 2x render + 50% output scaling. "
-                 "Near-essential: FreePencil lines are too thick without it",
+                 "Near-essential for F12: FreePencil lines are too thick without it. "
+                 "FPR reads it only to match line widths",
                  True),
-                ("fp_auto_detect_aov", "Auto: AOVs from scene",
+                ("fp3_auto_detect_aov", "Auto: AOVs from scene",
                  "Full auto owns the AOV setup: gen/mask/line follow whether "
                  "those vertex colors are painted, mat follows material ID. "
                  "STEP2 manual toggles are overridden while this is on", True),
-                ("fp_auto_file_output", "Auto: enable File Output",
+                ("fp3_auto_file_output", "Auto: enable File Output",
                  "Full auto also enables the STEP3 File Output node", False),
-                ("fp_auto_white_preview", "Auto: white material preview",
+                ("fp3_auto_white_preview", "Auto: white material preview",
                  "Full auto turns on the white material preview so the line "
                  "art is visible right after setup. Materials are untouched "
                  "(the compositor is switched); turn it off to see the "
-                 "original materials", True),
+                 "original materials. Blender viewport only; FPR is not affected", True),
             )
         },
-        "fp_supersample": BoolProperty(
+        "fp3_supersample": BoolProperty(
             name="2x supersampling (thin lines)",
             description=(
                 "Render at 200% resolution and scale the compositor output "
                 "back to 50%, turning 2px lines into crisp 1px lines. "
-                "Applies to the Composite output and File Output slots"
+                "Applies to the Composite output and File Output slots. "
+                "FPR does not render at 2x; it reads this only to match line widths"
             ),
-            default=True        # v2.9.2: STEP0(精密)に合わせる(fp_sharp_auto を参照)
+            default=True        # v2.9.2: STEP0(精密)に合わせる(fp3_sharp_auto を参照)
         ),
-        "fp_preview_mode": EnumProperty(
+        "fp3_preview_mode": EnumProperty(
             name="Preview",
             description=(
                 "What to show under the lines. Both work the same way: "
                 "they change what feeds the node group, so materials are "
-                "never touched"
+                "never touched. Only for the Blender viewport and F12: FPR "
+                "draws its own cel shading (the cel settings are exported)"
             ),
             items=[
                 ('NONE', t("Materials"),
@@ -821,7 +827,7 @@ def register_props():
             default='NONE',
             update=_update_preview_mode
         ),
-        "fp_cel_threshold": FloatProperty(
+        "fp3_cel_threshold": FloatProperty(
             name="Shadow threshold",
             description=(
                 "Where light turns into shadow (1 = the brightest spot). "
@@ -831,7 +837,7 @@ def register_props():
             default=0.55, min=0.05, max=0.98, step=2, precision=2,
             update=_update_preview_mode
         ),
-        "fp_cel_softness": FloatProperty(
+        "fp3_cel_softness": FloatProperty(
             name="Smooth shadow edges",
             description=(
                 "Blur the light before cutting it into two tones (px). "
@@ -840,7 +846,7 @@ def register_props():
             default=3.0, min=0.0, max=12.0, step=50, precision=1,
             update=_update_preview_mode
         ),
-        "fp_cel_cast_smooth": FloatProperty(
+        "fp3_cel_cast_smooth": FloatProperty(
             name="Simplify cast shadows",
             description=(
                 "Blur cast shadows by this many pixels and cut them in half, so "
@@ -852,7 +858,7 @@ def register_props():
             default=60.0, min=0.0, max=200.0, step=500, precision=0,
             update=_update_preview_mode
         ),
-        "fp_cel_face": EnumProperty(
+        "fp3_cel_face": EnumProperty(
             name="Face shadow",
             description=(
                 "How the face is shaded in cel. Faces are found by material "
@@ -868,7 +874,7 @@ def register_props():
             default='LIT',
             update=_update_preview_mode
         ),
-        "fp_cel_shape": FloatProperty(
+        "fp3_cel_shape": FloatProperty(
             name="Shadow shapes",
             description=(
                 "How much the shadow follows the big shapes written by "
@@ -878,14 +884,14 @@ def register_props():
             default=1.0, min=0.0, max=1.0, step=5, precision=2,
             update=_update_preview_mode
         ),
-        "fp_cel_shadow_color": FloatVectorProperty(
+        "fp3_cel_shadow_color": FloatVectorProperty(
             name="Shadow color",
             description="Color multiplied into the shadow side",
             subtype='COLOR', size=3, min=0.0, max=1.0,
             default=(0.62, 0.62, 0.80),
             update=_update_preview_mode
         ),
-        "fp_cel_pale": FloatProperty(
+        "fp3_cel_pale": FloatProperty(
             name="Paleness",
             description=(
                 "How far the material colors are pushed toward white. "
@@ -894,7 +900,7 @@ def register_props():
             default=0.15, min=0.0, max=1.0, step=5, precision=2,
             update=_update_preview_mode
         ),
-        "fp_cel_sky": BoolProperty(
+        "fp3_cel_sky": BoolProperty(
             name="Sky color",
             description=(
                 "Fill the background with a sky color. Off keeps it "
@@ -903,34 +909,34 @@ def register_props():
             default=True,
             update=_update_preview_mode
         ),
-        "fp_cel_sky_color": FloatVectorProperty(
+        "fp3_cel_sky_color": FloatVectorProperty(
             name="Sky",
             description="Background color behind the objects",
             subtype='COLOR', size=3, min=0.0, max=1.0,
             default=(0.6, 0.76, 0.93),
             update=_update_preview_mode
         ),
-        "fp_cel_shadow_line": BoolProperty(
+        "fp3_cel_shadow_line": BoolProperty(
             name="Shadow line",
             description="Draw a colored line along the shadow edge",
             default=False,
             update=_update_preview_mode
         ),
-        "fp_cel_shadow_line_color": FloatVectorProperty(
+        "fp3_cel_shadow_line_color": FloatVectorProperty(
             name="Shadow line color",
             description="Color of the line along the shadow edge",
             subtype='COLOR', size=3, min=0.0, max=1.0,
             default=(0.05, 0.2, 0.8),
             update=_update_preview_mode
         ),
-        "fp_cel_shadow_line_width": FloatProperty(
+        "fp3_cel_shadow_line_width": FloatProperty(
             name="Shadow line width",
             description="Width of the shadow line (px)",
             default=1.0, min=1.0, max=6.0, step=50, precision=1,
             update=_update_preview_mode
         ),
         # v3.0 試作: ライトの当て方(cel_light)
-        "fp_light_mode": EnumProperty(
+        "fp3_light_mode": EnumProperty(
             name="Light from",
             description="Where the cel light (the strongest sun) comes from",
             items=[
@@ -944,7 +950,7 @@ def register_props():
             default='CAMERA',
             update=_update_light
         ),
-        "fp_light_side": EnumProperty(
+        "fp3_light_side": EnumProperty(
             name="Light side",
             description="Which side of the picture the light comes from",
             items=[('LEFT', "Left", "From the left of the picture"),
@@ -952,7 +958,7 @@ def register_props():
             default='LEFT',
             update=_update_light
         ),
-        "fp_light_amount": FloatProperty(
+        "fp3_light_amount": FloatProperty(
             name="Shadow amount",
             description=(
                 "How far the light goes round. 0 = from the camera (almost no shadow), "
@@ -961,14 +967,14 @@ def register_props():
             default=0.3, min=0.0, max=1.0, step=5, precision=2,
             update=_update_light
         ),
-        "fp_light_height": FloatProperty(
+        "fp3_light_height": FloatProperty(
             name="Light height",
             description="How far above the picture the light is",
             subtype='ANGLE',
             default=math.radians(35.0), min=math.radians(-30.0), max=math.radians(85.0),
             update=_update_light
         ),
-        "fp_light_split": BoolProperty(
+        "fp3_light_split": BoolProperty(
             name="Separate background light",
             description=(
                 "Cel-shade only the characters (objects moved by bones), lit and shadowed only by "
@@ -980,7 +986,7 @@ def register_props():
             default=False,
             update=_update_preview_mode
         ),
-        "fp_cel_rim": BoolProperty(
+        "fp3_cel_rim": BoolProperty(
             name="Rim light",
             description=(
                 "Light a band along the outlines on the shadow side, as if lit from behind. "
@@ -989,21 +995,21 @@ def register_props():
             default=False,
             update=_update_preview_mode
         ),
-        "fp_cel_rim_width": FloatProperty(
+        "fp3_cel_rim_width": FloatProperty(
             name="Rim width",
             description="Width of the rim band (px)",
             # 4 では外側の太い輪郭線(2560 幅で 6 px ほど)の内側に細く残るだけだった(anime-girl)
             default=10.0, min=1.0, max=30.0, step=50, precision=1,
             update=_update_preview_mode
         ),
-        "fp_cel_rim_color": FloatVectorProperty(
+        "fp3_cel_rim_color": FloatVectorProperty(
             name="Rim color",
             description="Color multiplied into the lit color on the rim",
             subtype='COLOR', size=3, min=0.0, max=1.0,
             default=(1.0, 1.0, 1.0),
             update=_update_preview_mode
         ),
-        "fp_cel_rim_side": EnumProperty(
+        "fp3_cel_rim_side": EnumProperty(
             name="Rim side",
             description="Which outlines get the rim",
             items=[('AUTO', "Opposite the light", "The outlines on the shadow side"),
@@ -1013,7 +1019,7 @@ def register_props():
             default='AUTO',
             update=_update_preview_mode
         ),
-        "fp_cel_rim_style": EnumProperty(
+        "fp3_cel_rim_style": EnumProperty(
             name="Rim look",
             description="How the rim band is painted",
             items=[('GLOW', "Glow", "A bright highlight: the rim color screened over the lit color"),
@@ -1023,7 +1029,7 @@ def register_props():
             default='LIT',
             update=_update_preview_mode
         ),
-        "fp_cel_shadow_style": EnumProperty(
+        "fp3_cel_shadow_style": EnumProperty(
             name="Shadow colors",
             description="How the shadow color is made from the material color",
             items=[('ANIME', "Anime", "Richer and slightly hue-shifted: warm colors go redder, "
@@ -1032,7 +1038,7 @@ def register_props():
             default='ANIME',
             update=_update_preview_mode
         ),
-        "fp_cel_shadow_warm": FloatVectorProperty(
+        "fp3_cel_shadow_warm": FloatVectorProperty(
             name="Warm shadow color",
             description=(
                 "Shadow color for warm materials such as skin and blond hair (Anime). "
@@ -1042,7 +1048,7 @@ def register_props():
             default=(0.72, 0.56, 0.82),
             update=_update_preview_mode
         ),
-        "fp_cel_shadow_rich": FloatProperty(
+        "fp3_cel_shadow_rich": FloatProperty(
             name="Shadow richness",
             description=(
                 "How much richer the shadow is than the lit color (Anime). "
@@ -1052,7 +1058,7 @@ def register_props():
             default=0.5, min=0.0, max=2.0, step=5, precision=2,
             update=_update_preview_mode
         ),
-        "fp_cel_shadow2": EnumProperty(
+        "fp3_cel_shadow2": EnumProperty(
             name="Second shadow",
             description="A darker shadow inside the shadow",
             # 落ち影と「面が日から背を向けた所」も試したが、アニメの 2 影に近かったのはすき間だけ
@@ -1061,20 +1067,20 @@ def register_props():
             default='NONE',
             update=_update_preview_mode
         ),
-        "fp_cel_shadow2_color": FloatVectorProperty(
+        "fp3_cel_shadow2_color": FloatVectorProperty(
             name="Second shadow color",
             description="Color multiplied into the shadow for the second shadow",
             subtype='COLOR', size=3, min=0.0, max=1.0,
             default=(0.62, 0.58, 0.78),
             update=_update_preview_mode
         ),
-        "fp_cel_shadow2_threshold": FloatProperty(
+        "fp3_cel_shadow2_threshold": FloatProperty(
             name="Second shadow amount",
             description="How much of the shadow becomes the second shadow",
             default=0.5, min=0.0, max=1.0, step=5, precision=2,
             update=_update_preview_mode
         ),
-        "fp_mono_floor": FloatProperty(
+        "fp3_mono_floor": FloatProperty(
             name="Shadow floor",
             description=(
                 "How dark the shadows may get in mono preview. "
@@ -1083,7 +1089,7 @@ def register_props():
             default=0.25, min=0.0, max=0.9, step=5, precision=2,
             update=_update_preview_mode
         ),
-        "fp_white_preview": BoolProperty(
+        "fp3_white_preview": BoolProperty(
             name="White material preview",
             description=(
                 "Temporarily replace all materials with a flat white "
@@ -1094,7 +1100,7 @@ def register_props():
             default=False,
             update=_update_white_preview
         ),
-        "fp_white_keep_glass": BoolProperty(
+        "fp3_white_keep_glass": BoolProperty(
             name="Keep glass transparent",
             description=(
                 "While white preview is on, leave real glass materials "
@@ -1104,7 +1110,7 @@ def register_props():
             default=True,
             update=_update_white_keep_glass
         ),
-        "fp_file_output": BoolProperty(
+        "fp3_file_output": BoolProperty(
             name="File Output",
             description=(
                 "Add a File Output node to the generated compositor tree "
@@ -1114,17 +1120,17 @@ def register_props():
         ),
         # どのパスを書き出すかは個別に選ぶ。影は EEVEE だとノイズが多く
         # 使えないことが多いので既定 OFF、ディフューズ直接光を既定 ON。
-        "fp_fo_line": BoolProperty(
+        "fp3_fo_line": BoolProperty(
             name="Write line pass",
             description="Write the line art to line.png",
             default=True
         ),
-        "fp_fo_color": BoolProperty(
+        "fp3_fo_color": BoolProperty(
             name="Write color pass",
             description="Write the flat color output to color.png",
             default=True
         ),
-        "fp_fo_light": BoolProperty(
+        "fp3_fo_light": BoolProperty(
             name="Write light pass",
             description=(
                 "Write the diffuse direct light pass to light.png. "
@@ -1132,7 +1138,7 @@ def register_props():
             ),
             default=True
         ),
-        "fp_fo_shadow": BoolProperty(
+        "fp3_fo_shadow": BoolProperty(
             name="Write shadow pass",
             description=(
                 "Write the shadow pass to shadow.png. "
@@ -1140,7 +1146,7 @@ def register_props():
             ),
             default=False
         ),
-        "fp_fo_cel_color": BoolProperty(
+        "fp3_fo_cel_color": BoolProperty(
             name="Write cel color",
             description=(
                 "Write flat, pale material colors without shading to "
@@ -1148,7 +1154,7 @@ def register_props():
             ),
             default=False
         ),
-        "fp_fo_cel_shadow": BoolProperty(
+        "fp3_fo_cel_shadow": BoolProperty(
             name="Write cel shadow",
             description=(
                 "Write the two-tone cel shadow to cel_shadow.png: shadow "
@@ -1157,43 +1163,43 @@ def register_props():
             ),
             default=False
         ),
-        "fp_file_output_path": bpy.props.StringProperty(
+        "fp3_file_output_path": bpy.props.StringProperty(
             name="File Output path",
             description="Base path for the File Output node",
             default="//render/",
             subtype='DIR_PATH'
         ),
-        "fp_include_antialiasing": BoolProperty(
+        "fp3_include_antialiasing": BoolProperty(
             name="Include Anti-Aliasing Node",
-            description="Insert Anti-Aliasing node before Composite",
-            default=True,       # v2.9.2: STEP0(精密)に合わせる(fp_sharp_auto を参照)
+            description="Insert Anti-Aliasing node before Composite (F12 only; FPR has its own anti-aliasing)",
+            default=True,       # v2.9.2: STEP0(精密)に合わせる(fp3_sharp_auto を参照)
         ),
-        "fp_gen_color": BoolProperty(
+        "fp3_gen_color": BoolProperty(
             name="generator color",
             description="AOV Generator Color",
             default=False
         ),
-        "fp_mask_color": BoolProperty(
+        "fp3_mask_color": BoolProperty(
             name="mask color",
             description="AOV Mask Color(White erases lines)",
             default=False
         ),
-        "fp_line_color": BoolProperty(
+        "fp3_line_color": BoolProperty(
             name="line color",
             description="AOV Line Color",
             default=False
         ),
-        "fp_mat_color": BoolProperty(
+        "fp3_mat_color": BoolProperty(
             name="material color",
             description="AOV Material Boundary Color",
             default=False
         ),
-        "fp_bone_color": BoolProperty(
+        "fp3_bone_color": BoolProperty(
             name="bone color",
             description="AOV Bone Color",
             default=False
         ),
-        "fp_color_noise_scale": FloatProperty(
+        "fp3_color_noise_scale": FloatProperty(
             name="Color noise scale",
             description="Increasing the scale scatters island colors more randomly.",
             default=1.0,
@@ -1203,7 +1209,7 @@ def register_props():
             precision=2,
             subtype='FACTOR'
         ),
-        "fp_min_neighbor_color_distance": FloatProperty(
+        "fp3_min_neighbor_color_distance": FloatProperty(
             name="Min color distance",
             description="Minimum RGB distance between neighboring islands (0–1.732). Lower values allow similar colors.",
             default=0.5,
@@ -1212,14 +1218,14 @@ def register_props():
             step=0.01,
             precision=2
         ),
-        "fp_max_color_retries": IntProperty(
+        "fp3_max_color_retries": IntProperty(
             name="Max color retries",
             description="How many times to retry when a color already exists",
             default=30,
             min=1,
             max=200
         ),
-        "fp_use_random_seed": BoolProperty(
+        "fp3_use_random_seed": BoolProperty(
             name="Random seed each run",
             description=(
                 "Generate a new random seed every run. "
@@ -1227,7 +1233,7 @@ def register_props():
             ),
             default=True
         ),
-        "fp_color_seed": IntProperty(
+        "fp3_color_seed": IntProperty(
             name="Color seed",
             description=(
                 "Seed for island color generation. "
@@ -1237,7 +1243,7 @@ def register_props():
             min=0,
             max=2147483647
         ),
-        "fp_bone_grouping_mode": EnumProperty(
+        "fp3_bone_grouping_mode": EnumProperty(
             name=t("Bone color grouping"),
             description=t("How to group bone names when coloring bone_color"),
             items=[
@@ -1247,7 +1253,7 @@ def register_props():
             ],
             default='basename',
         ),
-        "fp_part_tint": BoolProperty(
+        "fp3_part_tint": BoolProperty(
             name="Part tint (mecha color)",
             description=(
                 "Give touching parts (objects) different brightness bands "
@@ -1257,7 +1263,7 @@ def register_props():
             ),
             default=True
         ),
-        "fp_bone_hard_names": bpy.props.StringProperty(
+        "fp3_bone_hard_names": bpy.props.StringProperty(
             name="Hard boundary bones",
             description=(
                 "Comma-separated bone names whose region boundary should be "
@@ -1266,7 +1272,7 @@ def register_props():
             ),
             default=""
         ),
-        "fp_half_color": FloatVectorProperty(
+        "fp3_half_color": FloatVectorProperty(
             name="Half mask color",
             description="Color used by Half Fill",
             subtype='COLOR',
@@ -1287,8 +1293,8 @@ def register_props():
     # 手描き系の仕上がりでの塗り方(オブジェクト単位)。自動はリグの付き方で
     # 見分ける(vertex_color.paint_as)。リグ付きロボットをメカに、リグ無しの
     # 人をキャラにしたいときに上書きする
-    if not hasattr(bpy.types.Object, "fp_paint_as"):
-        bpy.types.Object.fp_paint_as = EnumProperty(
+    if not hasattr(bpy.types.Object, "fp3_paint_as"):
+        bpy.types.Object.fp3_paint_as = EnumProperty(
             name="Paint as",
             description=(
                 "How STEP1 paints this object in the hand-drawn finishes "
@@ -1309,8 +1315,8 @@ def register_props():
         )
 
     # 物ごとの線の太さ(v2.9)。1 以外の物があるときだけ合成にノードを挿す(line_scale)
-    if not hasattr(bpy.types.Object, "fp_line_scale"):
-        bpy.types.Object.fp_line_scale = FloatProperty(
+    if not hasattr(bpy.types.Object, "fp3_line_scale"):
+        bpy.types.Object.fp3_line_scale = FloatProperty(
             name="Line width",
             description=(
                 "Line width for this object. 1 = as is, 2 = thicker, "
@@ -1320,50 +1326,50 @@ def register_props():
             update=_update_line_scale
         )
 
-    # v4.0: カメラ一括レンダー(STEP5)の fp_cam_render は外した。書き出しは FPR
+    # v4.0: カメラ一括レンダー(STEP5)の fp3_cam_render は外した。書き出しは FPR
 
 def unregister_props():
     """プロパティを解除する関数"""
     scene = bpy.types.Scene
     props_to_clear = [
-        "fp_sharp_edges", "fp_sharp_auto", "fp_auto_split_floor",
-        "fp_seam_boundaries",
-        "fp_min_island_area_pct", "fp_sharp_clear",
-        "fp_ridge_amount", "fp_ridge_radius",
-        "fp_color_type", "fp_mat_count",
-        "fp_gen_color", "fp_mask_color", "fp_line_color",
-        "fp_mat_color", "fp_bone_color", "fp_enable_compositor_view",
-        "fp_include_antialiasing", "fp_line_sensitivity",
-        "fp_line_weight", "fp_lw_strength", "fp_lw_density",
-        "fp_lw_far", "fp_lw_far_sens", "fp_lw_far_fade", "fp_lw_far_start", "fp_lw_far_end",
-        "fp_lw_dense", "fp_lw_stripe_fade", "fp_lw_far_amount", "fp_lw_relief",
-        "fp_foliage_clumps", "fp_far_lod_px", "fp_gap_fill", "fp_lw_ink", "fp_lw_soften",
-        "fp_fine_lines", "fp_lw_e1", "fp_lw_e2", "fp_lw_e3", "fp_lw_e4",
-        "fp_far_relief", "fp_far_relief_radius", "fp_far_relief_threshold",
-        "fp_ch_mecha", "fp_ch_depth", "fp_ch_bone", "fp_ch_gen", "fp_ch_mat", "fp_ch_inner", "fp_leaf_clump",
-        "fp_file_output", "fp_file_output_path",
-        "fp_fo_line", "fp_fo_color", "fp_fo_light", "fp_fo_shadow",
-        "fp_fo_cel_color", "fp_fo_cel_shadow",
-        "fp_white_preview", "fp_preview_mode", "fp_mono_floor",
-        "fp_cel_threshold", "fp_cel_softness", "fp_cel_cast_smooth", "fp_cel_face", "fp_cel_shape", "fp_cel_shadow_color", "fp_cel_pale",
-        "fp_cel_sky", "fp_cel_sky_color", "fp_cel_shadow_line",
-        "fp_cel_shadow_line_color", "fp_cel_shadow_line_width",
-        "fp_light_mode", "fp_light_side", "fp_light_amount", "fp_light_height",
-        "fp_light_split",
-        "fp_cel_rim", "fp_cel_rim_width", "fp_cel_rim_color", "fp_cel_rim_side",
-        "fp_cel_rim_style", "fp_cel_shadow_style", "fp_cel_shadow_rich", "fp_cel_shadow_warm",
-        "fp_cel_shadow2", "fp_cel_shadow2_color", "fp_cel_shadow2_threshold",
-        "fp_white_keep_glass", "fp_supersample",
-        "fp_auto_sharp", "fp_auto_seam", "fp_auto_merge", "fp_auto_part_tint",
-        "fp_auto_bone", "fp_auto_aa", "fp_auto_hashed", "fp_auto_overlays", "fp_auto_figures", "fp_auto_mecha", "fp_auto_weld", "fp_auto_shells", "fp_auto_file_output",
-        "fp_auto_detect_aov", "fp_auto_supersample", "fp_auto_white_preview",
-        "fp_auto_style",
-        "fp_color_noise_scale", "fp_min_neighbor_color_distance",
-        "fp_max_color_retries",
-        "fp_use_random_seed", "fp_color_seed",
-        "fp_bone_grouping_mode", "fp_bone_hard_names", "fp_part_tint",
-        "fp_node_type",
-        "fp_half_color"
+        "fp3_sharp_edges", "fp3_sharp_auto", "fp3_auto_split_floor",
+        "fp3_seam_boundaries",
+        "fp3_min_island_area_pct", "fp3_sharp_clear",
+        "fp3_ridge_amount", "fp3_ridge_radius",
+        "fp3_color_type", "fp3_mat_count",
+        "fp3_gen_color", "fp3_mask_color", "fp3_line_color",
+        "fp3_mat_color", "fp3_bone_color", "fp3_enable_compositor_view",
+        "fp3_include_antialiasing", "fp3_line_sensitivity",
+        "fp3_line_weight", "fp3_lw_strength", "fp3_lw_density",
+        "fp3_lw_far", "fp3_lw_far_sens", "fp3_lw_far_fade", "fp3_lw_far_start", "fp3_lw_far_end",
+        "fp3_lw_dense", "fp3_lw_stripe_fade", "fp3_lw_far_amount", "fp3_lw_relief",
+        "fp3_foliage_clumps", "fp3_far_lod_px", "fp3_gap_fill", "fp3_lw_ink", "fp3_lw_soften",
+        "fp3_fine_lines", "fp3_lw_e1", "fp3_lw_e2", "fp3_lw_e3", "fp3_lw_e4",
+        "fp3_far_relief", "fp3_far_relief_radius", "fp3_far_relief_threshold",
+        "fp3_ch_mecha", "fp3_ch_depth", "fp3_ch_bone", "fp3_ch_gen", "fp3_ch_mat", "fp3_ch_inner", "fp3_leaf_clump",
+        "fp3_file_output", "fp3_file_output_path",
+        "fp3_fo_line", "fp3_fo_color", "fp3_fo_light", "fp3_fo_shadow",
+        "fp3_fo_cel_color", "fp3_fo_cel_shadow",
+        "fp3_white_preview", "fp3_preview_mode", "fp3_mono_floor",
+        "fp3_cel_threshold", "fp3_cel_softness", "fp3_cel_cast_smooth", "fp3_cel_face", "fp3_cel_shape", "fp3_cel_shadow_color", "fp3_cel_pale",
+        "fp3_cel_sky", "fp3_cel_sky_color", "fp3_cel_shadow_line",
+        "fp3_cel_shadow_line_color", "fp3_cel_shadow_line_width",
+        "fp3_light_mode", "fp3_light_side", "fp3_light_amount", "fp3_light_height",
+        "fp3_light_split",
+        "fp3_cel_rim", "fp3_cel_rim_width", "fp3_cel_rim_color", "fp3_cel_rim_side",
+        "fp3_cel_rim_style", "fp3_cel_shadow_style", "fp3_cel_shadow_rich", "fp3_cel_shadow_warm",
+        "fp3_cel_shadow2", "fp3_cel_shadow2_color", "fp3_cel_shadow2_threshold",
+        "fp3_white_keep_glass", "fp3_supersample",
+        "fp3_auto_sharp", "fp3_auto_seam", "fp3_auto_merge", "fp3_auto_part_tint",
+        "fp3_auto_bone", "fp3_auto_aa", "fp3_auto_hashed", "fp3_auto_overlays", "fp3_auto_figures", "fp3_auto_mecha", "fp3_auto_weld", "fp3_auto_shells", "fp3_auto_file_output",
+        "fp3_auto_detect_aov", "fp3_auto_supersample", "fp3_auto_white_preview",
+        "fp3_auto_style",
+        "fp3_color_noise_scale", "fp3_min_neighbor_color_distance",
+        "fp3_max_color_retries",
+        "fp3_use_random_seed", "fp3_color_seed",
+        "fp3_bone_grouping_mode", "fp3_bone_hard_names", "fp3_part_tint",
+        "fp3_node_type",
+        "fp3_half_color"
     ]
     
     for prop_name in props_to_clear:
@@ -1376,9 +1382,66 @@ def unregister_props():
         else:
             logger.info(f"Property does not exist: {prop_name}")
 
-    for prop_name in ("fp_cam_render", "fp_paint_as", "fp_line_scale"):
+    for prop_name in ("fp3_cam_render", "fp3_paint_as", "fp3_line_scale"):
         if hasattr(bpy.types.Object, prop_name):
             try:
                 delattr(bpy.types.Object, prop_name)
             except AttributeError:
                 logger.exception(f"Failed to clear property: {prop_name}")
+
+
+# ---------------------------------------------------------------- FreePencil2 の .blend を開いたとき
+# FreePencil 3 は FreePencil2 と同時に有効にできるよう、設定の名前を fp3_* にした。FreePencil2(と
+# FreePencil 3 の開発版)で保存した .blend では、値は fp_* の名前で残っている。開いたときに、
+# まだ fp3_* が無い物だけ写す(元の fp_* は消さない。FreePencil2 で開き直してもそのまま使える)。
+OLD_PREFIX, NEW_PREFIX = "fp_", "fp3_"
+# 設定ではないが、場面に直に書く目印
+_RAW_KEYS = {"fp3_rig_coarse"}
+
+
+def _renamed(rna_type) -> set:
+    return {p.identifier for p in rna_type.bl_rna.properties
+            if p.identifier.startswith(NEW_PREFIX)} | _RAW_KEYS
+
+
+def _stores(ids, create=False):
+    """値の置き場。5.x は bpy.props の値が system properties に、scene["..."] で書いた目印は ID 自身に入る。"""
+    out = [ids]
+    get = getattr(ids, "bl_system_properties_get", None)
+    if get is not None:
+        sp = get(do_create=create)
+        if sp is not None:
+            out.append(sp)
+    return out
+
+
+def migrate_from_fp2(ids, names: set) -> list:
+    """ids(場面・物)の fp_* の値を、まだ無い fp3_* へ写す。写した名前を返す。
+    読んだ置き場と同じ置き場に書く(enum は整数のまま写るので、並びが同じなら合う)。"""
+    stores = _stores(ids)
+    done = []
+    for st in stores:
+        for key in list(st.keys()):
+            if not key.startswith(OLD_PREFIX):
+                continue
+            new = NEW_PREFIX + key[len(OLD_PREFIX):]
+            if new not in names or any(new in s.keys() for s in stores):
+                continue
+            v = st[key]
+            st[new] = v.to_dict() if hasattr(v, "to_dict") else v
+            done.append(new)
+    return done
+
+
+@persistent
+def migrate_from_fp2_on_load(_dummy=None):
+    try:
+        sc_names = _renamed(bpy.types.Scene)
+        ob_names = _renamed(bpy.types.Object)
+        for sc in bpy.data.scenes:
+            migrate_from_fp2(sc, sc_names)
+        for ob in bpy.data.objects:
+            if ob.library is None:
+                migrate_from_fp2(ob, ob_names)
+    except Exception:          # noqa: BLE001  開くのは止めない
+        logger.exception("migrate from FreePencil2")
