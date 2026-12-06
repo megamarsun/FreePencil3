@@ -1,7 +1,8 @@
 name: Binary check
 
 # 配布物やレンダー結果をリポジトリに入れない。v2.5.0 の公開時に画像が
-# 混入した前科があるため、CI で止める。
+# 混入した前科があるため、CI で止める。GitHub に置くのはコードだけ:
+# ZIP も FPR の exe・コンパイル済みシェーダー(.cso)・SMAA の表(.bin)も置かない。
 
 on:
   push:
@@ -15,7 +16,7 @@ jobs:
       - name: 追跡下にバイナリが無いことを確認する
         run: |
           set -eu
-          hits=$(git ls-files | grep -E '\.(pyc|zip|blend|blend1|mp4)$' || true)
+          hits=$(git ls-files | grep -E '\.(pyc|zip|7z|blend|blend1|mp4|exe|dll|pdb|cso|bin)$' || true)
           if [ -n "$hits" ]; then
             echo "追跡してはいけないファイル:" >&2
             echo "$hits" >&2

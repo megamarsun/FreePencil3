@@ -88,7 +88,10 @@ FPR の実測（アリシア、1080×1920・240 コマ。パネルのボタン�
 FreePencil2 の設定の値を FreePencil 3 の設定へ写します（元の値は残すので、FreePencil2 でもそのまま開けます）。
 ただし、1 つの場面に両方のセットアップを掛けるのは避けてください（頂点の塗り・AOV・ノードグループの名前は共通です）。
 
-配布用の zip は Blender の CLI で作れます。
+**GitHub に置いているのはコードだけです。** ZIP も、FPR のビルド物（`fpr_render.exe`・コンパイル済みの
+シェーダー `fpr/shaders/*.cso`・SMAA の表 `fpr/data/*.bin`）も置いていません。すぐ使える ZIP（FPR 入り）は note で配ります。
+
+自分で組むときは、Blender の CLI で zip を作れます。
 
 ```bash
 blender --command extension build --source-dir . --output-dir dist
@@ -96,7 +99,8 @@ blender --command extension build --source-dir . --output-dir dist
 
 生成された `dist/freepencil3-*.zip` を、Blender の
 **編集 → プリファレンス → アドオン → ▼ → ディスクからインストール**
-で導入してください。
+で導入してください。FPR のビルド物を `fpr/` に置かずに作った zip では、Blender 側の機能は動きますが、
+「仕上げ: FPR で書き出す」は「fpr_render.exe が無い」と出て使えません。
 
 ## このリポジトリと note について
 
@@ -107,6 +111,7 @@ blender --command extension build --source-dir . --output-dir dist
 |---|---|---|
 | ソースコード | **あり**（タグで全バージョン） | あり（zip の中身が .py） |
 | すぐ使える zip | **置いていない**（自分でビルド） | **同梱** |
+| FPR の exe・シェーダー | **置いていない**（コードだけ） | **ZIP に同梱** |
 | 過去バージョンの zip | **置いていない** | **あり** |
 | 日本語マニュアル | なし | **あり** |
 | サポート | なし | **初回記事の購入者向け** |
@@ -129,7 +134,7 @@ FreePencil2 の記事: https://note.com/megamarsun/n/nddacd81c6eae
 - アドオン本体はリポジトリ直下
 - `external_resources/` — ノードグループの生成スクリプト（4.x 用と 5.x 用）
 - `locale/` — 翻訳ファイル
-- `fpr_bridge.py` / `fpr/` — FPR とのつなぎと、同梱の FPR（exe・シェーダー・変換器。Windows 専用）
+- `fpr_bridge.py` / `fpr/` — FPR とのつなぎと、FPR の変換器・布の道具（Windows 専用）。exe・シェーダー・SMAA の表は git に入れず、配布 ZIP を作るときに `fpr/` に置く
 - `dev/` — 開発用の評価パイプラインと回帰テスト（アドオンの動作には不要）
 
 ## ライセンス

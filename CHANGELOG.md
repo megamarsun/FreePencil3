@@ -50,6 +50,8 @@ v3.x のファイルを開くと切に戻す)。中核(塗り分け・ノード�
   - Windows 以外ではボタンを出さず、理由だけ出す
 - **FPR を同梱**(`fpr/`): FPR master 7219bfd の `fpr_render.exe`(539 KB)・コンパイル済みシェーダー 50 個・SMAA の表・
   変換器・布の表を作る道具。ZIP は 965 KB
+- **GitHub にはコードだけを置く**: FPR の exe・コンパイル済みシェーダー・SMAA の表は git から外し(`.gitignore`)、
+  配布 ZIP を作るときに `fpr/` に入れる。ZIP は GitHub(リポジトリ・Release)では配らない。CI でも exe・.cso・.bin・zip を止める
 - **AI の窓口**: `fpr(action, **つまみ)`(export / still / mp4 / play)、ボタンごとの指示、WORKFLOW の 7 番
 ### Verified
 - FPR を足した時点(v3.1.0 として作った 96398e5)で、見え方の監査(4.5.2・5.2.0)が基準と同じ絵。テスト 126 本が 5 版で通る

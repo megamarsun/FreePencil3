@@ -36,5 +36,12 @@ old_ver/
 # 使い方マニュアルは有料note/配布ZIPでのみ提供する
 MANUAL_ja.md
 
+# GitHub に置くのはコードだけ。ZIP と FPR のビルド物(exe・コンパイル済みシェーダー・
+# SMAA の表)は追跡しない。手元の fpr/ に置けば配布 ZIP を作るときにだけ入る
+*.zip
+fpr/*.exe
+fpr/shaders/*.cso
+fpr/data/*.bin
+
 # 生成物の置き忘れ(過去に out_turn がここへ出た)
 dev/batch/dev/
