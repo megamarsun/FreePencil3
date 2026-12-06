@@ -449,7 +449,9 @@ class FP_PT_FPR(bpy.types.Panel):
             return
         s = sc.fp_fpr
         layout.label(text=_t("The final picture is drawn by FPR"), icon="INFO")
-        layout.prop(s, "out_dir")
+        # 既定の幅だと欄の名前が切れるので、名前は上の行に出す
+        layout.label(text=_t("FPR output folder"))
+        layout.prop(s, "out_dir", text="")
         col = layout.column(align=True)
         col.scale_y = 1.3
         col.operator(FP_OT_FPR_EXPORT.bl_idname, text=_t("Export", "FPR"), icon="EXPORT")

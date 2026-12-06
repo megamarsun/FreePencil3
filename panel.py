@@ -317,7 +317,7 @@ class FP_PT_Step3Options(bpy.types.Panel):
             # 2倍で出ることを先に言っておく。黙っていると「指定と違う
             # 大きさで出る」と受け取られる。F12 で撮るのはおまけ(絵は FPR)
             info = col.column(align=True)
-            info.label(text=t("When shooting with F12 (extra): renders at 2x."), icon="INFO")
+            info.label(text=t("F12 (extra) renders at 2x."), icon="INFO")
         col.prop(scene, "fp_line_sensitivity", text=t("Line sensitivity"))
 
         box = layout.box()

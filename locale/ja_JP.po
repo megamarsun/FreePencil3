@@ -811,8 +811,8 @@ msgid "Applied by STEP0 (STEP1):"
 msgstr "STEP0(STEP1)で反映:"
 
 msgctxt "*"
-msgid "When shooting with F12 (extra): renders at 2x."
-msgstr "F12 で撮るとき（おまけ）: 2倍の大きさで出ます。"
+msgid "F12 (extra) renders at 2x."
+msgstr "F12（おまけ）は2倍で出ます。"
 
 msgctxt "*"
 msgid "STEP5 writes the final size."
