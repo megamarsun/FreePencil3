@@ -60,7 +60,7 @@ def main():
     bpy.ops.freepencil.measure_line_weight()
     say(f"奥の距離 {sc.fp_lw_far_start:.1f} .. {sc.fp_lw_far_end:.1f}  "
         f"しきい値 {[round(getattr(sc, f'fp_lw_e{i}'), 4) for i in range(1, 5)]}")
-    from freepencil2 import compat, line_weight
+    from freepencil3 import compat, line_weight
     for far, sens, fade in SETS:
         sc.fp_lw_far = far
         sc.fp_lw_far_sens = sens

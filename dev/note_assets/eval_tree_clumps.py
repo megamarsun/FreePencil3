@@ -69,7 +69,7 @@ def leaf_parts(obj):
     パーツで見ると何も変わらない(実測)。隣り合う島は必ず違う色なので、
     「同じ色で辺を共有する面」をたどれば STEP1 の島がそのまま戻る。
     """
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
     me = obj.data
     nv, ne, nf, nl = len(me.vertices), len(me.edges), len(me.polygons), len(me.loops)
     if nv == 0 or ne == 0 or nf == 0:
@@ -131,7 +131,7 @@ def kmeans(pts, k, seed, iters=25):
 
 def clump_colors(obj, k, seed=42):
     """葉パーツを k 房に分けて房ごとに1色を mecha_color に書く。戻り値は葉パーツ数。"""
-    from freepencil2 import utils
+    from freepencil3 import utils
     got = leaf_parts(obj)
     if got is None:
         return 0
@@ -209,7 +209,7 @@ def gap_fill(sc, px):
     に置き換える。px より狭い穴だけ埋まり、外側の輪郭は動かない
     (閉じ = 膨張してから収縮)。px=0 で元に戻す。
     """
-    from freepencil2 import compat, line_weight
+    from freepencil3 import compat, line_weight
     tree = compat.get_compositor_tree(sc)
     for n in [n for n in tree.nodes if n.label == GAP_LABEL]:
         tree.nodes.remove(n)

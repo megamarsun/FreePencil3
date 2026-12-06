@@ -146,7 +146,7 @@ def main():
         cam.rotation_euler = (math.radians(90), 0, math.atan2(-40.0, 300.0))
         shot(sc, f"facades_{style.lower()}_far_zoom")
     import addon_utils  # noqa: F401
-    mod = sys.modules.get(next((m for m in sys.modules if m.endswith("freepencil2")), ""), None)
+    mod = sys.modules.get(next((m for m in sys.modules if m.endswith("freepencil3")), ""), None)
     log["_meta"] = {"blender": bpy.app.version_string,
                     "addon": ".".join(map(str, getattr(mod, "ADDON_VERSION", ()))) if mod else "?"}
     (OUT / "log.json").write_text(json.dumps(log, ensure_ascii=False, indent=1), encoding="utf-8")

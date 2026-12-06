@@ -50,7 +50,7 @@ def load_exr(p):
 
 def main():
     fp_batch.install_addon()
-    from freepencil2 import compat, line_weight
+    from freepencil3 import compat, line_weight
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.mesh.primitive_monkey_add()
     o = bpy.context.object

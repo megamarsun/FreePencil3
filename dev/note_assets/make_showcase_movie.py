@@ -524,7 +524,7 @@ def add_camera(info):
 
 def main():
     fp_batch.install_addon()
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     models = {m["name"]: m for m in scan_models.scan(scan_models.DEFAULT_ROOT)
               }
     info = build(models)

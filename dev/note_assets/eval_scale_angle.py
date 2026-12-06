@@ -106,7 +106,7 @@ def rounds_for_radius(me, topo, radius_frac):
 
 
 def paint(o, label, n_islands, seed_int=42):
-    from freepencil2 import utils, mesh_islands
+    from freepencil3 import utils, mesh_islands
     me = o.data
     nf = len(me.polygons)
     topo = mesh_islands.MeshTopology(me)
@@ -170,7 +170,7 @@ def fit(o):
 
 
 def one(tag, make, applied, tol, key):
-    from freepencil2 import mesh_islands, fp_core
+    from freepencil3 import mesh_islands, fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     o = make()

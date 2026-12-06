@@ -133,7 +133,7 @@ if "model" in MODES:
     sc.render.use_compositing = False
     shoot("model")
     sc.render.use_compositing = True
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 for o in sc.objects:
     o.select_set(o.type == "MESH" and o is not floor and not o.hide_render)
 bpy.context.view_layer.objects.active = vis[0]

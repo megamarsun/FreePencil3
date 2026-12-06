@@ -139,7 +139,7 @@ def paint_normal_rgb(obj):
 
 
 def paint_normal_quant(obj, k, seed_int=42):
-    from freepencil2 import utils
+    from freepencil3 import utils
     n = corner_normals(obj.data)
     dirs = fib_dirs(k)
     bucket = np.argmax(n @ dirs.T, axis=1)
@@ -201,7 +201,7 @@ def render_vc(sc, o, png):
 
 
 def one(tag, make, mode):
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
     o = make()

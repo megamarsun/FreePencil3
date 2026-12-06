@@ -27,8 +27,8 @@ import bpy        # noqa: E402
 import fp_batch   # noqa: E402
 
 fp_batch.install_addon()
-ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
-cel_light = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.cel_light"))
+ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
+cel_light = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.cel_light"))
 SUN = float(arg("--sun", "0"))
 GRAY = [g for g in (arg("--gray") or "").split(",") if g]
 OUT.mkdir(parents=True, exist_ok=True)

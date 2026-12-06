@@ -62,7 +62,7 @@ def tick():
             return 1.5
         log(f"after:  type={shading.type} "
             f"use_compositor={shading.use_compositor}")
-        from freepencil2 import compat
+        from freepencil3 import compat
         log(f"flag HAS_AOV_IN_VIEWPORT_COMPOSITOR="
             f"{compat.HAS_AOV_IN_VIEWPORT_COMPOSITOR}")
         expected = "RENDERED" if compat.HAS_AOV_IN_VIEWPORT_COMPOSITOR else "SOLID"

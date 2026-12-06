@@ -2,7 +2,7 @@
 
   blender --enable-event-simulate --window-maximized <girl_clean.blend> --python gui_girl_demo.py -- <out_dir>
 
-手直しは AI の窓口(freepencil2.ai)で行う。直す所は、人が四角で囲むように画面に描いてから直す。
+手直しは AI の窓口(freepencil3.ai)で行う。直す所は、人が四角で囲むように画面に描いてから直す。
 画面の下に字幕を出す。撮った絵(frames/*.png)と時刻(frames.json)を残し、動画は別のスクリプトで組む。
 """
 import json
@@ -28,7 +28,7 @@ S = {"beat": 0, "t_beat": None, "caption": "", "sub": "", "rect": None, "rect_p"
 
 
 def fp():
-    return next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+    return next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 
 
 def win():

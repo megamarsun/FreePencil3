@@ -16,7 +16,7 @@
 AI から使うとき(Blender の Python。MCP の execute_blender_code など):
     import bpy
     bpy.ops.freepencil.ai_guide()              # 進め方と次の一手がコンソールに出る
-    import sys; fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+    import sys; fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
     print(fp.guide())
 どの関数も dict を返し、同じ内容を "[FreePencil AI]" で始まる行でコンソールにも出す。
 """
@@ -193,7 +193,7 @@ def guide() -> dict:
         nxt.append("良ければ fpr('export') → fpr('mp4') で動画にする(仕上げは FPR)")
     return _emit("guide", {"state": st, "warnings": warnings, "next": nxt,
                            "look_for": WORKFLOW,
-                           "done": "使い方: fp = sys.modules で末尾が freepencil2.ai のモジュール。"
+                           "done": "使い方: fp = sys.modules で末尾が freepencil3.ai のモジュール。"
                                    "関数は guide/state/auto/render/erase_lines/fade_lines/add_lines/"
                                    "merge/weld/mouth_line/texture_lines/soft_overlays/clip_alpha/shells/crisp/line_width/"
                                    "preview/cel/fpr/undo/remove/last"})
@@ -1831,7 +1831,7 @@ class FP_OT_AI_GUIDE(bpy.types.Operator):
         text = "\n".join([
             "FreePencil (Blender add-on) AI guide",
             "Run in Blender Python:  import sys; fp = next(m for n, m in sys.modules.items() "
-            "if n.endswith('freepencil2.ai'))",
+            "if n.endswith('freepencil3.ai'))",
             "Then follow:  print(fp.guide())",
             json.dumps(info, ensure_ascii=False, indent=1),
         ])

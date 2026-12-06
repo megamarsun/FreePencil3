@@ -26,7 +26,7 @@ arg = lambda n, d=None: ARGV[ARGV.index(n) + 1] if n in ARGV else d
 PHASE = arg("--phase")
 OUT = Path(arg("--out")).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
-MODULE = "bl_ext.user_default.freepencil2"
+MODULE = "bl_ext.user_default.freepencil3"
 
 import bpy  # noqa: E402
 

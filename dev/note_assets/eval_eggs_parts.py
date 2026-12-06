@@ -49,7 +49,7 @@ def say(m):
 
 
 def patch():
-    from freepencil2 import utils
+    from freepencil3 import utils
     real = utils.choose_auto_threshold
 
     def probe(angles, has_armature=False, many_parts=False,

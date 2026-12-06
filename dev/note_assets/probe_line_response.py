@@ -76,7 +76,7 @@ def row_sat(t):
 
 def row_palette(t):
     """実際に使われているパレットの色を順に並べる。"""
-    from freepencil2 import utils
+    from freepencil3 import utils
     pal, _d, _l = utils.build_palette(COLS, 42)
     i = min(COLS - 1, int(round(t * (COLS - 1))))
     return tuple(pal[i])
@@ -125,7 +125,7 @@ def sweep_sat(n, lo=0.01, hi=0.60):
 
 def seq_palette(n):
     """パレットをクラス番号順に並べる(=隣接に割り当てられる順)。"""
-    from freepencil2 import utils
+    from freepencil3 import utils
     pal, _d, _l = utils.build_palette(n, 42)
     return [tuple(c) for c in pal], None
 
@@ -136,7 +136,7 @@ def seq_palette_shuffled(n):
     彩色は「隣は違うクラス」しか保証しない。離れたクラス同士が画面で
     隣り合ったとき線が出るかを見る。
     """
-    from freepencil2 import utils
+    from freepencil3 import utils
     pal, _d, _l = utils.build_palette(n, 42)
     order = [(i * 5 + 2) % n for i in range(n)]
     return [tuple(pal[i]) for i in order], None
@@ -255,7 +255,7 @@ def render_vc(scene, png):
 
 def main():
     fp_batch.install_addon()
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     vl = bpy.context.view_layer

@@ -26,7 +26,7 @@ import bpy        # noqa: E402
 import fp_batch   # noqa: E402
 
 fp_batch.install_addon()
-mod = lambda s: next(m for n, m in sys.modules.items() if n.endswith("freepencil2." + s))   # noqa: E731
+mod = lambda s: next(m for n, m in sys.modules.items() if n.endswith("freepencil3." + s))   # noqa: E731
 ai, cel_light, cel_shade, shade_normal, light_split = (mod(s) for s in
                                                        ("ai", "cel_light", "cel_shade", "shade_normal", "light_split"))
 OUT.mkdir(parents=True, exist_ok=True)

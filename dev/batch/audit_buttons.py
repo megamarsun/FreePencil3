@@ -47,7 +47,7 @@ MSGS: list[str] = []
 
 
 def _hook_messages():
-    root = next(n for n in sys.modules if n.endswith("freepencil2")
+    root = next(n for n in sys.modules if n.endswith("freepencil3")
                 and hasattr(sys.modules[n], "bl_info"))
     ut = sys.modules[root + ".utils"]
     orig = ut.show_message_box

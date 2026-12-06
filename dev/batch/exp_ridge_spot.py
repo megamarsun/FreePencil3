@@ -20,8 +20,8 @@ sys.path.insert(0, str(HERE))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.mesh_islands"))
-vc = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.vertex_color"))
+mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.mesh_islands"))
+vc = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.vertex_color"))
 T = float(os.environ.get("SPOT_T", "0.06"))
 PX = float(os.environ.get("SPOT_PX", "12"))
 SMALL = float(os.environ.get("SPOT_SMALL", "0.003"))

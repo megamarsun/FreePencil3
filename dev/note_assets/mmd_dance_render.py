@@ -34,7 +34,7 @@ if arg("--res"):
 f0, f1 = sc.frame_start, sc.frame_end
 if arg("--frames"):
     f0, f1 = (int(x) for x in arg("--frames").split("-"))
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 meshes = [o for o in sc.objects if o.type == "MESH" and not o.hide_render and len(o.data.polygons)]
 pairs = [(o, next(c for c in CH.CHARS.values() if c["mesh"] in o.name)) for o in meshes]
 

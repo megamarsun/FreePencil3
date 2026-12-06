@@ -126,7 +126,7 @@ def measure(path):
 
 
 def lw_nodes(sc):
-    from freepencil2 import compat, line_weight
+    from freepencil3 import compat, line_weight
     tree = compat.get_compositor_tree(sc)
     if tree is None:
         return 0

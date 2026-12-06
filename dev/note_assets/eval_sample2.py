@@ -47,7 +47,7 @@ def say(m):
 
 def survey():
     """シーンの実態を測る。自動がどの枝で角度を決めたかまで出す。"""
-    from freepencil2 import mesh_islands, utils
+    from freepencil3 import mesh_islands, utils
     rows = []
     for o in [x for x in bpy.context.scene.objects if x.type == 'MESH']:
         me = o.data

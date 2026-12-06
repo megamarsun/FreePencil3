@@ -36,7 +36,7 @@ TOP = int(ARGV[ARGV.index("--top") + 1]) if "--top" in ARGV else 18
 
 bpy.ops.wm.read_homefile(use_empty=True)
 fp_batch.install_addon()
-from freepencil2 import vertex_color  # noqa: E402
+from freepencil3 import vertex_color  # noqa: E402
 
 preset = json.loads((HERE.parent / "batch" / "presets.json").read_text(
     encoding="utf-8"))["auto"]        # STEP0 の実挙動に近い方を使う

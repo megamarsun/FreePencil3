@@ -32,7 +32,7 @@ SCHEME = ARGV[ARGV.index("--scheme") + 1] if "--scheme" in ARGV else "new"
 
 bpy.ops.wm.read_homefile(use_empty=True)
 fp_batch.install_addon()
-from freepencil2 import utils  # noqa: E402
+from freepencil3 import utils  # noqa: E402
 
 if SCHEME == "old":
     # v2.5.0 の窓: 上へずらすだけ。上限 0.85 でクランプされる

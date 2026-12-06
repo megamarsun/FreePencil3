@@ -103,7 +103,7 @@ def aim(cam, az, el, tgt=Vector((0, 0, 0.1)), d=5.2):
 
 def main():
     fp_batch.install_addon()
-    from freepencil2 import line_weight
+    from freepencil3 import line_weight
     o = build()
     cam = stage()
     sc = bpy.context.scene

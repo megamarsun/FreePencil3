@@ -25,13 +25,13 @@ for ft in (True, False):
     sc.render.film_transparent = ft
     sc.render.filepath = str(OUT / f"ft{int(ft)}.png"); bpy.ops.render.render(write_still=True)
 import importlib
-compat = importlib.import_module(next(m for m in sys.modules if m.endswith("freepencil2.compat")))
+compat = importlib.import_module(next(m for m in sys.modules if m.endswith("freepencil3.compat")))
 tree = compat.get_compositor_tree(sc)
 rl = next(n for n in tree.nodes if n.type == "R_LAYERS")
 for s in rl.outputs:
     for l in s.links:
         print("@@", s.name, "->", l.to_node.bl_idname, l.to_node.label, l.to_socket.name, flush=True)
-lw = importlib.import_module(next(m for m in sys.modules if m.endswith("freepencil2.line_weight")))
+lw = importlib.import_module(next(m for m in sys.modules if m.endswith("freepencil3.line_weight")))
 import tempfile, numpy as np
 sil = next(l.to_node for l in rl.outputs["Alpha"].links if l.to_node.bl_idname.endswith("Math") and l.to_node.operation == "MULTIPLY")
 lt = next(l.to_node for l in rl.outputs["Depth"].links if l.to_node.bl_idname.endswith("Math"))

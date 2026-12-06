@@ -23,7 +23,7 @@ def export(src: Path, work: Path):
     import fp_batch
     fp_batch.install_addon()
     import numpy as np
-    compat = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.compat"))
+    compat = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.compat"))
     bpy.ops.wm.open_mainfile(filepath=str(src))
     sc = bpy.context.scene
     vl = bpy.context.view_layer

@@ -195,7 +195,7 @@ def main() -> None:
         scene.fp_far_relief_threshold = float(arg("--threshold", "0.35"))
     bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
     if relief > 0:
-        from freepencil2 import fp_core
+        from freepencil3 import fp_core
         n = 0
         for ng in bpy.data.node_groups:
             if ng.name.startswith(fp_core.NODE_GROUP_PREFIX):

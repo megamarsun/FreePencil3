@@ -9,7 +9,7 @@ arg=lambda n,d=None: ARGV[ARGV.index(n)+1] if n in ARGV else d
 OUT=Path(ARGV[0]); FIX="--fix" in ARGV; F=int(arg("--frame","100"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "batch"))
 import fp_batch; fp_batch.install_addon()
-mod=lambda s: next(m for n,m in sys.modules.items() if n.endswith("freepencil2."+s))
+mod=lambda s: next(m for n,m in sys.modules.items() if n.endswith("freepencil3."+s))
 ai,cel_light,cel_shade,shade_normal=(mod(s) for s in ("ai","cel_light","cel_shade","shade_normal"))
 sc=bpy.context.scene
 MK=[(m,m.camera) for m in sc.timeline_markers]   # 本編のカメラ切り替え(保存の前に戻す)

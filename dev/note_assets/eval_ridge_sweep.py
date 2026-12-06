@@ -57,7 +57,7 @@ def say(m):
 
 def patch_shift():
     """本体が計算した色のズレ量を、絵とは別に拾っておく。"""
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
     real = mesh_islands.ridge_residual
 
     def probe(mesh, radius_frac):
@@ -70,7 +70,7 @@ def patch_shift():
         return got
 
     mesh_islands.ridge_residual = probe
-    import freepencil2.vertex_color as vc
+    import freepencil3.vertex_color as vc
     vc.mesh_islands.ridge_residual = probe
 
 

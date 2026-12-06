@@ -28,7 +28,7 @@ sys.path.insert(0, str(HERE.parent / "batch"))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-from freepencil2 import utils  # noqa: E402
+from freepencil3 import utils  # noqa: E402
 
 LUMA_LO, LUMA_HI = 0.25, 0.85
 SEED = 42

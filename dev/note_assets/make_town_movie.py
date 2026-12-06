@@ -381,7 +381,7 @@ def main() -> None:
         add_mono_light(scene, FLOOR)
 
     if RELIEF > 0:
-        from freepencil2 import fp_core
+        from freepencil3 import fp_core
         scene.fp_far_relief = RELIEF
         for ng in bpy.data.node_groups:
             if ng.name.startswith(fp_core.NODE_GROUP_PREFIX):

@@ -42,7 +42,7 @@ def sun_from_camera(up_deg, side_deg=0.0):
 SIDE_SUN = tuple(sun.rotation_euler)   # 元のファイルの日(横から)。比べるために控える
 sun_from_camera(25, -15)               # 元の 3D も同じ日で撮る(比べる場面で光が違わないように)
 bpy.ops.wm.save_as_mainfile(filepath=str(OUT / "girl_4k.blend"))
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 
 EYES = (0.39, 0.33, 0.51, 0.49)        # 部品より少し広く(狭いと範囲の縁に短い線が残った)
 BUTTONS = (0.40, 0.62, 0.50, 0.84)

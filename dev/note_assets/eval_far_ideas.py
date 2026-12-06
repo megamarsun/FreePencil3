@@ -66,7 +66,7 @@ def aim(cam, f, length):
 
 def add_depth_output(sc, folder: Path):
     """コンポジタに深度の File Output を足す(STEP3 を押し直すと消える)"""
-    from freepencil2 import compat
+    from freepencil3 import compat
     tree = compat.get_compositor_tree(sc)
     rl = next(n for n in tree.nodes if n.type == "R_LAYERS")
     vl = sc.view_layers.get(rl.layer) or sc.view_layers[0]
@@ -129,7 +129,7 @@ def main():
             z = exr_to_npy(exr, OUT / f"f{f:04d}_depth.npy")
             fin = z[z < 1e6]
             say(f"    深度 近{fin.min():.1f} 中央{np.median(fin):.1f} 遠{np.percentile(fin, 99):.1f}")
-        from freepencil2 import compat
+        from freepencil3 import compat
         compat.get_compositor_tree(sc).nodes.remove(fo)
 
     def want(tag):

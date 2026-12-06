@@ -49,7 +49,7 @@ else:
     bpy.ops.wm.open_mainfile(filepath=str(D / "Four_dance_fp.blend"))
     sc = bpy.context.scene
 sc.render.resolution_x, sc.render.resolution_y = RES, RES * 9 // 16
-mods = {n.rsplit(".", 1)[-1]: m for n, m in sys.modules.items() if n.startswith("freepencil2.")}
+mods = {n.rsplit(".", 1)[-1]: m for n, m in sys.modules.items() if n.startswith("freepencil3.")}
 cel_light, cel_shade = mods["cel_light"], mods["cel_shade"]
 
 # セルのつまみを v3.0 の既定へ(この .blend は v2.9 で影 0.2・落ち影なしにしてあった)

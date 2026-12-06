@@ -22,7 +22,7 @@ from .auto_setup import FP_OT_AUTO_SETUP
 class FP_PT_Line(bpy.types.Panel):
     """Main sidebar panel (parent of the collapsible sections)."""
 
-    bl_label = f"FreePencil v{version_label()}"
+    bl_label = f"FreePencil 3 v{version_label()}"
     bl_idname = "FREEPENCIL_PT_LINE"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"

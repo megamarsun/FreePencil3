@@ -25,7 +25,7 @@ LANGS = arg("--langs", "ja_JP,en_US").split(",")
 SCALE = float(arg("--scale", "0.9"))
 LOG = OUT / "ui_audit.log"
 LOG.write_text("", encoding="utf-8")
-ADDON_MODULE = "bl_ext.user_default.freepencil2"
+ADDON_MODULE = "bl_ext.user_default.freepencil3"
 PANELS = ["FREEPENCIL_PT_STEP0", "FREEPENCIL_PT_STEP1", "FREEPENCIL_PT_STEP2",
           "FREEPENCIL_PT_STEP3", "FREEPENCIL_PT_STEP4", "FREEPENCIL_PT_CAMERAS"]
 # 子パネル(詳細)。親と一緒に登録し直す
@@ -40,7 +40,7 @@ def log(m):
 
 def enable_addon():
     import addon_utils
-    for mod in (ADDON_MODULE, "freepencil2"):
+    for mod in (ADDON_MODULE, "freepencil3"):
         try:
             addon_utils.enable(mod, default_set=False, persistent=True)
             if hasattr(bpy.context.scene, "fp_fine_lines"):

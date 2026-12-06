@@ -11,7 +11,7 @@ import bpy                        # noqa: E402
 import fp_batch                   # noqa: E402
 
 fp_batch.install_addon()
-lc = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.leaf_clump"))
+lc = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.leaf_clump"))
 files = sys.argv[sys.argv.index("--") + 1:]
 for f in files:
     bpy.ops.wm.open_mainfile(filepath=f)

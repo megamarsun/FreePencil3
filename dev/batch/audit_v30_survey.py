@@ -104,7 +104,7 @@ elif arg("--only"):
                                        for k in arg("--only").split(","))]
 OUT.mkdir(parents=True, exist_ok=True)
 fp_batch.install_addon()
-ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 
 
 FLOOR_WORDS = ("floor", "ground", "backdrop", "background", "studio", "cyclorama", "sweep", "groundplane")

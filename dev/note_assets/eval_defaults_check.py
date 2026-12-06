@@ -56,7 +56,7 @@ def say(m):
 
 def watch():
     """実際に選ばれた角度を記録する。既定が効いたかの証拠になる。"""
-    from freepencil2 import utils
+    from freepencil3 import utils
     real = utils.choose_auto_threshold
 
     def probe(angles, has_armature=False, many_parts=False,

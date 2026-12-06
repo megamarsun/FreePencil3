@@ -16,7 +16,7 @@ ARGV = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = Path(ARGV[0]).resolve(), Path(ARGV[1]).resolve()
 MODE = ARGV[ARGV.index("--mode") + 1] if "--mode" in ARGV else "WHITE"
 OUT.mkdir(parents=True, exist_ok=True)
-compat = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.compat"))
+compat = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.compat"))
 
 bpy.ops.wm.open_mainfile(filepath=str(SRC))
 sc = bpy.context.scene

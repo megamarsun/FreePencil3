@@ -307,7 +307,7 @@ def main():
     if AOV:
         # 塗り分けの生の色(mecha_color)をそのまま書き出す。線が出ない箇所が
         # 「隣が似た色だから」なのかを目で確かめるため
-        from freepencil2 import compat
+        from freepencil3 import compat
         tree = compat.get_compositor_tree(scene, create=True)
         rl = next((n for n in tree.nodes if n.type == "R_LAYERS"), None)
         # compat.render_layer_socket はパスの別名解決用(DiffDir→Diffuse

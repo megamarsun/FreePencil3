@@ -178,7 +178,7 @@ def segment(topo, normals, areas, tol_deg, iters):
 
 
 def paint_islands(o, islands, seed_int=42):
-    from freepencil2 import utils, mesh_islands
+    from freepencil3 import utils, mesh_islands
     me = o.data
     nf = len(me.polygons)
     label = np.zeros(nf, dtype=np.int64)
@@ -242,7 +242,7 @@ def fit_cam(o):
 
 
 def one(key, applied, tol, iters):
-    from freepencil2 import mesh_islands, fp_core
+    from freepencil3 import mesh_islands, fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     o = add_suzanne(applied)

@@ -19,7 +19,7 @@ import bpy        # noqa: E402
 import fp_batch   # noqa: E402
 
 fp_batch.install_addon()
-cel_light = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.cel_light"))
+cel_light = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.cel_light"))
 OUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(SRC))
 sc = bpy.context.scene

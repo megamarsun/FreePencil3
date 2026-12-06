@@ -34,7 +34,7 @@ dm.OUT.mkdir(parents=True, exist_ok=True)
 
 
 def islands_of(obj):
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
     me = obj.data
     nf, nl = len(me.polygons), len(me.loops)
     vc = me.color_attributes.get("mecha_color")

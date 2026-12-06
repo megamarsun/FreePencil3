@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.mesh_islands"))
+mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.mesh_islands"))
 MODE = os.environ.get("RIDGE", "off")
 print("[exp] RIDGE", MODE)
 orig = mi.ridge_residual

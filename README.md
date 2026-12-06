@@ -83,13 +83,16 @@ FPR の実測（アリシア、1080×1920・240 コマ。パネルのボタン�
 
 ## ビルドとインストール
 
+FreePencil2 と並べて入れられますが、**有効にできるのはどちらか 1 つ**です。
+FreePencil2 が有効なまま FreePencil 3 を有効にしようとすると、「先に FreePencil2 を切ってください」と出て止まります。
+
 配布用の zip は Blender の CLI で作れます。
 
 ```bash
 blender --command extension build --source-dir . --output-dir dist
 ```
 
-生成された `dist/freepencil2-*.zip` を、Blender の
+生成された `dist/freepencil3-*.zip` を、Blender の
 **編集 → プリファレンス → アドオン → ▼ → ディスクからインストール**
 で導入してください。
 

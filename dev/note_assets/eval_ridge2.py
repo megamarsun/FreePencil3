@@ -183,7 +183,7 @@ def region_from_hot(topo, hot):
 
 
 def paint(obj, topo, seed_int=42):
-    from freepencil2 import utils, mesh_islands
+    from freepencil3 import utils, mesh_islands
     me = obj.data
     nf = len(me.polygons)
     islands = topo.islands
@@ -265,7 +265,7 @@ def render_vc(sc, o, png):
 
 
 def one(key, applied, radius, tol, zoom=1.6, smooth=0, ss=1):
-    from freepencil2 import mesh_islands, fp_core
+    from freepencil3 import mesh_islands, fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
     bpy.ops.mesh.primitive_monkey_add()

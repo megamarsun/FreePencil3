@@ -91,7 +91,7 @@ def setup_and_measure(objs):
 
 
 def shoot_variants(prefix):
-    from freepencil2 import line_weight
+    from freepencil3 import line_weight
     sc = bpy.context.scene
     orig = line_weight.LEVELS
     for tag, levels, tone, blur, deep in CANDS:

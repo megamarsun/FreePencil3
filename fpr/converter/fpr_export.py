@@ -754,7 +754,7 @@ cel_textures = []    # RGBA8(sRGB で詰める。描画側は _SRGB で読んで
 cel_tex_key = {}
 cel_mats = [dict(color=(0.8, 0.8, 0.8), emit=(0.0, 0.0, 0.0), tex=0xFFFF, face=0, name="(none)")]   # 0 = 材質なし(Blender の既定)
 cel_key = {}
-_FP = next((m for n, m in sys.modules.items() if n.endswith("freepencil2.cel_shade")), None)
+_FP = next((m for n, m in sys.modules.items() if n.endswith(("freepencil3.cel_shade", "freepencil2.cel_shade"))), None)
 if _FP is not None:
     try:
         _FP.mark_face_objects(bpy.context.scene)   # 材質の名前で分からない顔の物に fp_face(FreePencil がセルを立てるときと同じ)

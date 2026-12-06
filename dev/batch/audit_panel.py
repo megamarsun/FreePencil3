@@ -254,7 +254,7 @@ def run_props():
 
 def run_ops():
     """アドオンのボタン(オペレーター)を全部押す。"""
-    root = next(n for n in sys.modules if n.endswith("freepencil2")
+    root = next(n for n in sys.modules if n.endswith("freepencil3")
                 and hasattr(sys.modules[n], "bl_info"))
     ops = []
     for mname, m in list(sys.modules.items()):

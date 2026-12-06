@@ -30,7 +30,7 @@ import fp_batch                   # noqa: E402
 
 def main():
     fp_batch.install_addon()
-    from freepencil2 import mesh_islands, utils
+    from freepencil3 import mesh_islands, utils
     models = json.load(open(HERE.parent / "batch" / "out" / "models.json", encoding="utf-8"))
     rows = []
     t0 = time.time()

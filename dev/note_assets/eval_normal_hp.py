@@ -216,7 +216,7 @@ def render_vc(sc, o, png):
 
 
 def one(tag, make, key, r_frac, theta, w, mode, gain=1.0):
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     bpy.ops.wm.read_homefile(use_empty=True)
     sc = bpy.context.scene
     o = make()

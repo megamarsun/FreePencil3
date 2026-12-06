@@ -52,7 +52,7 @@ def branch_of(p50, p90, p95, p99, has_arm, many):
 
 def main() -> None:
     fp_batch.install_addon()
-    from freepencil2 import mesh_islands, utils
+    from freepencil3 import mesh_islands, utils
     from collections import Counter
 
     models = scan_models.scan(scan_models.DEFAULT_ROOT)[:LIMIT]

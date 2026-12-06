@@ -25,7 +25,7 @@ bpy.ops.wm.open_mainfile(filepath=str(D / "Four_dance_fp.blend"))
 sc = bpy.context.scene
 sc.render.resolution_x, sc.render.resolution_y = RES, RES * 9 // 16
 sc.fp_supersample = True                        # 1920 は 2倍レンダで細い線(anime-girl で決めた)
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 sun = next(o for o in sc.objects if o.type == "LIGHT")
 arms = sorted([o for o in sc.objects if o.type == "ARMATURE"], key=lambda o: o.matrix_world.translation.x)
 

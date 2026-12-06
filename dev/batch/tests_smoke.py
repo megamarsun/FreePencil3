@@ -113,7 +113,7 @@ def t4():
 
 @test("STEP2+STEP3(pro) core functions build AOV and compositor tree headless")
 def t5():
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     fresh_scene_with_islands()
     bpy.ops.freepencil.auto_vertex_color()
     scene = bpy.context.scene
@@ -367,7 +367,7 @@ def t14():
     scene.fp_enable_compositor_view = False
     bpy.ops.freepencil4.link_button()
 
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     scene.fp_line_sensitivity = 1.0
     bpy.ops.freepencil2.link_button()
     group = bpy.data.node_groups[f"{fp_core.NODE_GROUP_PREFIX}pro"]
@@ -988,7 +988,7 @@ def t27():
     # 応答なし対策のモーダル進捗バー回帰。GUIモーダルは headless では
     # 動かせないので、(a) 生成器が1オブジェクトずつ進捗を yield すること、
     # (b) INVOKE_DEFAULT が background では同期実行へ落ちること、を見る。
-    from freepencil2 import vertex_color
+    from freepencil3 import vertex_color
 
     bpy.ops.wm.read_homefile(use_empty=True)
     for i in range(3):
@@ -1149,7 +1149,7 @@ def t30():
     # グループが残っていると永久に更新されなかった。無条件生成にすると
     # Blender が "名前.001" を作り、参照は古い方を掴んだままになる。
     # 版が古ければ作り直し、user_remap で参照を移してから正式名に戻す。
-    from freepencil2 import utils_nodegroup as ung
+    from freepencil3 import utils_nodegroup as ung
 
     bpy.ops.wm.read_homefile(use_empty=True)
     name = "FreePencil_v1_1_0_pro"
@@ -1186,7 +1186,7 @@ def t31():
     # 2つあり名前で引けない(実測: ['Fac','Image','Image'])。両バージョンの
     # ランタイムダンプで位置を確認したうえで添字を使っている。
     # ここでその前提が崩れていないことを固定する。
-    from freepencil2 import compat
+    from freepencil3 import compat
 
     bpy.ops.wm.read_homefile(use_empty=True)
     ng = bpy.data.node_groups.new("FP_T31", "CompositorNodeTree")
@@ -1229,9 +1229,9 @@ def t32():
     # ずれていた。番号は2箇所にあるので、一致をテストで固定する。
     import re
 
-    import freepencil2
+    import freepencil3
 
-    repo = Path(freepencil2.__file__).resolve().parent
+    repo = Path(freepencil3.__file__).resolve().parent
     manifest = (repo / "blender_manifest.toml").read_text(encoding="utf-8")
 
     def field(key):
@@ -1240,13 +1240,13 @@ def t32():
         return m.group(1)
 
     ver = tuple(int(x) for x in field("version").split("."))
-    assert ver == tuple(freepencil2.bl_info["version"]), (
-        f'manifest version={ver} != bl_info={freepencil2.bl_info["version"]}')
+    assert ver == tuple(freepencil3.bl_info["version"]), (
+        f'manifest version={ver} != bl_info={freepencil3.bl_info["version"]}')
 
     vmin = tuple(int(x) for x in field("blender_version_min").split("."))
-    assert vmin == tuple(freepencil2.bl_info["blender"]), (
+    assert vmin == tuple(freepencil3.bl_info["blender"]), (
         f'manifest blender_version_min={vmin} '
-        f'!= bl_info blender={freepencil2.bl_info["blender"]}')
+        f'!= bl_info blender={freepencil3.bl_info["blender"]}')
 
     # パネル見出しに出る文字列も同じ番号であること。
     # 開発ビルドでは番号の後ろに _YYYYMMDD+3桁 が付く
@@ -1254,7 +1254,7 @@ def t32():
     # 番号を上げずに中身だけ差し替えると新旧の区別がつかないので入れた。
     label = bpy.types.FREEPENCIL_PT_LINE.bl_label
     base = ".".join(map(str, ver))
-    dev = getattr(freepencil2, "DEV_BUILD", "")
+    dev = getattr(freepencil3, "DEV_BUILD", "")
     assert label.endswith(f"{base}_{dev}" if dev else base), label
     if dev:
         assert re.fullmatch(r"\d{11}", dev), f"開発番号の形式が違う: {dev}"
@@ -1265,7 +1265,7 @@ def t33():
     # 4.2 のビューポートコンポジタは AOV を評価しないため、レンダー表示に
     # 切り替えると真っ白になる(実測)。切り替えないことを固定する。
     # 4.3 以降では従来どおり切り替える。
-    from freepencil2 import compat
+    from freepencil3 import compat
 
     expected = bpy.app.version >= (4, 3, 0)
     assert compat.HAS_AOV_IN_VIEWPORT_COMPOSITOR is expected, (
@@ -1292,7 +1292,7 @@ def t34():
     # 「段の間隔」と「範囲からはみ出さないこと」。
     # 幅を揃えるために段を詰める案は、パーツ分離(t18)と min距離契約(t14)を
     # 壊すうえ絵が変わらないので却下済み(utils.part_luma_window のコメント)。
-    from freepencil2 import utils
+    from freepencil3 import utils
 
     windows = [utils.part_luma_window(p) for p in range(utils.PART_TINT_STEPS)]
 
@@ -1327,7 +1327,7 @@ def t35():
     # 復旧手順がある以上、崩れたら気づけるようにしておく。
     import itertools
 
-    from freepencil2 import compat
+    from freepencil3 import compat
 
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.mesh.primitive_cube_add()
@@ -1437,7 +1437,7 @@ def t37():
     # 遠景つぶれ軽減は既定 OFF。OFF のときは1ノードも挿さらず、
     # line 出力のアルファ配線が素のままであること(=従来の絵と同一)。
     # ON/OFF を往復しても配線が元に戻ることも押さえる。
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
 
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.mesh.primitive_cube_add()
@@ -1497,7 +1497,7 @@ def t38():
     # scene.node_tree が読み取り専用なので Python からは作れず、
     # 実ファイルでの確認は dev/note_assets/eval_cross_version.py が行う
     # (実測: 5.2 で作成 0.0065 -> 4.5 で開く 0.9286 -> STEP3 で 0.0067)。
-    from freepencil2 import compat
+    from freepencil3 import compat
 
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.mesh.primitive_cube_add()
@@ -1537,7 +1537,7 @@ def t40():
     """
     import numpy as np
 
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
 
     # 触れ合わない距離に置いた球3個を1メッシュにする。
     # 立方体だと 90度の辺が切られて1個が6島になり「パーツ=1色」に
@@ -1605,7 +1605,7 @@ def t41():
     """
     import numpy as np
 
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
 
     # 平らな面だけの形
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -1647,7 +1647,7 @@ def t42():
     """
     import numpy as np
 
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
 
     # 上面のまわりを面取りした箱を作る
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -1698,7 +1698,7 @@ def _lw_scene(scale=1.0):
 
 
 def _lw_node_count(scene):
-    from freepencil2 import compat, line_weight
+    from freepencil3 import compat, line_weight
     tree = compat.get_compositor_tree(scene)
     if tree is None:
         return 0
@@ -1729,7 +1729,7 @@ def t43():
 def t44():
     # 段の太さは「200%でレンダして50%に縮小」を前提にした値。細線化を
     # 切ると縮小が無くなるので、そのままでは線が太くなりすぎる
-    from freepencil2 import line_weight
+    from freepencil3 import line_weight
     scene, _ = _lw_scene()
     scene.fp_lw_strength = 1.0
     scene.render.resolution_percentage = 200
@@ -1747,7 +1747,7 @@ def t44():
 def t45():
     # 絶対値にしていたら、10倍の大きさのモデルで何も遮蔽されず
     # 強弱が付かなかった
-    from freepencil2 import line_weight
+    from freepencil3 import line_weight
     scene, _ = _lw_scene(scale=1.0)
     r1 = line_weight.scene_radius(scene)
     bpy.ops.wm.read_homefile(use_empty=True)
@@ -1761,7 +1761,7 @@ def t45():
 def t46():
     # 測るたびに temp が残っていた
     import tempfile
-    from freepencil2 import line_weight
+    from freepencil3 import line_weight
     scene, _ = _lw_scene()
     scene.fp_auto_style = 'WEIGHTED'   # STEP0 が強弱を入れる
     bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
@@ -1781,7 +1781,7 @@ def t47():
     # レンダーの間だけ Composite 側の縮小を外して、等倍で出す
     import math
     import tempfile
-    from freepencil2 import compat, render_size
+    from freepencil3 import compat, render_size
 
     bpy.ops.wm.read_homefile(use_empty=True)
     bpy.ops.mesh.primitive_monkey_add()
@@ -1859,7 +1859,7 @@ def t48():
     import os
     import shutil
     import tempfile
-    from freepencil2 import compat, line_weight
+    from freepencil3 import compat, line_weight
 
     # スザンヌは目のまわりに線が密集していて、窓の中に複数の線が入る。
     # 太さではなく密度を測ってしまい、向きを直しても数字が逆に出た
@@ -1987,7 +1987,7 @@ def t49():
     # v2.8 は v2.7 を壊さない。STEP0 の仕上がり「精密」は v2.7 の値
     # (下限5度・稜線0.25・強弱なし)をそのまま入れ、「強弱」は 14度・
     # 0.45・強弱ON・しきい値の計測まで1ボタンで済ませる
-    from freepencil2 import line_weight
+    from freepencil3 import line_weight
 
     scene, _ = _lw_scene()
     scene.fp_auto_style = 'PRECISE'
@@ -2014,7 +2014,7 @@ def t49():
         f"しきい値が測られていない(既定のまま): {edges}")
     assert edges[0] < edges[-1], f"しきい値が単調でない: {edges}"
 
-    from freepencil2 import compat
+    from freepencil3 import compat
     # キャラは奥の扱いも葉の房も入れない
     assert scene.fp_lw_far == 0.0 and scene.fp_lw_far_sens == 1.0 \
         and scene.fp_lw_far_fade == 0.0 and scene.fp_foliage_clumps == 0, "キャラに背景の特殊処理が入った"
@@ -2518,7 +2518,7 @@ def t57():
     # STEP3 を作り直すと白プレビューだけ掛け直していて、モノクロは外れた
     # (表示はモノクロのまま、絵は材質の色)。グループの Image 入口が
     # 作り直したあとも陰影ノードから来ていること
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     fresh_scene_with_islands()
     bpy.ops.freepencil.auto_vertex_color()
     scene = bpy.context.scene
@@ -2661,7 +2661,7 @@ def t59():
 def t60():
     # 強弱の強さ・濃さ・縁は、動かしたら STEP3 を作り直して即反映する。
     # 太さ(hw の段の幅)がノードの値として変わっていること
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     fresh_scene_with_islands()
     scene = bpy.context.scene
     scene.fp_line_weight = True
@@ -3067,7 +3067,7 @@ def t66():
     # 旧トグルが残っていた。STEP3 の作り直し(スライダーを動かしたときも)は旧トグルを
     # 見て掛け直すので、マテリアルやモノクロを選んでいるのに白になり、逆に旧トグルが
     # 切れたまま白を選ぶと、作り直しで材質の色に戻った(v2.8.0、画像で確認)
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     fresh_scene_with_islands()
     bpy.ops.freepencil.auto_vertex_color()
     scene = bpy.context.scene
@@ -3095,7 +3095,7 @@ def t66():
         fp_core.setup_compositor(scene, bpy.context.view_layer)   # 作り直し
         assert shown() == mode, f"{mode} を選んで作り直したら {shown()} で出た"
     # 旧トグルだけが外れたまま(古いファイル)で白を選ぶ
-    from freepencil2.props import _write_quiet
+    from freepencil3.props import _write_quiet
     _write_quiet(scene, {"fp_white_preview": False})   # 5.x では scene[...] で書いても変わらない
     assert scene.fp_white_preview is False
     scene.fp_preview_mode = "WHITE"
@@ -3187,7 +3187,7 @@ def t68():
 @test("line weight checkbox takes effect without pressing STEP3")
 def t69():
     # チェックを切っても、STEP3 を押すまで強弱のノードが残っていた
-    from freepencil2 import line_weight
+    from freepencil3 import line_weight
     scene = _bg_scene("WEIGHTED")
     tree = fp_batch.comp_tree(scene)
     assert any(n.label == line_weight.NODE_LABEL for n in tree.nodes)
@@ -3295,7 +3295,7 @@ def t73():
     # v2.8.1 でパネルを整理し、奥ほど細く/減らす/薄く と 詰まった線/縞 を2本にまとめた。
     # STEP0(手描き背景)で 1.0 が入り、中の値が v2.8.0 の既定と同じであること。
     # 動かすと中の値が変わり、STEP3 が作り直されること
-    from freepencil2 import line_weight
+    from freepencil3 import line_weight
     scene = _bg_scene()
     assert abs(scene.fp_lw_far_amount - 1.0) < 1e-6 and abs(scene.fp_lw_relief - 1.0) < 1e-6
     assert (scene.fp_lw_far, scene.fp_lw_far_sens, round(scene.fp_lw_far_fade, 4)) == (1.0, 2.0, 0.15)
@@ -3314,7 +3314,7 @@ def t73():
 def t74():
     # 色(color)はグループの Image 入力の素通しから取っていて、STEP0 の既定の
     # 白プレビュー中は真っ白で書き出されていた(v2.7 から)。レンダーの色から取ること
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     scene = _bg_scene("PRECISE")
     assert scene.fp_preview_mode == "WHITE"
     scene.fp_file_output = True
@@ -3339,13 +3339,13 @@ def t75():
     # インストールの点検で、v2.7 で作ったファイルで確認)
     import shutil
     import tempfile
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     tmp = Path(tempfile.mkdtemp(prefix="fp_t75_"))
     try:
         scene = _bg_scene("PRECISE")
         # v2.7 のファイルの状態: 旧トグルだけ立っていて、種類は一度も書かれていない
         scene.property_unset("fp_preview_mode")
-        from freepencil2.props import _write_quiet
+        from freepencil3.props import _write_quiet
         _write_quiet(scene, {"fp_white_preview": True})
         scene.property_unset("fp_preview_mode")
         assert not scene.is_property_set("fp_preview_mode")
@@ -3538,7 +3538,7 @@ def t80():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import compat
+    from freepencil3 import compat
 
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -3638,7 +3638,7 @@ def t81():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import compat, cel_shade
+    from freepencil3 import compat, cel_shade
 
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -3879,7 +3879,7 @@ def t84():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import compat, line_scale
+    from freepencil3 import compat, line_scale
 
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -3947,7 +3947,7 @@ def t85():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import cel_shade
+    from freepencil3 import cel_shade
 
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -4054,7 +4054,7 @@ def t86():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
 
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -4260,7 +4260,7 @@ def t89():
         setattr(scene, p_, False)
     scene.fp_auto_style = "PRECISE"
     bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
-    from freepencil2.half_fill import LINK_MAKE_FP_OT_HALF_FILL as HF
+    from freepencil3.half_fill import LINK_MAKE_FP_OT_HALF_FILL as HF
     assert not HF.poll(bpy.context), "オブジェクトモードで押せてしまう"
     scene.fp_color_type = "mecha_color"
     bpy.ops.freepencil3.link_button()
@@ -4321,7 +4321,7 @@ def t90():
     for o in scene.objects:
         o.select_set(o.type == "MESH")
     bpy.context.view_layer.objects.active = bpy.data.objects["Suzanne"]
-    from freepencil2 import compat
+    from freepencil3 import compat
     for style in ("PRECISE", "BACKGROUND"):
         scene.fp_auto_style = style
         bpy.ops.freepencil.auto_setup("EXEC_DEFAULT")
@@ -4350,7 +4350,7 @@ def t91():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import compat, node_io
+    from freepencil3 import compat, node_io
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     bpy.ops.mesh.primitive_monkey_add(location=(0, 0, 0))
@@ -4420,7 +4420,7 @@ def t92():
     bpy.ops.freepencil.auto_vertex_color()
     bpy.ops.freepencil4.link_button()
     bpy.ops.freepencil2.link_button()
-    from freepencil2 import compat
+    from freepencil3 import compat
     tree = compat.get_compositor_tree(scene)
     names = [n.node_tree.name for n in tree.nodes if n.type == "GROUP" and n.node_tree]
     assert "FreePencil_v1_1_0_pro" in names, names
@@ -4445,7 +4445,7 @@ def t93():
     scene.render.resolution_x, scene.render.resolution_y = 240, 135
     scene.fp_use_random_seed = False
     scene.fp_enable_compositor_view = False
-    fp = next(m for n, m in _sys.modules.items() if n.endswith("freepencil2.ai"))
+    fp = next(m for n, m in _sys.modules.items() if n.endswith("freepencil3.ai"))
     g = fp.guide()
     assert g["next"] and "auto(" in g["next"][0], g["next"]
     r = fp.auto("PRECISE")
@@ -4503,7 +4503,7 @@ def t94():
     scene.render.resolution_x, scene.render.resolution_y = 200, 112
     scene.fp_use_random_seed = False
     scene.fp_enable_compositor_view = False
-    fp = next(m for n, m in _sys.modules.items() if n.endswith("freepencil2.ai"))
+    fp = next(m for n, m in _sys.modules.items() if n.endswith("freepencil3.ai"))
     fp.auto("PRECISE")
     import numpy as np
     a = ob.data.color_attributes["mecha_color"]
@@ -4558,7 +4558,7 @@ def t95():
     for p in me.polygons:
         for li in p.loop_indices:
             a.data[li].color = cols[p.index]
-    fp = next(m for n, m in _sys.modules.items() if n.endswith("freepencil2.ai"))
+    fp = next(m for n, m in _sys.modules.items() if n.endswith("freepencil3.ai"))
     fp.weld({"objects": ["M"]})
     a = me.color_attributes["mecha_color"]
     face_col = [tuple(np.round(a.data[me.polygons[i].loop_indices[0]].color[:3], 1)) for i in range(3)]
@@ -4600,7 +4600,7 @@ def t96():
     scene.render.resolution_percentage = 5
     scene.fp_use_random_seed = False
     scene.fp_enable_compositor_view = False
-    fp = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.ai"))
+    fp = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.ai"))
     r = fp.auto("PRECISE")
     # v3.0: STEP0 が殻を切る(切った名前を物に控える)。残っていなければ注意も出ない
     assert not sol.show_render and ob.get("fp_ai_shells_off") == "Solidify", (sol.show_render, ob.get("fp_ai_shells_off"))
@@ -4643,7 +4643,7 @@ def t97():
     import bmesh
     import numpy as np
     bpy.ops.wm.read_homefile(use_empty=True)
-    au = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.auto_setup"))
+    au = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.auto_setup"))
 
     def mat(name, alpha):
         m = bpy.data.materials.new(name)
@@ -4744,7 +4744,7 @@ def t98():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import compat, inner_line
+    from freepencil3 import compat, inner_line
 
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -4818,7 +4818,7 @@ def t99():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import compat, leaf_clump
+    from freepencil3 import compat, leaf_clump
 
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -4895,7 +4895,7 @@ def t100():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import compat, leaf_clump
+    from freepencil3 import compat, leaf_clump
 
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -4978,7 +4978,7 @@ def t101():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import cel_shade, compat
+    from freepencil3 import cel_shade, compat
 
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
@@ -5166,7 +5166,7 @@ def t103():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import auto_setup, cel_shade, compat, leaf_clump
+    from freepencil3 import auto_setup, cel_shade, compat, leaf_clump
 
     scene = _t10x_scene((480, 270))
     img = bpy.data.images.new("leaf_opacity", 64, 64, alpha=False)
@@ -5228,7 +5228,7 @@ def t104():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import cel_shade
+    from freepencil3 import cel_shade
 
     scene = _t10x_scene()
     heavy = bpy.data.materials.new("Wax")
@@ -5281,7 +5281,7 @@ def t105():
     import shutil
     import tempfile
     import numpy as np
-    from freepencil2 import cel_shade
+    from freepencil3 import cel_shade
 
     scene = _t10x_scene((480, 180))
     specs = [("Silver", (0.9, 0.9, 0.9), 1.0, 0.0), ("Gold", (1.0, 0.7, 0.3), 1.0, 0.0),
@@ -5331,7 +5331,7 @@ def t106():
     import bmesh
     import math as _m
     import numpy as np
-    from freepencil2 import mesh_islands
+    from freepencil3 import mesh_islands
     bpy.ops.wm.read_homefile(use_empty=True)
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=40, y_segments=40, size=2.0)
@@ -5363,7 +5363,7 @@ def t106():
 def t107():
     # v3.0 2 巡目: 顔のリグ(眉・唇・頬に小さいボーンが何十本)で、ボーンごとの色のまだらが顔じゅうに
     # しみのような線を出した(fredy)。Rigify は顔のボーンが頭の子でなく ORG-face の下にある
-    from freepencil2 import vertex_color
+    from freepencil3 import vertex_color
     bpy.ops.wm.read_homefile(use_empty=True)
     arm = bpy.data.armatures.new("A")
     ob = bpy.data.objects.new("A", arm)
@@ -5443,7 +5443,7 @@ def t109():
     # v3.0: np.add.at -> np.bincount と、パレットの使い回し。絵が変わらないことの確かめ
     import bmesh
     import numpy as np
-    from freepencil2 import mesh_islands, utils
+    from freepencil3 import mesh_islands, utils
     bpy.ops.wm.read_homefile(use_empty=True)
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=1.0)
@@ -5488,7 +5488,7 @@ def t109():
 def t110():
     # v3.0 2 巡目: 角度がどこでもほぼ同じ卵に人工分割線が入り、1 個ずつしまと同心円になった
     # (eggs_bowl)。溝のあるバスケットボールは割り続ける
-    from freepencil2 import utils
+    from freepencil3 import utils
     info = {}
     egg = [9.0 + (i % 10) * 0.9 for i in range(500)]               # 9〜17 度、p99/p50 1.8
     deg, _ = utils.choose_auto_threshold(egg, split_floor=14.0, info=info)
@@ -5520,7 +5520,7 @@ def t111():
     import math
     import sys as _sys
     bpy.ops.wm.read_homefile(use_empty=True)
-    au = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.auto_setup"))
+    au = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.auto_setup"))
     glass = bpy.data.materials.new("addglass")
     glass.use_nodes = True
     nt = glass.node_tree
@@ -5562,7 +5562,7 @@ def t111():
     scene.fp_enable_compositor_view = False
     for o in bpy.context.selected_objects:
         o.select_set(False)
-    fp = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.ai"))
+    fp = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.ai"))
     fp.auto("PRECISE")
     hid = sorted(n for n, o in made.items() if o.hide_render)
     assert hid == ["ball_LOD1", "ball_LOD2.001"], f"隠した LOD が違う: {hid}"
@@ -5581,8 +5581,8 @@ def t112():
     # mecha_color を拾ってまだらに化けた。どちらも画像で確かめたうえでの、壊れ止め
     import math
     import sys as _sys
-    mi = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.mesh_islands"))
-    ut = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.utils"))
+    mi = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.mesh_islands"))
+    ut = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.utils"))
     bpy.ops.wm.read_homefile(use_empty=True)
     # A と B は同じ平面で切れ目が重なる(縫う)。C は B に 90 度で付いた切れ目(パネルの角、縫わない)
     verts = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0),
@@ -5636,7 +5636,7 @@ def t112():
     scene.render.resolution_percentage = 10
     scene.fp_use_random_seed = False
     scene.fp_enable_compositor_view = False
-    fp = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.ai"))
+    fp = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.ai"))
     fp.auto("PRECISE")
     ca = ob.data.color_attributes
     assert ca[ca.render_color_index].name != "Color", "塗り分けがレンダー用になっていない(試験の前提)"
@@ -5652,7 +5652,7 @@ def t113():
     # 点になった。STEP0 のカメラで小さく写るかたまりだけ消し、長い溝は残す(画像で確かめた上での壊れ止め)
     import sys as _sys
     import numpy as np
-    mi = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.mesh_islands"))
+    mi = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.mesh_islands"))
     bpy.ops.wm.read_homefile(use_empty=True)
     # 2m 四方を 400 分割(辺 5mm)。くぼみは直径 1.2cm(辺 2〜3 本、dragon の点と同じくらい)、溝は 1.6m
     bpy.ops.mesh.primitive_grid_add(x_subdivisions=400, y_subdivisions=400, size=2.0)
@@ -5694,7 +5694,7 @@ def t114():
     # v3.0: キャラの強弱ではザクの細かい部品が黒く詰まった。写る骨付きの物がメカ(材質名に肌・髪・顔が
     # 無く、角が多い)なら精密にする。骨付きの人 9 体とザクを測って決めた(dev/batch/exp_mecha_stats.py)
     import sys as _sys
-    fig = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.figures"))
+    fig = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.figures"))
     scene, _ = _lw_scene()
     for o in list(scene.objects):
         if o.type == "MESH":
@@ -5744,7 +5744,7 @@ def t114():
 def t115():
     # v3.0 の影は白目にも落ち、サーバル・ミクの白目が影の色(紫)になった。目は顔と同じく影を付けない
     import sys as _sys
-    cs = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.cel_shade"))
+    cs = next(mm for n, mm in _sys.modules.items() if n.endswith(("freepencil3.cel_shade", "freepencil2.cel_shade")))
     for name in ("Eye", "White Eyes", "eye_L", "Iris", "白目", "黒目.001", "瞳", "丸目", "Face", "顔"):
         m = bpy.data.materials.new(name)
         assert cs.is_face_material(m), f"{name} を顔(目)と見ない"
@@ -5763,8 +5763,8 @@ def t116():
     import sys as _sys
     import numpy as np
     bpy.ops.wm.read_homefile(use_empty=True)
-    au = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.auto_setup"))
-    cs = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.cel_shade"))
+    au = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.auto_setup"))
+    cs = next(mm for n, mm in _sys.modules.items() if n.endswith(("freepencil3.cel_shade", "freepencil2.cel_shade")))
 
     def mat(name):
         m = bpy.data.materials.new(name)
@@ -5815,8 +5815,8 @@ def t117():
     # 5.x の Translate は絵の外を切る(Clip)・なめらかに補間するのが既定で、画面の端で切れた髪に
     # 幅 10px の黒い帯が出た(5.2)。リムのずらしは最寄りの画素・端の値を延ばす
     import sys as _sys
-    cl = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.cel_light"))
-    compat = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.compat"))
+    cl = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.cel_light"))
+    compat = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.compat"))
     bpy.ops.wm.read_homefile(use_empty=True)
     tree = compat.get_compositor_tree(bpy.context.scene, create=True)
     t = tree.nodes.new("CompositorNodeTranslate")
@@ -5836,7 +5836,7 @@ def t118():
     # 瞳の丸だけが線になる。白目を顔の色にそろえ、瞳は別の色のまま
     import sys as _sys
     import numpy as np
-    au = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2.auto_setup"))
+    au = next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3.auto_setup"))
     bpy.ops.wm.read_homefile(use_empty=True)
     me = bpy.data.meshes.new("head")
     me.from_pydata([(x, 0, z) for z in (0, 1) for x in range(5)], [],
@@ -5875,7 +5875,7 @@ def t118():
 
 def _fp_mod(name):
     import sys as _sys
-    return next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil2." + name))
+    return next(mm for n, mm in _sys.modules.items() if n.endswith("freepencil3." + name))
 
 
 def _vrm_rig():
@@ -6355,6 +6355,19 @@ def t131():
         assert not hasattr(bpy.types, "FREEPENCIL_OT_" + op) and op not in dir(bpy.ops.freepencil), op
     assert not hasattr(bpy.types, "FREEPENCIL_PT_CAMERAS"), "STEP5 のパネルが残っている"
     bpy.ops.wm.read_homefile(use_empty=True)
+
+
+@test("FreePencil 3: FreePencil2 can be installed side by side, but enabling FreePencil 3 while FreePencil2 is enabled stops with a message")
+def t132():
+    import freepencil3
+    find = freepencil3.find_other_freepencil
+    me = "bl_ext.user_default.freepencil3"
+    assert find([me, "bl_ext.user_default.freepencil2"], me) == "bl_ext.user_default.freepencil2"
+    assert find(["bl_ext.blender_org.freepencil2", "cycles"], me) == "bl_ext.blender_org.freepencil2"
+    assert find(["FreePencil2"], me) == "FreePencil2", "古い入れ方(フォルダ名)でも見つける"
+    assert find([me, "cycles", "freepencil3"], me) == "", "自分と別の版の FreePencil 3 は止めない"
+    # 今のテストの Blender では FreePencil2 は有効になっていない(入っていても切ってある)
+    assert find(bpy.context.preferences.addons.keys(), freepencil3.__name__) == ""
 
 
 def main():

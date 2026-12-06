@@ -23,7 +23,7 @@ sys.path.insert(0, str(HERE))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.mesh_islands"))
+mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.mesh_islands"))
 LO = float(os.environ.get("RIDGE_LO", "0.3"))
 HI = float(os.environ.get("RIDGE_HI", "0.7"))
 

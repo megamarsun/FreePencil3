@@ -34,13 +34,13 @@ def log(m):
         fh.write(m + "\n")
 
 
-ADDON_MODULE = "bl_ext.user_default.freepencil2"
+ADDON_MODULE = "bl_ext.user_default.freepencil3"
 
 
 def enable_addon():
     """--factory-startup では拡張機能が無効なので、実機の物を有効化する。"""
     import addon_utils
-    for mod in (ADDON_MODULE, "freepencil2"):
+    for mod in (ADDON_MODULE, "freepencil3"):
         try:
             addon_utils.enable(mod, default_set=False, persistent=True)
             if hasattr(bpy.context.scene, "fp_fine_lines"):

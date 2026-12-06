@@ -33,7 +33,7 @@ sc = bpy.context.scene
 if arg("--res"):
     r = int(arg("--res"))
     sc.render.resolution_x, sc.render.resolution_y = r, r * 9 // 16
-fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+fp = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 mesh = next(o for o in sc.objects if o.type == "MESH" and not o.hide_render)
 
 

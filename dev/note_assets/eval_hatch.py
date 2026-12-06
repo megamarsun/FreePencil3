@@ -193,7 +193,7 @@ def hatch(dark, period, layers, seg=90.0, gap=0.25, duty_lo=0.20,
 
 def main():
     fp_batch.install_addon()
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     path = next(m["path"] for m in scan_models.scan(scan_models.DEFAULT_ROOT)
                 if MODEL in Path(m["path"]).stem)
     meshes, _ = dm.load(path)
@@ -236,7 +236,7 @@ def main():
     sc.fp_preview_mode = 'WHITE'
 
     # 表面座標(ワールド位置)と法線を EXR で出す。網を模型に貼り付けるため
-    from freepencil2 import compat
+    from freepencil3 import compat
     vl = bpy.context.view_layer
     vl.use_pass_position = True
     vl.use_pass_normal = True

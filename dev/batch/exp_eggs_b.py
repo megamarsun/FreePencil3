@@ -14,7 +14,7 @@ import bpy                        # noqa: E402
 import fp_batch                   # noqa: E402
 
 fp_batch.install_addon()
-ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 src, out = sys.argv[sys.argv.index("--") + 1:][:2]
 out = Path(out)
 out.mkdir(parents=True, exist_ok=True)

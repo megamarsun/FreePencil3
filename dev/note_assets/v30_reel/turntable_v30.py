@@ -46,7 +46,7 @@ import fp_batch                   # noqa: E402
 from mathutils import Vector      # noqa: E402
 
 fp_batch.install_addon()
-mod = lambda s: next(m for n, m in sys.modules.items() if n.endswith("freepencil2." + s))   # noqa: E731
+mod = lambda s: next(m for n, m in sys.modules.items() if n.endswith("freepencil3." + s))   # noqa: E731
 ai, cel_light, cel_shade, shade_normal = (mod(s) for s in ("ai", "cel_light", "cel_shade", "shade_normal"))
 
 BK = Path.home() / "blenderkit_data" / "models"

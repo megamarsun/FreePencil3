@@ -17,8 +17,8 @@ sys.path.insert(0, str(HERE))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.mesh_islands"))
-lc = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.leaf_clump"))
+mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.mesh_islands"))
+lc = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.leaf_clump"))
 LEAFLET_MIN = int(os.environ.get("LEAFLET_MIN", "20"))
 LEAFLET_PCT = float(os.environ.get("LEAFLET_PCT", "5"))
 

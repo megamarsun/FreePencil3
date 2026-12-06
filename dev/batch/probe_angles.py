@@ -12,7 +12,7 @@ import numpy as np                # noqa: E402
 import fp_batch                   # noqa: E402
 
 fp_batch.install_addon()
-mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.mesh_islands"))
+mi = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.mesh_islands"))
 for src in sys.argv[sys.argv.index("--") + 1:]:
     bpy.ops.wm.open_mainfile(filepath=src)
     seen = set()

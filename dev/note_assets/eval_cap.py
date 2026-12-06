@@ -53,7 +53,7 @@ def model_list():
 
 
 def survey_one(name, blend):
-    from freepencil2 import mesh_islands, utils
+    from freepencil3 import mesh_islands, utils
     bpy.ops.wm.read_homefile(use_empty=True)
     meshes, others = fp_batch.append_objects(blend)
     rows = []

@@ -15,8 +15,8 @@ sys.path.insert(0, str(HERE))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-utils = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.utils"))
-vc = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.vertex_color"))
+utils = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.utils"))
+vc = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.vertex_color"))
 orig = utils.choose_auto_threshold
 SMOOTH_ONLY = os.environ.get("SMOOTH_ONLY") == "1"
 CUR = {"obj": None}

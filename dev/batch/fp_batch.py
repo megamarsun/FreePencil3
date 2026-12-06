@@ -12,13 +12,13 @@ Steps:
   5. Render line art PNG + compute metrics -> out/metrics/<name>.json
 
 STEP2/3 operators are headless-safe since the fp_core refactor: all core
-logic lives in freepencil2/fp_core.py and the operators skip UI-only work
+logic lives in freepencil3/fp_core.py and the operators skip UI-only work
 in background mode. This file therefore exercises the exact same code
 path a UI user gets.
 
 The repo folder name (22_FreePencil) starts with a digit and cannot be
 imported directly, so install_addon() exposes it through a directory
-junction %TEMP%/fp_addon_pkg/freepencil2 -> repo (created once, no admin
+junction %TEMP%/fp_addon_pkg/freepencil3 -> repo (created once, no admin
 required). The add-on always loads live from the repo - nothing to keep
 in sync. Falls back to a full copy if the junction cannot be created.
 """
@@ -39,7 +39,7 @@ from pathlib import Path
 import bpy
 
 REPO = Path(__file__).resolve().parents[2]  # .../22_FreePencil
-ADDON_NAME = "freepencil2"
+ADDON_NAME = "freepencil3"
 NODE_GROUP_PRO = "FreePencil_v1_1_0_pro"
 EXCLUDE_DIRS = {".git", ".github", "__pycache__", "old_ver", "dev"}
 
@@ -76,7 +76,7 @@ def _points_to_repo(path: Path) -> bool:
 
 
 def install_addon() -> None:
-    """Register the repo as the `freepencil2` add-on package (live, via junction)."""
+    """Register the repo as the `freepencil3` add-on package (live, via junction)."""
     pkg_root = Path(tempfile.gettempdir()) / "fp_addon_pkg"
     staging = pkg_root / ADDON_NAME
     pkg_root.mkdir(parents=True, exist_ok=True)

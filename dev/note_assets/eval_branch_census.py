@@ -47,7 +47,7 @@ def say(m):
 
 def install_probe():
     """本物の判定を包んで、どの枝を通ったかを引数から言い当てる。"""
-    from freepencil2 import utils, vertex_color
+    from freepencil3 import utils, vertex_color
     real = utils.choose_auto_threshold
 
     def probe(angles_deg, has_armature=False, many_parts=False,

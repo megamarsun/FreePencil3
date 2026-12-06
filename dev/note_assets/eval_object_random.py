@@ -65,7 +65,7 @@ def inject(amount: float) -> int:
     グループは全マテリアルで共有だが、Object Info はシェーディング点
     ごとに評価されるので、共有していてもオブジェクトごとに違う値が来る。
     """
-    from freepencil2 import utils_nodegroup
+    from freepencil3 import utils_nodegroup
     ng = utils_nodegroup.ensure_node_group_updated(AOV_GROUP)
     src = ng.nodes.get("Color Attribute")
     dst = ng.nodes.get("Mix.002")

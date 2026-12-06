@@ -109,7 +109,7 @@ def fit(o):
 
 
 def one(tag, make, cond):
-    from freepencil2 import mesh_islands, utils
+    from freepencil3 import mesh_islands, utils
     bpy.ops.wm.read_homefile(use_empty=True)
     scene = bpy.context.scene
     o = make()

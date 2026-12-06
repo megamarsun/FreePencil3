@@ -41,9 +41,14 @@ MIN_VERSION = (4, 2)
 
 INSTALL_SNIPPET = '''
 import bpy, sys, json
-MODULE = "bl_ext.user_default.freepencil2"
+MODULE = "bl_ext.user_default.freepencil3"
+# FreePencil2 と同時には有効にできない(__init__.find_other_freepencil)。有効なら切ってから入れる
+OLD = "bl_ext.user_default.freepencil2"
 rec = {"blender": bpy.app.version_string, "ok": False}
 try:
+    if OLD in bpy.context.preferences.addons:
+        bpy.ops.preferences.addon_disable(module=OLD)
+        rec["disabled"] = OLD
     try:
         bpy.ops.preferences.addon_disable(module=MODULE)
     except Exception:
@@ -84,7 +89,7 @@ print("[install] " + json.dumps(rec, ensure_ascii=False))
 
 VERIFY_SNIPPET = '''
 import bpy, sys, json
-MODULE = "bl_ext.user_default.freepencil2"
+MODULE = "bl_ext.user_default.freepencil3"
 rec = {"blender": bpy.app.version_string, "ok": False}
 try:
     mod = sys.modules.get(MODULE)

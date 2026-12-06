@@ -14,7 +14,7 @@ import bpy                        # noqa: E402
 import fp_batch                   # noqa: E402
 
 fp_batch.install_addon()
-props = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.props"))
+props = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.props"))
 args = sys.argv[sys.argv.index("--") + 1:]
 src, out = args[0], Path(args[1])
 out.mkdir(parents=True, exist_ok=True)

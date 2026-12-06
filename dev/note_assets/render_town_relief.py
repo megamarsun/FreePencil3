@@ -53,7 +53,7 @@ def main() -> None:
     if len(meshes) < 10:
         raise SystemExit("町が入っていない。別の .blend を指定すること")
 
-    from freepencil2 import fp_core
+    from freepencil3 import fp_core
     scene.fp_far_relief = RELIEF
     groups = [g for g in bpy.data.node_groups
               if g.name.startswith(fp_core.NODE_GROUP_PREFIX)]

@@ -22,7 +22,7 @@ import fp_batch  # noqa: E402
 fp_batch.install_addon()
 SMOOTH_ONLY = os.environ.get("SMOOTH_DEG") is not None    # SMOOTH_DEG=30 なら滑らかな所の切れ目だけ
 SMOOTH_DEG = float(os.environ.get("SMOOTH_DEG", "0"))
-ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.ai"))
+ai = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.ai"))
 orig = ai.auto
 
 

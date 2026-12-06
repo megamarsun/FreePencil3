@@ -11,7 +11,7 @@ sys.path.insert(0, str(HERE))
 import fp_batch  # noqa: E402
 
 fp_batch.install_addon()
-vc = next(m for n, m in sys.modules.items() if n.endswith("freepencil2.vertex_color"))
+vc = next(m for n, m in sys.modules.items() if n.endswith("freepencil3.vertex_color"))
 vc.head_family = lambda *a: (set(), None)
 fp_batch.install_addon = lambda: None          # 調査スクリプトに入れ直させない(置き換えが消える)
 sys.argv = [str(HERE / "audit_v30_survey.py")] + sys.argv[sys.argv.index("--"):]

@@ -86,7 +86,7 @@ def islands_of(mesh, start_deg=60.0):
     2.8 のぼかし処理で色が面の中でばらついており(実測: 面内の振れ
     中央 0.49)、色からは復元できなかった。島検出を直接呼ぶ。
     """
-    from freepencil2 import mesh_islands as mi
+    from freepencil3 import mesh_islands as mi
     topo = mi.MeshTopology(mesh)
     used, tries, ratio = mi.resolve_threshold(topo, start_deg, True, True)
     lab = topo.labels
